@@ -148,9 +148,13 @@ export function AiAssistantModal({ onClose }: AiAssistantModalProps) {
           </div>
 
           <div className="ai-modal-main">
-            <div aria-hidden="true" className="ai-orb">
-              <div className="ai-orb-core" />
-            </div>
+            <img
+              alt="Robot assistant IA TradeConnect"
+              className="ai-robot-image"
+              height={112}
+              src="/ai-trading-robot.svg"
+              width={112}
+            />
             <p className="ai-greeting">Bonjour Jean</p>
             <h1 id="ai-modal-title">Comment puis-je vous aider&nbsp;?</h1>
             <p className="ai-intro">

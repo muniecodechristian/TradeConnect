@@ -154,10 +154,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .ai-close-button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; color: #8c95a3; border: 1px solid #ffffff15; border-radius: 10px; background: #ffffff08; cursor: pointer; transition: background .16s, color .16s; }
 .ai-close-button:hover { color: white; background: #ffffff17; }
 .ai-modal-main { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; width: min(100%, 620px); margin: 0 auto; padding: 57px 28px 51px; }
-.ai-orb { position: relative; display: grid; place-items: center; width: 112px; height: 112px; margin-bottom: 16px; overflow: hidden; border: 1px solid #8a7dff86; border-radius: 50%; background: conic-gradient(from 12deg, #0c111b, #656cff 12%, #28d8d4 22%, #22244d 34%, #e14c97 46%, #161329 56%, #4b54ed 72%, #19c8de 82%, #140f25 93%, #0c111b); box-shadow: 0 0 35px #4557ff40, 0 0 80px #7545e91c, inset 0 0 14px #ffffff74; animation: ai-orb-turn 18s linear infinite; }
-.ai-orb::before, .ai-orb::after { position: absolute; width: 72px; height: 30px; border: 3px solid #52ecedc9; border-radius: 50%; content: ""; filter: blur(1px); transform: rotate(-34deg); }
-.ai-orb::after { width: 87px; height: 36px; border-color: #fa5dbbcc; transform: rotate(50deg); }
-.ai-orb-core { width: 39px; height: 39px; border-radius: 50%; background: radial-gradient(circle at 38% 31%, #a5fbff 0, #607eff 22%, #1b164d 63%, #110e1d 100%); box-shadow: 0 0 25px #9880ffbd; }
+.ai-robot-image { display: block; width: 112px; height: 112px; margin-bottom: 16px; object-fit: contain; filter: drop-shadow(0 9px 20px #4846bd4a); animation: ai-robot-float 4s ease-in-out infinite; }
 .ai-greeting { margin: 0 0 3px; color: #a5a9b5; font-size: 18px; font-weight: 600; letter-spacing: -.3px; }
 .ai-modal-main > h1 { color: #f0f1f6; font-size: clamp(23px, 3.7vw, 31px); font-weight: 600; letter-spacing: -1.1px; text-align: center; }
 .ai-intro { margin: 8px 0 22px; color: #777f8d; font-size: 10px; line-height: 1.55; text-align: center; }
@@ -199,7 +196,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .ai-new-chat { justify-self: center; }
 @keyframes ai-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes ai-modal-in { from { opacity: 0; transform: translateY(12px) scale(.985); } to { opacity: 1; transform: translateY(0) scale(1); } }
-@keyframes ai-orb-turn { to { filter: hue-rotate(360deg); } }
+@keyframes ai-robot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
 .setup-page { position: relative; isolation: isolate; display: flex; min-height: 100vh; min-height: 100dvh; flex-direction: column; overflow: hidden; color: #edf2f6; background: #101518; }
 .trading-background { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: #101518; pointer-events: none; }
 .trading-background canvas { display: block; opacity: .12; }
@@ -362,10 +359,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   .ai-rail-button { width: 29px; height: 29px; }
   .ai-modal-topbar { padding: 12px 12px 0; }
   .ai-modal-main { justify-content: center; padding: 54px 13px 38px; }
-  .ai-orb { width: 84px; height: 84px; margin-bottom: 13px; }
-  .ai-orb::before { width: 58px; height: 24px; }
-  .ai-orb::after { width: 67px; height: 29px; }
-  .ai-orb-core { width: 31px; height: 31px; }
+  .ai-robot-image { width: 84px; height: 84px; margin-bottom: 13px; }
   .ai-greeting { font-size: 16px; }
   .ai-modal-main > h1 { font-size: clamp(20px, 6vw, 27px); letter-spacing: -.7px; }
   .ai-intro { margin: 7px 0 17px; font-size: 9px; }
