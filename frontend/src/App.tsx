@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useCallback, useRef, useState } from 'react';
 import {
   Activity,
   ArrowDownRight,
@@ -10,12 +10,23 @@ import {
   CircleHelp,
   Command,
   LayoutDashboard,
+  Plug,
   Plus,
   Search,
   Settings2,
   Sparkles,
   Wallet,
 } from 'lucide-react';
+import { AiAssistantModal } from './components/AiAssistantModal';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { hasCompletedOnboarding } from './lib/onboarding';
+
+const OnboardingPage = lazy(() =>
+  import('./pages/OnboardingPage').then((module) => ({ default: module.OnboardingPage })),
+);
+const BrokerConnectionPage = lazy(() =>
+  import('./pages/BrokerConnectionPage').then((module) => ({ default: module.BrokerConnectionPage })),
+);
 
 const trades = [
   { symbol: 'NAS100', detail: 'NASDAQ 100 · Achat', date: 'Aujourd’hui, 10:42', result: '+$284.50', positive: true },
@@ -25,19 +36,27 @@ const trades = [
 
 const MarketScene = lazy(() => import('./components/MarketScene'));
 
-function App() {
+function DashboardPage() {
   const [activeNav, setActiveNav] = useState('Vue d’ensemble');
+  const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
+  const aiAssistantButtonRef = useRef<HTMLButtonElement>(null);
+  const navigate = useNavigate();
+  const closeAiAssistant = useCallback(() => {
+    setIsAiAssistantOpen(false);
+    window.requestAnimationFrame(() => aiAssistantButtonRef.current?.focus());
+  }, []);
   const navItems = [
     { label: 'Vue d’ensemble', icon: LayoutDashboard },
     { label: 'Journal de trades', icon: BarChart3 },
     { label: 'Portefeuilles', icon: Wallet },
     { label: 'Analyses', icon: Activity },
+    { label: 'Connecter un broker', icon: Plug },
   ];
 
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="/" aria-label="TradeConnect accueil">
+        <a className="brand" href="/dashboard" aria-label="TradeConnect accueil">
           <span className="brand-mark"><Activity size={19} strokeWidth={2.5} /></span>
           <span>trade<span className="brand-light">connect</span></span>
         </a>
@@ -54,7 +73,13 @@ function App() {
             <button
               className={`nav-item${activeNav === label ? ' active' : ''}`}
               key={label}
-              onClick={() => setActiveNav(label)}
+              onClick={() => {
+                if (label === 'Connecter un broker') {
+                  navigate('/connect-broker');
+                  return;
+                }
+                setActiveNav(label);
+              }}
               type="button"
             >
               <Icon size={17} />
@@ -69,7 +94,7 @@ function App() {
             <div className="plan-icon"><Sparkles size={16} /></div>
             <strong>Vos analyses IA</strong>
             <p>Importez un graphique pour obtenir une analyse détaillée.</p>
-            <button type="button" onClick={() => setActiveNav('Analyses')}>Découvrir <ArrowUpRight size={14} /></button>
+            <button type="button" onClick={() => navigate('/onboarding')}>Configurer mon espace <ArrowUpRight size={14} /></button>
           </div>
           <button className="nav-item" type="button"><CircleHelp size={17} /><span>Centre d’aide</span></button>
           <button className="nav-item" type="button"><Settings2 size={17} /><span>Paramètres</span></button>
@@ -135,8 +160,7 @@ function App() {
                 <div className="chart-area">
                   <div className="chart-grid"><i /><i /><i /><i /></div>
                   <svg className="performance-chart" viewBox="0 0 700 200" preserveAspectRatio="none" role="img" aria-label="Courbe de performance en progression">
-                    <defs><linearGradient id="chartFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#68dcae" stopOpacity=".2" /><stop offset="100%" stopColor="#68dcae" stopOpacity="0" /></linearGradient></defs>
-                    <path d="M0 164 C34 155 38 166 67 147 S101 142 124 150 S164 120 193 132 S220 102 251 114 S282 93 311 105 S348 80 376 93 S415 70 440 82 S474 55 502 68 S537 58 557 65 S594 39 615 50 S653 28 700 18 L700 200 L0 200Z" fill="url(#chartFill)" />
+                    <path d="M0 164 C34 155 38 166 67 147 S101 142 124 150 S164 120 193 132 S220 102 251 114 S282 93 311 105 S348 80 376 93 S415 70 440 82 S474 55 502 68 S537 58 557 65 S594 39 615 50 S653 28 700 18 L700 200 L0 200Z" fill="#70ddb2" fillOpacity=".08" />
                     <path d="M0 164 C34 155 38 166 67 147 S101 142 124 150 S164 120 193 132 S220 102 251 114 S282 93 311 105 S348 80 376 93 S415 70 440 82 S474 55 502 68 S537 58 557 65 S594 39 615 50 S653 28 700 18" fill="none" stroke="#70ddb2" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
                     <circle cx="700" cy="18" r="4" fill="#70ddb2" />
                   </svg>
@@ -180,8 +204,38 @@ function App() {
           <footer className="page-footer"><span>TradeConnect <span className="footer-dot">·</span> Données de démonstration</span><span>Les performances passées ne garantissent pas les résultats futurs.</span></footer>
         </div>
       </main>
+      <button
+        aria-label="Ouvrir l’assistant IA"
+        className="ai-fab"
+        onClick={() => setIsAiAssistantOpen(true)}
+        ref={aiAssistantButtonRef}
+        title="Assistant IA"
+        type="button"
+      >
+        <Sparkles size={21} />
+        <span className="ai-fab-pulse" />
+      </button>
+      {isAiAssistantOpen && (
+        <AiAssistantModal onClose={closeAiAssistant} />
+      )}
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <Suspense fallback={<div className="route-loading">Préparation de votre espace…</div>}>
+      <Routes>
+        <Route element={<InitialRoute />} path="/" />
+        <Route element={<DashboardPage />} path="/dashboard" />
+        <Route element={<OnboardingPage />} path="/onboarding" />
+        <Route element={<BrokerConnectionPage />} path="/connect-broker" />
+        <Route element={<BrokerConnectionPage />} path="/login-broker" />
+      </Routes>
+    </Suspense>
+  );
+}
+
+function InitialRoute() {
+  return <Navigate replace to={hasCompletedOnboarding() ? '/dashboard' : '/onboarding'} />;
+}
