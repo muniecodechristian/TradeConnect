@@ -1,0 +1,104 @@
+import { Types } from 'mongoose';
+import { UserRepositoryPort } from '../../../application/ports/output/UserRepositoryPort';
+import { UserAggregate } from '../../../domain/aggregates/UserAggregate';
+import { UserModel, IUserDocument } from '../../../models/User';
+import { InsufficientCreditsError } from '../../../domain/exceptions/InsufficientCreditsError';
+
+export class MongoUserRepository implements UserRepositoryPort {
+  private toAggregate(doc: IUserDocument): UserAggregate {
+    return new UserAggregate({
+      id: doc._id.toString(),
+      email: doc.email,
+      displayName: doc.displayName,
+      passwordHash: doc.passwordHash,
+      credits: doc.credits,
+      plan: doc.plan,
+      onboardingCompleted: doc.onboardingCompleted,
+      createdAt: doc.createdAt,
+      updatedAt: doc.updatedAt,
+    });
+  }
+
+  public async save(user: UserAggregate): Promise<UserAggregate> {
+    const created = await UserModel.create({
+      email: user.email,
+      displayName: user.displayName,
+      passwordHash: user.passwordHash,
+      credits: user.credits,
+      plan: user.plan,
+      onboardingCompleted: user.onboardingCompleted,
+    });
+
+    return this.toAggregate(created);
+  }
+
+  public async findById(id: string): Promise<UserAggregate | null> {
+    if (!Types.ObjectId.isValid(id)) return null;
+    const doc = await UserModel.findById(id);
+    return doc ? this.toAggregate(doc) : null;
+  }
+
+  public async findByEmail(email: string): Promise<UserAggregate | null> {
+    const doc = await UserModel.findOne({ email: email.toLowerCase().trim() });
+    return doc ? this.toAggregate(doc) : null;
+  }
+
+  public async decrementCredits(userId: string, amount: number = 1): Promise<UserAggregate> {
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new Error(`Invalid User ID: ${userId}`);
+    }
+
+    // Atomic update: only decrement if credits >= amount
+    const updated = await UserModel.findOneAndUpdate(
+      { _id: new Types.ObjectId(userId), credits: { $gte: amount } },
+      { $inc: { credits: -amount } },
+      { new: true },
+    );
+
+    if (!updated) {
+      throw new InsufficientCreditsError('Failed to decrement credits. Balance is insufficient.');
+    }
+
+    return this.toAggregate(updated);
+  }
+
+  public async addCredits(userId: string, amount: number): Promise<UserAggregate> {
+    if (!Types.ObjectId.isValid(userId)) {
+      throw new Error(`Invalid User ID: ${userId}`);
+    }
+
+    const updated = await UserModel.findByIdAndUpdate(
+      userId,
+      { $inc: { credits: amount } },
+      { new: true },
+    );
+
+    if (!updated) {
+      throw new Error(`User with ID ${userId} not found.`);
+    }
+
+    return this.toAggregate(updated);
+  }
+
+  public async update(user: UserAggregate): Promise<UserAggregate> {
+    if (!user.id || !Types.ObjectId.isValid(user.id)) {
+      throw new Error(`Invalid User ID: ${user.id}`);
+    }
+
+    const updated = await UserModel.findByIdAndUpdate(
+      user.id,
+      {
+        displayName: user.displayName,
+        plan: user.plan,
+        onboardingCompleted: user.onboardingCompleted,
+      },
+      { new: true },
+    );
+
+    if (!updated) {
+      throw new Error(`User with ID ${user.id} not found.`);
+    }
+
+    return this.toAggregate(updated);
+  }
+}

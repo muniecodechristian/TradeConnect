@@ -1,18 +1,27 @@
-import { Schema, model } from 'mongoose';
+import { Schema, model, Document } from 'mongoose';
 
-export interface User {
+export interface IUserDocument extends Document {
   email: string;
   passwordHash: string;
   displayName: string;
+  credits: number;
+  plan: 'free' | 'pro';
+  onboardingCompleted: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
-const userSchema = new Schema<User>(
+const userSchema = new Schema<IUserDocument>(
   {
-    email: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    email: { type: String, required: true, unique: true, trim: true, lowercase: true, index: true },
     passwordHash: { type: String, required: true },
     displayName: { type: String, required: true, trim: true },
+    credits: { type: Number, required: true, default: 3, min: 0 },
+    plan: { type: String, enum: ['free', 'pro'], default: 'free' },
+    onboardingCompleted: { type: Boolean, default: false },
   },
   { timestamps: true },
 );
 
-export default model<User>('User', userSchema);
+export const UserModel = model<IUserDocument>('User', userSchema);
+export default UserModel;

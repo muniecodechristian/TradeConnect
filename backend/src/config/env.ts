@@ -2,22 +2,15 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-function requiredEnv(name: string): string {
-  const value = process.env[name];
-
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-
-  return value;
-}
-
 export const env = {
   port: Number(process.env.PORT ?? 5000),
-  mongoUri: requiredEnv('MONGO_URI'),
-  jwtSecret: requiredEnv('JWT_SECRET'),
-  metaApiToken: process.env.METAAPI_TOKEN,
+  mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/tradeconnect',
+  jwtSecret: process.env.JWT_SECRET || 'tradeconnect-jwt-secret-dev-2026-xyz',
   geminiApiKey: process.env.GEMINI_API_KEY,
+  fredApiKey: process.env.FRED_API_KEY,
+  finnhubApiKey: process.env.FINNHUB_API_KEY,
+  frontendUrl: process.env.FRONTEND_URL || 'http://localhost:5173',
+  metaApiToken: process.env.METAAPI_TOKEN,
   investorPasswordEncryptionKey: process.env.INVESTOR_PASSWORD_ENCRYPTION_KEY,
 };
 
