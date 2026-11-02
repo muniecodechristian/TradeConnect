@@ -7,6 +7,7 @@ export const env = {
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/tradeconnect',
   clerkSecretKey: process.env.CLERK_SECRET_KEY,
   clerkPublishableKey: process.env.CLERK_PUBLISHABLE_KEY,
+  webhookEncryptionKey: process.env.WEBHOOK_ENCRYPTION_KEY ?? '',
   geminiApiKey: process.env.GEMINI_API_KEY,
   fredApiKey: process.env.FRED_API_KEY,
   finnhubApiKey: process.env.FINNHUB_API_KEY,
@@ -21,6 +22,14 @@ if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
 
 if (!env.clerkSecretKey || !env.clerkPublishableKey) {
   throw new Error('CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY must be configured before starting the API.');
+}
+
+const webhookEncryptionKeyBytes = Buffer.from(env.webhookEncryptionKey, 'base64');
+if (
+  webhookEncryptionKeyBytes.length !== 32
+  || webhookEncryptionKeyBytes.toString('base64') !== env.webhookEncryptionKey
+) {
+  throw new Error('WEBHOOK_ENCRYPTION_KEY must be a base64-encoded 32-byte key.');
 }
 
 const frontendOrigin = new URL(env.frontendUrl);

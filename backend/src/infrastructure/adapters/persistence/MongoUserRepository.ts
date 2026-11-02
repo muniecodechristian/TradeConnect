@@ -2,7 +2,9 @@ import { Types } from 'mongoose';
 import { UserRepositoryPort } from '../../../application/ports/output/UserRepositoryPort';
 import { UserAggregate } from '../../../domain/aggregates/UserAggregate';
 import { UserModel, IUserDocument } from '../../../models/User';
+import { WebhookNonceModel } from '../../../models/WebhookNonce';
 import { InsufficientCreditsError } from '../../../domain/exceptions/InsufficientCreditsError';
+import { EncryptedWebhookSecret } from '../../../application/ports/output/UserRepositoryPort';
 
 export class MongoUserRepository implements UserRepositoryPort {
   private toAggregate(doc: IUserDocument): UserAggregate {
@@ -66,6 +68,62 @@ export class MongoUserRepository implements UserRepositoryPort {
       { new: true, runValidators: true },
     );
     return doc ? this.toAggregate(doc) : null;
+  }
+
+  public async hasWebhookSecret(userId: string): Promise<boolean> {
+    if (!Types.ObjectId.isValid(userId)) return false;
+    return Boolean(await UserModel.exists({
+      _id: new Types.ObjectId(userId),
+      webhookSecretEncrypted: { $exists: true },
+    }));
+  }
+
+  public async getWebhookSecret(userId: string): Promise<EncryptedWebhookSecret | null> {
+    if (!Types.ObjectId.isValid(userId)) return null;
+
+    const doc = await UserModel.findById(userId)
+      .select('+webhookSecretEncrypted +webhookSecretIv +webhookSecretAuthTag');
+    if (!doc?.webhookSecretEncrypted || !doc.webhookSecretIv || !doc.webhookSecretAuthTag) {
+      return null;
+    }
+
+    return {
+      encryptedSecret: doc.webhookSecretEncrypted,
+      iv: doc.webhookSecretIv,
+      authTag: doc.webhookSecretAuthTag,
+    };
+  }
+
+  public async saveWebhookSecret(userId: string, secret: EncryptedWebhookSecret): Promise<boolean> {
+    if (!Types.ObjectId.isValid(userId)) return false;
+    const result = await UserModel.updateOne(
+      { _id: new Types.ObjectId(userId) },
+      {
+        $set: {
+          webhookSecretEncrypted: secret.encryptedSecret,
+          webhookSecretIv: secret.iv,
+          webhookSecretAuthTag: secret.authTag,
+        },
+      },
+    );
+    return result.matchedCount === 1;
+  }
+
+  public async claimWebhookNonce(userId: string, nonce: string, expiresAt: Date): Promise<boolean> {
+    try {
+      await WebhookNonceModel.create({ userId, nonce, expiresAt });
+      return true;
+    } catch (error) {
+      if (
+        typeof error === 'object'
+        && error !== null
+        && 'code' in error
+        && error.code === 11000
+      ) {
+        return false;
+      }
+      throw error;
+    }
   }
 
   public async decrementCredits(userId: string, amount: number = 1): Promise<UserAggregate> {

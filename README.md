@@ -5,11 +5,11 @@ TradeConnect is a trading journal with a React/Vite frontend, an Express API, an
 ## Local setup
 
 1. Create a Clerk application and copy its **Publishable key** and **Secret key** from the Clerk Dashboard.
-2. Set `VITE_CLERK_PUBLISHABLE_KEY` in `frontend/.env.local` and set `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, and `FRONTEND_URL=http://localhost:5173` in `backend/.env`. Use the examples in each package as a template. Never put the secret key in a `VITE_` variable or commit it.
+2. Set `VITE_CLERK_PUBLISHABLE_KEY` in `frontend/.env.local` and set `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `WEBHOOK_ENCRYPTION_KEY`, and `FRONTEND_URL=http://localhost:5173` in `backend/.env`. Generate the webhook encryption key with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Use the examples in each package as a template. Never put a server secret in a `VITE_` variable or commit it.
 3. Configure the Clerk application to allow your frontend origin. Enable the sign-in methods you want to offer (email verification, Google, GitHub, etc.) in Clerk; the UI reflects those dashboard settings.
 4. Start MongoDB locally, then run `.\dev\start.ps1` from the project root to launch the API and frontend in separate PowerShell windows. This local workflow does not use Docker. Alternatively, run `npm run dev` separately from `backend/` and `frontend/`.
 
-For Docker Compose, copy the root `.env.example` to `.env`, provide all three Clerk keys and the public frontend origin, then run `docker compose up --build`. The frontend publishable key is embedded in the static frontend bundle; the Clerk secret key is only passed to the backend container.
+For Docker Compose, copy the root `.env.example` to `.env`, provide the three Clerk keys, a generated `WEBHOOK_ENCRYPTION_KEY`, and the public frontend origin, then run `docker compose up --build`. The frontend publishable key is embedded in the static frontend bundle; server secrets are only passed to the backend container.
 
 ## Authentication and account data
 
@@ -19,3 +19,9 @@ For Docker Compose, copy the root `.env.example` to `.env`, provide all three Cl
 - Credit purchases are not enabled. The API does not accept a client-supplied credit amount; enable a server-verified payment flow before offering paid packs.
 
 Use HTTPS and production Clerk keys in production. Keep `.env` files and all secret keys out of source control and logs.
+
+## MetaTrader webhooks
+
+- Each authenticated account creates its own random webhook secret from the broker integration page. The secret is shown once; rotating it invalidates the previous key. The backend encrypts it with AES-256-GCM using `WEBHOOK_ENCRYPTION_KEY`; keep that key stable and backed up, since losing it makes existing webhook secrets unusable.
+- Send a POST to `/api/webhooks/metatrader?userId=<TradeConnect user ID>` with an `application/json` body and these headers: `X-TradeConnect-Timestamp` (Unix seconds), `X-TradeConnect-Nonce` (fresh random 32+ hex characters per request), and `X-TradeConnect-Signature` (hex HMAC-SHA256).
+- Sign the exact UTF-8 request body bytes using the secret as the HMAC key and the message `timestamp + "." + nonce + "." + rawBody`. The server rejects stale timestamps (more than five minutes), invalid signatures, and previously-used nonces. EA integrations must be updated to add the signature headers before webhooks can be accepted.

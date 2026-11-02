@@ -8,6 +8,7 @@ export interface User {
   credits: number;
   plan: 'free' | 'pro';
   onboardingCompleted: boolean;
+  hasWebhookSecret: boolean;
 }
 
 interface AuthState {

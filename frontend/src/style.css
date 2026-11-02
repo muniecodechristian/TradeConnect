@@ -1333,6 +1333,23 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   color: #70ddb2;
   overflow-x: auto;
 }
+.webhook-secret-panel {
+  display: grid;
+  gap: 12px;
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid #293b4e;
+  border-radius: 10px;
+  background: #0c121b;
+}
+.webhook-secret-panel h3 { margin: 0 0 6px; }
+.webhook-secret-panel p { margin: 0; color: #a7b3c2; font-size: 13px; }
+.webhook-secret-panel > button { justify-self: start; }
+.webhook-secret-result { display: grid; gap: 10px; }
+.webhook-secret-result strong { color: #f0c778; font-size: 13px; }
+.webhook-secret-result code { overflow-wrap: anywhere; color: #70ddb2; }
+.webhook-secret-result button { justify-self: start; }
+.webhook-secret-error { color: #ff9a9a !important; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
 

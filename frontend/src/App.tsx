@@ -18,6 +18,7 @@ import {
   Trash2,
   Edit2,
   Brain,
+  Copy,
   Zap,
   LogIn,
   LogOut,
@@ -40,6 +41,7 @@ import { AuthPage } from './pages/AuthPage';
 import { LandingPage } from './pages/LandingPage';
 import { useAuthStore } from './store/useAuthStore';
 import { type TradeItem, useTradesStore } from './store/useTradesStore';
+import { api } from './lib/api';
 
 const OnboardingPage = lazy(() =>
   import('./pages/OnboardingPage').then((module) => ({ default: module.OnboardingPage })),
@@ -58,10 +60,59 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
   const [isRechargeModalOpen, setIsRechargeModalOpen] = useState(false);
   const [symbolFilter, setSymbolFilter] = useState('');
   const [emotionFilter, setEmotionFilter] = useState('');
+  const [webhookSecret, setWebhookSecret] = useState<string | null>(null);
+  const [webhookSecretError, setWebhookSecretError] = useState<string | null>(null);
+  const [isRotatingWebhookSecret, setIsRotatingWebhookSecret] = useState(false);
+  const [isWebhookSecretCopied, setIsWebhookSecretCopied] = useState(false);
 
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
+  const fetchMe = useAuthStore((state) => state.fetchMe);
   const { trades, total, stats, fetchTrades, fetchStats, deleteTrade } = useTradesStore();
+
+  const rotateWebhookSecret = async () => {
+    if (
+      user?.hasWebhookSecret
+      && !window.confirm('Cette action invalidera la clé actuelle. Mets à jour ton EA après rotation. Continuer ?')
+    ) {
+      return;
+    }
+
+    setIsRotatingWebhookSecret(true);
+    setWebhookSecretError(null);
+    setIsWebhookSecretCopied(false);
+    try {
+      const response = await api.post('/auth/webhook-secret');
+      setWebhookSecret(response.data.webhookSecret);
+      await fetchMe();
+    } catch (error) {
+      const responseMessage = typeof error === 'object'
+        && error !== null
+        && 'response' in error
+        && typeof error.response === 'object'
+        && error.response !== null
+        && 'data' in error.response
+        && typeof error.response.data === 'object'
+        && error.response.data !== null
+        && 'message' in error.response.data
+        && typeof error.response.data.message === 'string'
+        ? error.response.data.message
+        : null;
+      setWebhookSecretError(responseMessage || 'Impossible de créer la clé webhook. Réessaie.');
+    } finally {
+      setIsRotatingWebhookSecret(false);
+    }
+  };
+
+  const copyWebhookSecret = async () => {
+    if (!webhookSecret) return;
+    try {
+      await navigator.clipboard.writeText(webhookSecret);
+      setIsWebhookSecretCopied(true);
+    } catch {
+      setWebhookSecretError('Copie automatique indisponible. Sélectionne et copie la clé affichée.');
+    }
+  };
 
   useEffect(() => {
     // If authenticated, load profile and trades
@@ -837,10 +888,50 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
 
               <div className="webhook-info-card">
                 <h3>Votre URL Webhook MT4/MT5 Unique</h3>
-                <p>Configurez votre Expert Advisor (EA) MetaTrader ou TradingView pour envoyer un POST JSON à :</p>
+                <p>Configurez votre Expert Advisor (EA) MetaTrader pour envoyer un POST JSON signé à :</p>
                 <div className="webhook-code-snippet">
                   POST {window.location.origin}/api/webhooks/metatrader?userId={user?.id || 'VOTRE_USER_ID'}
                 </div>
+                <div className="webhook-secret-panel">
+                  <div>
+                    <h3>Clé de signature privée</h3>
+                    <p>
+                      {user?.hasWebhookSecret
+                        ? 'Une clé est déjà enregistrée. Elle ne peut pas être récupérée ; une rotation invalide immédiatement l’ancienne.'
+                        : 'Crée une clé privée pour signer les requêtes de ton EA.'}
+                    </p>
+                  </div>
+                  <button
+                    className="primary-button"
+                    disabled={isRotatingWebhookSecret}
+                    onClick={() => void rotateWebhookSecret()}
+                    type="button"
+                  >
+                    {isRotatingWebhookSecret
+                      ? 'Création…'
+                      : user?.hasWebhookSecret ? 'Renouveler la clé' : 'Créer une clé'}
+                  </button>
+                  {webhookSecret && (
+                    <div className="webhook-secret-result">
+                      <strong>Copie maintenant cette clé — elle ne sera plus affichée ensuite.</strong>
+                      <code>{webhookSecret}</code>
+                      <button className="secondary-button" onClick={() => void copyWebhookSecret()} type="button">
+                        <Copy size={14} /> {isWebhookSecretCopied ? 'Copiée' : 'Copier la clé'}
+                      </button>
+                    </div>
+                  )}
+                  {webhookSecretError && <p className="webhook-secret-error" role="alert">{webhookSecretError}</p>}
+                </div>
+                <div className="section-title">Signature requise par l’EA</div>
+                <div className="webhook-code-snippet">
+                  {`Content-Type: application/json
+X-TradeConnect-Timestamp: <heure Unix en secondes>
+X-TradeConnect-Nonce: <nouvelle valeur aléatoire hexadécimale par requête>
+X-TradeConnect-Signature: <HMAC-SHA256 hex(secret, timestamp + "." + nonce + "." + corps JSON brut)>`}
+                </div>
+                <p className="neutral-hint">
+                  La signature doit utiliser exactement les octets UTF-8 du corps envoyé. Les signatures expirées et les nonces réutilisés sont rejetés ; l’EA doit générer ces en-têtes pour chaque requête.
+                </p>
                 <div className="section-title">Format du Payload JSON attendu (Spécification PRD) :</div>
                 <div className="webhook-code-snippet">
 {`{

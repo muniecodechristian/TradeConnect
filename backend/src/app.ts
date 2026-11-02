@@ -24,6 +24,10 @@ app.use(clerkMiddleware({
   authorizedParties: [env.frontendUrl],
 }));
 
+app.use(
+  '/api/webhooks/metatrader',
+  express.raw({ type: 'application/json', limit: '64kb' }),
+);
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
