@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, ChevronDown, Download,
   FileText, Heart, LayoutDashboard, Moon, Plus, Shield, SlidersHorizontal, Target,
@@ -7,16 +7,12 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AiAssistantModal } from '../components/AiAssistantModal';
-import { AiAnalysisModal } from '../components/AiAnalysisModal';
 import { MacroHubPage } from './MacroHubPage';
 import { RechargeCreditsModal } from '../components/RechargeCreditsModal';
 import { TradeModal } from '../components/TradeModal';
 import { WorkspacePages } from './WorkspacePages';
 import { type TradeItem, useTradesStore } from '../store/useTradesStore';
 import { useAuthStore } from '../store/useAuthStore';
-import { api } from '../lib/api';
-
-const MarketScene = lazy(() => import('../components/MarketScene'));
 
 const recentTrades = [
   { date: '26 Sep 2025 14:23', pair: 'EURUSD', side: 'BUY', result: '+48.20$', ratio: '1:2.1', pnl: 48.2 },
@@ -300,63 +296,12 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [tradeToEdit, setTradeToEdit] = useState<TradeItem | null>(null);
-  const [selectedTradeForAnalysis, setSelectedTradeForAnalysis] = useState<TradeItem | null>(null);
   const [isRechargeModalOpen, setIsRechargeModalOpen] = useState(false);
   const [symbolFilter, setSymbolFilter] = useState('');
-  const [emotionFilter, setEmotionFilter] = useState('');
-  const [webhookSecret, setWebhookSecret] = useState<string | null>(null);
-  const [webhookSecretError, setWebhookSecretError] = useState<string | null>(null);
-  const [isRotatingWebhookSecret, setIsRotatingWebhookSecret] = useState(false);
-  const [isWebhookSecretCopied, setIsWebhookSecretCopied] = useState(false);
 
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
-  const fetchMe = useAuthStore((state) => state.fetchMe);
-  const { trades, total, stats, fetchTrades, fetchStats, deleteTrade } = useTradesStore();
-
-  const rotateWebhookSecret = async () => {
-    if (
-      user?.hasWebhookSecret
-      && !window.confirm('Cette action invalidera la clé actuelle. Mets à jour ton EA après rotation. Continuer ?')
-    ) {
-      return;
-    }
-
-    setIsRotatingWebhookSecret(true);
-    setWebhookSecretError(null);
-    setIsWebhookSecretCopied(false);
-    try {
-      const response = await api.post('/auth/webhook-secret');
-      setWebhookSecret(response.data.webhookSecret);
-      await fetchMe();
-    } catch (error) {
-      const responseMessage = typeof error === 'object'
-        && error !== null
-        && 'response' in error
-        && typeof error.response === 'object'
-        && error.response !== null
-        && 'data' in error.response
-        && typeof error.response.data === 'object'
-        && error.response.data !== null
-        && 'message' in error.response.data
-        && typeof error.response.data.message === 'string'
-        ? error.response.data.message
-        : null;
-      setWebhookSecretError(responseMessage || 'Impossible de créer la clé webhook. Réessaie.');
-    } finally {
-      setIsRotatingWebhookSecret(false);
-    }
-  };
-
-  const copyWebhookSecret = async () => {
-    if (!webhookSecret) return;
-    try {
-      await navigator.clipboard.writeText(webhookSecret);
-      setIsWebhookSecretCopied(true);
-    } catch {
-      setWebhookSecretError('Copie automatique indisponible. Sélectionne et copie la clé affichée.');
-    }
-  };
+  const { trades, total, stats, fetchTrades, fetchStats } = useTradesStore();
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -367,12 +312,9 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
 
   useEffect(() => {
     if (isAuthenticated) {
-      fetchTrades({
-        symbol: symbolFilter || undefined,
-        emotion: emotionFilter || undefined,
-      });
+      fetchTrades({ symbol: symbolFilter || undefined });
     }
-  }, [symbolFilter, emotionFilter, fetchTrades, isAuthenticated]);
+  }, [symbolFilter, fetchTrades, isAuthenticated]);
 
   const navGroups = [
     { title: '', items: [
@@ -662,27 +604,37 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
               </section>
             </>
           )}
+          {activeNav !== 'Dashboard' && activeNav !== 'legacy dashboard' && (
+            activeNav === 'News'
+              ? <MacroHubPage />
+              : (
+                <WorkspacePages
+                  page={activeNav}
+                  trades={trades}
+                  onAddTrade={() => {
+                    setTradeToEdit(null);
+                    setIsTradeModalOpen(true);
+                  }}
+                  onNavigate={setActiveNav}
+                />
+              )
+          )}
         </div>
       </main>
 
       {/* Modales système */}
       {isAiAssistantOpen && <AiAssistantModal onClose={() => setIsAiAssistantOpen(false)} />}
       {isTradeModalOpen && (
-        <TradeModal 
-          tradeToEdit={tradeToEdit} 
+        <TradeModal
+          isOpen={isTradeModalOpen}
+          tradeToEdit={tradeToEdit}
           onClose={() => {
             setIsTradeModalOpen(false);
             setTradeToEdit(null);
-          }} 
+          }}
         />
       )}
-      {isRechargeModalOpen && <RechargeCreditsModal onClose={() => setIsRechargeModalOpen(false)} />}
-      {selectedTradeForAnalysis && (
-        <AiAnalysisModal 
-          trade={selectedTradeForAnalysis} 
-          onClose={() => setSelectedTradeForAnalysis(null)} 
-        />
-      )}
+      <RechargeCreditsModal isOpen={isRechargeModalOpen} onClose={() => setIsRechargeModalOpen(false)} />
     </div>
   );
 }
