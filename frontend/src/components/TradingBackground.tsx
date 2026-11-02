@@ -124,7 +124,7 @@ function CityMarker({ latitude, longitude }: { latitude: number; longitude: numb
   );
 }
 
-function Earth({ texture }: { texture: Texture }) {
+function Earth({ texture, centered }: { texture: Texture; centered: boolean }) {
   const globeRef = useRef<Group>(null);
   const scrollProgress = useRef(0);
   const reducedMotion = useRef(false);
@@ -164,7 +164,7 @@ function Earth({ texture }: { texture: Texture }) {
       <ambientLight intensity={0.85} />
       <directionalLight position={[-4, 3, 5]} intensity={2.2} color="#d9ffe9" />
       <pointLight position={[3, -2, -2]} intensity={18} color="#327c72" />
-      <group ref={globeRef} position={[2.1, 0, 0]} rotation={[0.16, -0.5, -0.08]}>
+      <group ref={globeRef} position={centered ? [0, 0, 0] : [2.1, 0, 0]} rotation={[0.16, -0.5, -0.08]}>
         <mesh>
           <sphereGeometry args={[globeRadius, 96, 64]} />
           <meshStandardMaterial map={texture} roughness={0.92} metalness={0.04} />
@@ -184,19 +184,29 @@ function Earth({ texture }: { texture: Texture }) {
   );
 }
 
-function EarthTexture() {
+function EarthTexture({ centered }: { centered: boolean }) {
   const texture = useMemo(createEarthTexture, []);
 
   useEffect(() => () => texture.dispose(), [texture]);
 
-  return <Earth texture={texture} />;
+  return <Earth centered={centered} texture={texture} />;
 }
 
 export default function TradingBackground({ className = '' }: { className?: string }) {
+  const isLandingBackground = className.split(/\s+/).includes('landing-background');
+
   return (
     <div aria-hidden="true" className={`trading-background ${className}`.trim()}>
+      {isLandingBackground && (
+        <div className="landing-shooting-stars">
+          <span />
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
       <Canvas camera={{ position: [0, 0, 9], fov: 43 }} dpr={[1, 1.2]}>
-        <EarthTexture />
+        <EarthTexture centered={isLandingBackground} />
       </Canvas>
     </div>
   );

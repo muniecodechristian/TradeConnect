@@ -52,7 +52,7 @@ const BrokerConnectionPage = lazy(() =>
 const MarketScene = lazy(() => import('./components/MarketScene'));
 
 function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
-  const [activeNav, setActiveNav] = useState('Vue d’ensemble');
+  const [activeNav, setActiveNav] = useState('Dashboard');
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [tradeToEdit, setTradeToEdit] = useState<TradeItem | null>(null);
@@ -134,10 +134,14 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
 
   const navGroups = [
     { title: 'TRADING', items: [
-      { label: 'Vue d’ensemble', icon: LayoutDashboard },
+      { label: 'Dashboard', icon: LayoutDashboard },
+    ] },
+    { title: 'ANALYSE AVANCÉE', items: [
       { label: 'Analyse Technique', icon: BarChart3 },
       { label: 'Analyse Psychologique', icon: Brain },
       { label: 'Analyses & IA', icon: Brain },
+    ] },
+    { title: 'TRADES', items: [
       { label: 'Journal de trades', icon: Activity, count: total },
       { label: 'Ajouter un trade', icon: Plus },
       { label: 'Télécharger les Trades', icon: Download },
@@ -154,7 +158,7 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
       { label: 'Hebdomadaire', icon: FileText },
       { label: 'Mensuel (Téléchargeable)', icon: BarChart3 },
     ] },
-    { title: 'ESPACE', items: [
+    { title: 'PARAMÈTRES', items: [
       { label: 'Paramètres', icon: Settings },
     ] },
   ];
@@ -162,6 +166,10 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
   // Fallback demo metrics if trade count is small
   const computedNetPnL = stats?.totalNetPnL ?? 3240.80;
   const computedWinRate = stats?.winRate ?? 68;
+  const dashboardTotalTrades = stats?.totalTrades ?? total;
+  const averageNetPnL = dashboardTotalTrades > 0
+    ? (stats?.totalNetPnL ?? computedNetPnL) / dashboardTotalTrades
+    : null;
   const displayTrades = trades.length > 0 ? trades : [
     {
       id: 'mock-1',
@@ -228,7 +236,7 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
       <aside className="sidebar">
         <a className="brand" href="/dashboard" aria-label="TradeConnect accueil">
           <span className="brand-mark"><Activity size={19} strokeWidth={2.5} /></span>
-          <span>trade<span className="brand-light">connect</span></span>
+          <span className="brand-copy">Trade <span className="brand-light">Connect</span><small>Journal de trading</small></span>
         </a>
 
         <div className="workspace-switch">
@@ -246,7 +254,7 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
               <p className="nav-label">{group.title}</p>
               {group.items.map(({ label, icon: Icon, count }) => (
                 <button
-                  className={`nav-item${activeNav === label ? ' active' : ''}`}
+                  className={`nav-item${activeNav === label ? ' active' : ''}${['Analyse Technique', 'Analyse Psychologique', 'Analyses & IA', 'Calendrier', 'News', 'Calculateur (Lot x Swap)', 'Prix et Comparaisons', 'Hub Macro', 'Hebdomadaire', 'Mensuel (Téléchargeable)'].includes(label) ? ' nested' : ''}`}
                   key={label}
                   onClick={() => {
                     if (label === 'Connecter un broker') {
@@ -325,10 +333,9 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
       {/* Main Content Area */}
       <main className="main-content">
         <header className="topbar">
-          <div className="breadcrumbs">
-            <span>Workspace</span>
-            <span className="crumb-separator">/</span>
-            <strong>{activeNav}</strong>
+          <div className="dashboard-page-title">
+            <h1>{activeNav}</h1>
+            <p>Vue d’ensemble de votre performance et de votre progression.</p>
           </div>
           <div className="topbar-actions">
             <button
@@ -372,7 +379,7 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
 
         <div className="page-content">
           {/* TAB 1: VUE D'ENSEMBLE */}
-          {activeNav === 'Vue d’ensemble' && (
+          {activeNav === 'Dashboard' && (
             <>
               <section className="welcome-row">
                 <div>
@@ -396,19 +403,18 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
               <section className="metrics-grid" aria-label="Indicateurs de performance">
                 <article className="metric-card">
                   <div className="metric-heading">
-                    <span>Solde du portefeuille</span>
+                    <span>Trades enregistrés</span>
                     <span className="metric-icon"><Wallet size={16} /></span>
                   </div>
-                  <strong className="metric-value">$24,680<span className="decimal">.50</span></strong>
+                  <strong className="metric-value">{dashboardTotalTrades}</strong>
                   <div className="metric-foot">
-                    <span className="trend up"><ArrowUpRight size={14} /> +12.8%</span>
-                    <span>capital initial $20k</span>
+                    <span>Trades clôturés dans votre journal</span>
                   </div>
                 </article>
 
                 <article className="metric-card">
                   <div className="metric-heading">
-                    <span>Net PnL Réel (Formule PRD)</span>
+                    <span>P&amp;L net total</span>
                     <span className="metric-icon"><Activity size={16} /></span>
                   </div>
                   <strong className={`metric-value ${computedNetPnL >= 0 ? 'positive' : 'text-red'}`}>
@@ -421,7 +427,7 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
 
                 <article className="metric-card">
                   <div className="metric-heading">
-                    <span>Taux de réussite (Win Rate)</span>
+                    <span>Taux de réussite</span>
                     <span className="metric-icon"><BarChart3 size={16} /></span>
                   </div>
                   <strong className="metric-value">{computedWinRate}<span className="percent">%</span></strong>
@@ -433,11 +439,37 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
 
                 <article className="metric-card">
                   <div className="metric-heading">
-                    <span>Crédits Coach IA</span>
+                    <span>Gain net moyen / trade</span>
+                    <span className="metric-icon"><ArrowUpRight size={16} /></span>
+                  </div>
+                  <strong className={`metric-value ${averageNetPnL === null ? '' : averageNetPnL >= 0 ? 'positive' : 'text-red'}`}>
+                    {averageNetPnL === null ? '—' : `${averageNetPnL >= 0 ? '+' : '-'}$${Math.abs(averageNetPnL).toFixed(2)}`}
+                  </strong>
+                  <div className="metric-foot">
+                    <span>Calculé à partir du P&amp;L net total</span>
+                  </div>
+                </article>
+
+                <article className="metric-card">
+                  <div className="metric-heading">
+                    <span>Profit factor</span>
+                    <span className="metric-icon"><Target size={16} /></span>
+                  </div>
+                  <strong className="metric-value">
+                    {stats && Number.isFinite(stats.profitFactor) ? stats.profitFactor.toFixed(2) : '—'}
+                  </strong>
+                  <div className="metric-foot">
+                    <span>Basé sur vos trades clôturés</span>
+                  </div>
+                </article>
+
+                <article className="metric-card">
+                  <div className="metric-heading">
+                    <span>Crédits IA</span>
                     <span className="metric-icon"><Brain size={16} /></span>
                   </div>
                   <strong className="metric-value text-amber">
-                    {user?.credits ?? 3}<span className="decimal"> tokens</span>
+                    {user?.credits ?? 3}
                   </strong>
                   <div className="metric-foot">
                     <button
@@ -445,7 +477,7 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
                       className="text-button"
                       onClick={() => setIsRechargeModalOpen(true)}
                     >
-                      + Recharger
+                      Recharger les crédits
                     </button>
                   </div>
                 </article>
@@ -456,8 +488,8 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
                 <article className="panel performance-panel">
                   <div className="panel-heading">
                     <div>
-                      <h2>Performance du portefeuille</h2>
-                      <p>Évolution de la courbe d'équité (Equity Curve)</p>
+                      <h2>Évolution du P&amp;L</h2>
+                      <p>Historique des résultats enregistrés</p>
                     </div>
                     <button className="select-button" type="button">
                       <CalendarDays size={14} /> 30 derniers jours <ChevronDown size={14} />
@@ -520,8 +552,8 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
                 <article className="panel market-panel">
                   <div className="panel-heading market-heading">
                     <div>
-                      <h2>Marchés en mouvement</h2>
-                      <p>Visualisation 3D · aperçu interactif</p>
+                      <h2>Visualisation des marchés</h2>
+                      <p>Aperçu graphique interactif</p>
                     </div>
                     <span className="live-indicator"><i /> LIVE</span>
                   </div>
@@ -532,8 +564,8 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
                     <span className="canvas-symbol">NAS100 <i>+1.24%</i></span>
                   </div>
                   <div className="market-footer">
-                    <span>NASDAQ 100</span>
-                    <strong>19,842.6 <em>+243.8</em></strong>
+                    <span>Scène illustrative</span>
+                    <strong>Pas de cotations en direct</strong>
                   </div>
                 </article>
               </section>
@@ -542,8 +574,8 @@ function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
               <section className="panel trades-panel">
                 <div className="panel-heading trades-heading">
                   <div>
-                    <h2>Derniers Trades Clôturés</h2>
-                    <p>Calcul automatique : Net PnL = Profit + Commission + Swap</p>
+                    <h2>Derniers trades</h2>
+                    <p>Résultats nets calculés après commission et swap</p>
                   </div>
                   <button className="text-button" type="button" onClick={() => setActiveNav('Journal de trades')}>
                     Ouvrir le journal complet ({total}) <ArrowUpRight size={15} />
