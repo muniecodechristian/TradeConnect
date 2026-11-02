@@ -5,7 +5,8 @@ dotenv.config();
 export const env = {
   port: Number(process.env.PORT ?? 5000),
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/tradeconnect',
-  jwtSecret: process.env.JWT_SECRET || 'tradeconnect-jwt-secret-dev-2026-xyz',
+  clerkSecretKey: process.env.CLERK_SECRET_KEY,
+  clerkPublishableKey: process.env.CLERK_PUBLISHABLE_KEY,
   geminiApiKey: process.env.GEMINI_API_KEY,
   fredApiKey: process.env.FRED_API_KEY,
   finnhubApiKey: process.env.FINNHUB_API_KEY,
@@ -16,4 +17,16 @@ export const env = {
 
 if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
   throw new Error('PORT must be an integer between 1 and 65535');
+}
+
+if (!env.clerkSecretKey || !env.clerkPublishableKey) {
+  throw new Error('CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY must be configured before starting the API.');
+}
+
+const frontendOrigin = new URL(env.frontendUrl);
+if (frontendOrigin.pathname !== '/' || frontendOrigin.search || frontendOrigin.hash) {
+  throw new Error('FRONTEND_URL must be an origin without a path, query, or fragment.');
+}
+if (process.env.NODE_ENV === 'production' && frontendOrigin.protocol !== 'https:') {
+  throw new Error('FRONTEND_URL must use HTTPS in production.');
 }

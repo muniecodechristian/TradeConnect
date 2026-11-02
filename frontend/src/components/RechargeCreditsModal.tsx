@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { X, Coins, Check, Zap } from 'lucide-react';
+import { X, Coins, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
 
 interface RechargeCreditsModalProps {
@@ -7,35 +6,10 @@ interface RechargeCreditsModalProps {
   onClose: () => void;
 }
 
-const creditPacks = [
-  { amount: 5, price: 'Gratuit (Découverte)', desc: '5 analyses psychologiques détaillées', tag: 'Populaire' },
-  { amount: 20, price: '$9.90', desc: 'Pour les traders actifs (1 mois complet)', tag: 'Pro' },
-  { amount: 50, price: '$19.90', desc: 'Idéal pour Prop Firms & backtesting intensif', tag: 'Élite' },
-];
-
 export function RechargeCreditsModal({ isOpen, onClose }: RechargeCreditsModalProps) {
-  const { user, rechargeCredits } = useAuthStore();
-  const [selectedPack, setSelectedPack] = useState(5);
-  const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const user = useAuthStore((state) => state.user);
 
   if (!isOpen) return null;
-
-  const handleRecharge = async () => {
-    setLoading(true);
-    try {
-      await rechargeCredits(selectedPack);
-      setSuccess(true);
-      setTimeout(() => {
-        setSuccess(false);
-        onClose();
-      }, 1200);
-    } catch (err) {
-      alert("Erreur lors de l'ajout des crédits");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   return (
     <div className="ai-modal-backdrop" onClick={onClose} role="dialog" aria-modal="true">
@@ -53,41 +27,17 @@ export function RechargeCreditsModal({ isOpen, onClose }: RechargeCreditsModalPr
           </button>
         </div>
 
-        <div className="packs-grid">
-          {creditPacks.map((pack) => (
-            <div
-              key={pack.amount}
-              className={`pack-card ${selectedPack === pack.amount ? 'selected-pack' : ''}`}
-              onClick={() => setSelectedPack(pack.amount)}
-            >
-              <div className="pack-header">
-                <span className="pack-tag">{pack.tag}</span>
-                <span className="pack-price">{pack.price}</span>
-              </div>
-              <strong className="pack-amount">+{pack.amount} Crédits</strong>
-              <p className="pack-desc">{pack.desc}</p>
-            </div>
-          ))}
+        <div className="credit-unavailable-notice">
+          <ShieldCheck size={18} />
+          <div>
+            <strong>Recharge sécurisée bientôt disponible</strong>
+            <p>Aucun crédit payant n’est ajouté tant que le paiement n’est pas intégré et vérifié côté serveur.</p>
+          </div>
         </div>
 
         <div className="recharge-footer">
-          <button
-            type="button"
-            className="primary-button recharge-action-btn"
-            onClick={handleRecharge}
-            disabled={loading || success}
-          >
-            {success ? (
-              <>
-                <Check size={16} /> Crédits ajoutés !
-              </>
-            ) : loading ? (
-              'Traitement...'
-            ) : (
-              <>
-                <Zap size={16} /> Ajouter +{selectedPack} crédits à mon compte
-              </>
-            )}
+          <button type="button" className="primary-button recharge-action-btn" onClick={onClose}>
+            Compris
           </button>
         </div>
       </div>

@@ -12,79 +12,45 @@ export interface User {
 
 interface AuthState {
   user: User | null;
-  token: string | null;
+  isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName: string) => Promise<void>;
-  logout: () => void;
+  setAuthenticated: (isAuthenticated: boolean) => void;
   fetchMe: () => Promise<void>;
-  rechargeCredits: (amount: number) => Promise<void>;
   decrementCreditsLocally: (amount?: number) => void;
 }
 
+let sessionGeneration = 0;
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   user: null,
-  token: localStorage.getItem('tc_token'),
+  isAuthenticated: false,
   isLoading: false,
   error: null,
 
-  login: async (email, password) => {
-    set({ isLoading: true, error: null });
-    try {
-      const res = await api.post('/auth/login', { email, password });
-      const { token, user } = res.data;
-      localStorage.setItem('tc_token', token);
-      set({ token, user, isLoading: false });
-    } catch (err: any) {
-      const message = err.response?.data?.message || 'Identifiants invalides';
-      set({ error: message, isLoading: false });
-      throw new Error(message);
-    }
-  },
-
-  register: async (email, password, displayName) => {
-    set({ isLoading: true, error: null });
-    try {
-      const res = await api.post('/auth/register', { email, password, displayName });
-      const { token, user } = res.data;
-      localStorage.setItem('tc_token', token);
-      set({ token, user, isLoading: false });
-    } catch (err: any) {
-      const message = err.response?.data?.message || "Erreur lors de l'inscription";
-      set({ error: message, isLoading: false });
-      throw new Error(message);
-    }
-  },
-
-  logout: () => {
-    localStorage.removeItem('tc_token');
-    set({ user: null, token: null });
+  setAuthenticated: (isAuthenticated) => {
+    sessionGeneration += 1;
+    set((state) => ({
+      isAuthenticated,
+      user: isAuthenticated ? state.user : null,
+      error: null,
+    }));
   },
 
   fetchMe: async () => {
-    const token = get().token;
-    if (!token) return;
-    set({ isLoading: true });
+    const requestGeneration = sessionGeneration;
+    set({ isLoading: true, error: null });
     try {
       const res = await api.get('/auth/me');
-      set({ user: res.data.user, isLoading: false });
-    } catch (err) {
-      // If token is invalid
-      localStorage.removeItem('tc_token');
-      set({ user: null, token: null, isLoading: false });
-    }
-  },
-
-  rechargeCredits: async (amount: number) => {
-    try {
-      const res = await api.post('/auth/credits/recharge', { amount });
-      const current = get().user;
-      if (current) {
-        set({ user: { ...current, credits: res.data.credits } });
+      if (requestGeneration === sessionGeneration) {
+        set({ user: res.data.user, isLoading: false });
       }
-    } catch (err: any) {
-      throw new Error(err.response?.data?.message || 'Erreur lors de la recharge');
+    } catch (err) {
+      if (requestGeneration === sessionGeneration) {
+        const message = err instanceof Error ? err.message : 'Impossible de synchroniser votre compte.';
+        set({ user: null, isLoading: false, error: message });
+      }
+      throw err;
     }
   },
 

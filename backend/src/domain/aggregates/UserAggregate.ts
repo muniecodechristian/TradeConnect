@@ -2,9 +2,10 @@ import { InsufficientCreditsError } from '../exceptions/InsufficientCreditsError
 
 export interface UserProps {
   id?: string;
+  clerkId?: string;
   email: string;
   displayName: string;
-  passwordHash: string;
+  passwordHash?: string;
   credits: number;
   plan?: 'free' | 'pro';
   onboardingCompleted?: boolean;
@@ -14,9 +15,10 @@ export interface UserProps {
 
 export class UserAggregate {
   private readonly _id?: string;
+  private readonly _clerkId?: string;
   private _email: string;
   private _displayName: string;
-  private _passwordHash: string;
+  private _passwordHash?: string;
   private _credits: number;
   private _plan: 'free' | 'pro';
   private _onboardingCompleted: boolean;
@@ -25,6 +27,7 @@ export class UserAggregate {
 
   constructor(props: UserProps) {
     this._id = props.id;
+    this._clerkId = props.clerkId;
     this._email = props.email.toLowerCase().trim();
     this._displayName = props.displayName.trim();
     this._passwordHash = props.passwordHash;
@@ -39,6 +42,10 @@ export class UserAggregate {
     return this._id;
   }
 
+  public get clerkId(): string | undefined {
+    return this._clerkId;
+  }
+
   public get email(): string {
     return this._email;
   }
@@ -47,7 +54,7 @@ export class UserAggregate {
     return this._displayName;
   }
 
-  public get passwordHash(): string {
+  public get passwordHash(): string | undefined {
     return this._passwordHash;
   }
 

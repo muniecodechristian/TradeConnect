@@ -22,17 +22,25 @@ import {
   Zap,
   LogIn,
   LogOut,
+  Newspaper,
+  Calculator,
+  Settings,
+  FileText,
+  Download,
+  Target,
 } from 'lucide-react';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { useClerk } from '@clerk/react';
 import { AiAssistantModal } from './components/AiAssistantModal';
 import { TradeModal } from './components/TradeModal';
 import { AiAnalysisModal } from './components/AiAnalysisModal';
 import { RechargeCreditsModal } from './components/RechargeCreditsModal';
 import { MacroHubSection } from './components/MacroHubSection';
+import { WorkspacePages } from './components/WorkspacePages';
 import { AuthPage } from './pages/AuthPage';
+import { LandingPage } from './pages/LandingPage';
 import { useAuthStore } from './store/useAuthStore';
 import { type TradeItem, useTradesStore } from './store/useTradesStore';
-import { hasCompletedOnboarding } from './lib/onboarding';
 
 const OnboardingPage = lazy(() =>
   import('./pages/OnboardingPage').then((module) => ({ default: module.OnboardingPage })),
@@ -53,34 +61,53 @@ function DashboardPage() {
   const [emotionFilter, setEmotionFilter] = useState('');
 
   const navigate = useNavigate();
-  const { user, token, fetchMe, logout } = useAuthStore();
+  const { user, isAuthenticated } = useAuthStore();
+  const { signOut } = useClerk();
   const { trades, total, stats, fetchTrades, fetchStats, deleteTrade } = useTradesStore();
 
   useEffect(() => {
     // If authenticated, load profile and trades
-    if (token) {
-      fetchMe();
+    if (isAuthenticated) {
       fetchTrades();
       fetchStats();
     }
-  }, [token, fetchMe, fetchTrades, fetchStats]);
+  }, [isAuthenticated, fetchTrades, fetchStats]);
 
   // Apply filters when changing symbol or emotion
   useEffect(() => {
-    if (token) {
+    if (isAuthenticated) {
       fetchTrades({
         symbol: symbolFilter || undefined,
         emotion: emotionFilter || undefined,
       });
     }
-  }, [symbolFilter, emotionFilter, fetchTrades, token]);
+  }, [symbolFilter, emotionFilter, fetchTrades, isAuthenticated]);
 
-  const navItems = [
-    { label: 'Vue d’ensemble', icon: LayoutDashboard },
-    { label: 'Journal de trades', icon: BarChart3, count: total },
-    { label: 'Analyses & IA', icon: Brain },
-    { label: 'Hub Macro', icon: Globe },
-    { label: 'Connecter un broker', icon: Plug },
+  const navGroups = [
+    { title: 'TRADING', items: [
+      { label: 'Vue d’ensemble', icon: LayoutDashboard },
+      { label: 'Analyse Technique', icon: BarChart3 },
+      { label: 'Analyse Psychologique', icon: Brain },
+      { label: 'Analyses & IA', icon: Sparkles },
+      { label: 'Journal de trades', icon: Activity, count: total },
+      { label: 'Ajouter un trade', icon: Plus },
+      { label: 'Télécharger les Trades', icon: Download },
+    ] },
+    { title: 'OUTILS', items: [
+      { label: 'Calendrier', icon: CalendarDays },
+      { label: 'News', icon: Newspaper },
+      { label: 'Calculateur (Lot x Swap)', icon: Calculator },
+      { label: 'Prix et Comparaisons', icon: Target },
+      { label: 'Hub Macro', icon: Globe },
+      { label: 'Connecter un broker', icon: Plug },
+    ] },
+    { title: 'RAPPORTS', items: [
+      { label: 'Hebdomadaire', icon: FileText },
+      { label: 'Mensuel (Téléchargeable)', icon: BarChart3 },
+    ] },
+    { title: 'ESPACE', items: [
+      { label: 'Paramètres', icon: Settings },
+    ] },
   ];
 
   // Fallback demo metrics if trade count is small
@@ -164,25 +191,33 @@ function DashboardPage() {
           <ChevronDown size={15} />
         </div>
 
-        <p className="nav-label">ESPACE DE TRAVAIL</p>
         <nav className="main-nav" aria-label="Navigation principale">
-          {navItems.map(({ label, icon: Icon, count }) => (
-            <button
-              className={`nav-item${activeNav === label ? ' active' : ''}`}
-              key={label}
-              onClick={() => {
-                if (label === 'Connecter un broker') {
-                  navigate('/connect-broker');
-                  return;
-                }
-                setActiveNav(label);
-              }}
-              type="button"
-            >
-              <Icon size={17} />
-              <span>{label}</span>
-              {typeof count === 'number' && <span className="nav-count">{count}</span>}
-            </button>
+          {navGroups.map((group) => (
+            <div className="nav-group" key={group.title}>
+              <p className="nav-label">{group.title}</p>
+              {group.items.map(({ label, icon: Icon, count }) => (
+                <button
+                  className={`nav-item${activeNav === label ? ' active' : ''}`}
+                  key={label}
+                  onClick={() => {
+                    if (label === 'Connecter un broker') {
+                      navigate('/connect-broker');
+                      return;
+                    }
+                    if (label === 'Ajouter un trade') {
+                      setTradeToEdit(null);
+                      setIsTradeModalOpen(true);
+                    }
+                    setActiveNav(label);
+                  }}
+                  type="button"
+                >
+                  <Icon size={17} />
+                  <span>{label}</span>
+                  {typeof count === 'number' && <span className="nav-count">{count}</span>}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
 
@@ -212,12 +247,12 @@ function DashboardPage() {
               <strong>{user?.displayName || 'Jean Dupont'}</strong>
               <span>Compte {user?.plan === 'pro' ? 'Élite' : 'Trader'}</span>
             </div>
-            {token ? (
+            {isAuthenticated ? (
               <button
                 className="icon-button"
-                onClick={() => {
-                  logout();
-                  navigate('/login');
+                onClick={async () => {
+                  await signOut();
+                  navigate('/');
                 }}
                 title="Se déconnecter"
                 type="button"
@@ -759,6 +794,30 @@ function DashboardPage() {
           {/* TAB 4: HUB MACROÉCONOMIQUE */}
           {activeNav === 'Hub Macro' && <MacroHubSection />}
 
+          {[
+            'Analyse Technique',
+            'Analyse Psychologique',
+            'Ajouter un trade',
+            'Télécharger les Trades',
+            'Calendrier',
+            'News',
+            'Calculateur (Lot x Swap)',
+            'Prix et Comparaisons',
+            'Hebdomadaire',
+            'Mensuel (Téléchargeable)',
+            'Paramètres',
+          ].includes(activeNav) && (
+            <WorkspacePages
+              page={activeNav}
+              trades={trades}
+              onAddTrade={() => {
+                setTradeToEdit(null);
+                setIsTradeModalOpen(true);
+              }}
+              onNavigate={setActiveNav}
+            />
+          )}
+
           {/* TAB 5: BROKER & WEBHOOK MT4/MT5 */}
           {activeNav === 'Connecter un broker' && (
             <div className="panel" style={{ padding: '24px' }}>
@@ -857,17 +916,28 @@ export default function App() {
     <Suspense fallback={<div className="route-loading">Préparation de votre espace TradeConnect…</div>}>
       <Routes>
         <Route element={<InitialRoute />} path="/" />
-        <Route element={<DashboardPage />} path="/dashboard" />
-        <Route element={<AuthPage />} path="/login" />
-        <Route element={<AuthPage />} path="/register" />
+        <Route element={<ProtectedDashboard />} path="/dashboard" />
+        <Route element={<AuthPage />} path="/login/*" />
+        <Route element={<AuthPage />} path="/register/*" />
         <Route element={<OnboardingPage />} path="/onboarding" />
-        <Route element={<BrokerConnectionPage />} path="/connect-broker" />
-        <Route element={<BrokerConnectionPage />} path="/login-broker" />
+        <Route element={<ProtectedBrokerPage />} path="/connect-broker" />
+        <Route element={<ProtectedBrokerPage />} path="/login-broker" />
       </Routes>
     </Suspense>
   );
 }
 
 function InitialRoute() {
-  return <Navigate replace to={hasCompletedOnboarding() ? '/dashboard' : '/onboarding'} />;
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  return isAuthenticated ? <Navigate replace to="/dashboard" /> : <LandingPage />;
+}
+
+function ProtectedDashboard() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  return isAuthenticated ? <DashboardPage /> : <Navigate replace to="/login" />;
+}
+
+function ProtectedBrokerPage() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  return isAuthenticated ? <BrokerConnectionPage /> : <Navigate replace to="/login" />;
 }

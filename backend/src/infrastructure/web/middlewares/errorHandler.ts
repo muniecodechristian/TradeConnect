@@ -44,8 +44,9 @@ export function errorHandler(
   }
 
   const statusCode = err.status || err.statusCode || 500;
+  const isServerError = statusCode >= 500;
   res.status(statusCode).json({
-    error: err.name || 'InternalServerError',
-    message: err.message || 'An unexpected error occurred.',
+    error: isServerError ? 'Internal Server Error' : err.name || 'Request Error',
+    message: isServerError ? 'An unexpected error occurred.' : err.message || 'The request could not be completed.',
   });
 }

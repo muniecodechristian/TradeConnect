@@ -8,6 +8,7 @@ export class MongoUserRepository implements UserRepositoryPort {
   private toAggregate(doc: IUserDocument): UserAggregate {
     return new UserAggregate({
       id: doc._id.toString(),
+      clerkId: doc.clerkId,
       email: doc.email,
       displayName: doc.displayName,
       passwordHash: doc.passwordHash,
@@ -23,6 +24,7 @@ export class MongoUserRepository implements UserRepositoryPort {
     const created = await UserModel.create({
       email: user.email,
       displayName: user.displayName,
+      clerkId: user.clerkId,
       passwordHash: user.passwordHash,
       credits: user.credits,
       plan: user.plan,
@@ -40,6 +42,29 @@ export class MongoUserRepository implements UserRepositoryPort {
 
   public async findByEmail(email: string): Promise<UserAggregate | null> {
     const doc = await UserModel.findOne({ email: email.toLowerCase().trim() });
+    return doc ? this.toAggregate(doc) : null;
+  }
+
+  public async findByClerkId(clerkId: string): Promise<UserAggregate | null> {
+    const doc = await UserModel.findOne({ clerkId });
+    return doc ? this.toAggregate(doc) : null;
+  }
+
+  public async linkClerkId(
+    id: string,
+    clerkId: string,
+    displayName: string,
+  ): Promise<UserAggregate | null> {
+    if (!Types.ObjectId.isValid(id)) return null;
+
+    const doc = await UserModel.findOneAndUpdate(
+      {
+        _id: new Types.ObjectId(id),
+        $or: [{ clerkId: { $exists: false } }, { clerkId: null }],
+      },
+      { $set: { clerkId, displayName } },
+      { new: true, runValidators: true },
+    );
     return doc ? this.toAggregate(doc) : null;
   }
 

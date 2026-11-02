@@ -20,6 +20,8 @@ COPY public/ ./public/
 COPY src/ ./src/
 
 # Build production bundle with Vite into dist/
+ARG VITE_CLERK_PUBLISHABLE_KEY
+ENV VITE_CLERK_PUBLISHABLE_KEY=$VITE_CLERK_PUBLISHABLE_KEY
 RUN npm run build
 
 # ==========================================

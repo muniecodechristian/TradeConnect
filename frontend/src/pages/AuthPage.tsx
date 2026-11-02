@@ -1,158 +1,117 @@
-import { useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Activity, Sparkles, Lock, Mail, User as UserIcon, ArrowRight, AlertCircle } from 'lucide-react';
-import { useAuthStore } from '../store/useAuthStore';
+import { Activity, ArrowLeft, BarChart3, Brain, ShieldCheck, Sparkles } from 'lucide-react';
+import { SignIn, SignUp } from '@clerk/react';
+import { Link, useLocation } from 'react-router-dom';
+
+const authAppearance = {
+  variables: {
+    colorPrimary: '#f5f5f2',
+    colorBackground: '#08090b',
+    colorText: '#f1f2ef',
+    colorTextSecondary: '#a2a59f',
+    colorInputBackground: '#191b1d',
+    colorInputText: '#f1f2ef',
+    colorNeutral: '#f1f2ef',
+    borderRadius: '8px',
+    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+    fontSize: '13px',
+  },
+  elements: {
+    rootBox: 'auth-clerk-root',
+    card: 'auth-clerk-card',
+    headerTitle: 'auth-clerk-title',
+    headerSubtitle: 'auth-clerk-subtitle',
+    socialButtonsBlockButton: 'auth-clerk-social-button',
+    socialButtonsBlockButtonText: 'auth-clerk-social-text',
+    dividerLine: 'auth-clerk-divider-line',
+    dividerText: 'auth-clerk-divider-text',
+    formFieldLabel: 'auth-clerk-label',
+    formFieldInput: 'auth-clerk-input',
+    formFieldInputShowPasswordButton: 'auth-clerk-password-toggle',
+    formButtonPrimary: 'auth-clerk-submit',
+    footerActionText: 'auth-clerk-footer-text',
+    footerActionLink: 'auth-clerk-footer-link',
+    identityPreviewText: 'auth-clerk-identity',
+    formFieldSuccessText: 'auth-clerk-success',
+    formFieldErrorText: 'auth-clerk-error',
+    alertText: 'auth-clerk-error',
+    otpCodeFieldInput: 'auth-clerk-input',
+    formResendCodeLink: 'auth-clerk-footer-link',
+  },
+};
+
+const onboardingSteps = [
+  { icon: ShieldCheck, title: 'Créez votre compte', detail: 'Inscription sécurisée avec Clerk' },
+  { icon: BarChart3, title: 'Configurez votre espace', detail: 'Ajoutez vos trades à votre rythme' },
+  { icon: Brain, title: 'Suivez votre progression', detail: 'Analysez votre processus et vos habitudes' },
+];
 
 export function AuthPage() {
-  const navigate = useNavigate();
-  const { login, register, isLoading } = useAuthStore();
-  const [isRegisterMode, setIsRegisterMode] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [displayName, setDisplayName] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setError(null);
-    try {
-      if (isRegisterMode) {
-        await register(email, password, displayName);
-      } else {
-        await login(email, password);
-      }
-      navigate('/dashboard');
-    } catch (err: any) {
-      setError(err?.message || 'Identifiants invalides');
-    }
-  };
-
-  const handleDemoLogin = async () => {
-    setError(null);
-    try {
-      // Auto-register/login demo user
-      try {
-        await login('demo@tradeconnect.com', 'password123');
-      } catch {
-        await register('demo@tradeconnect.com', 'password123', 'Jean Dupont');
-      }
-      navigate('/dashboard');
-    } catch (err: any) {
-      setError(err?.message || 'Erreur lors de la connexion démo');
-    }
-  };
+  const isRegister = useLocation().pathname.startsWith('/register');
 
   return (
-    <div className="auth-page-container">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <span className="brand-mark">
-            <Activity size={22} strokeWidth={2.5} />
-          </span>
-          <span className="brand-title">
-            trade<span className="brand-light">connect</span>
-          </span>
-        </div>
-
-        <div className="auth-header">
-          <h1>{isRegisterMode ? 'Créer votre compte Trader' : 'Bon retour parmi nous'}</h1>
-          <p>
-            {isRegisterMode
-              ? 'Rejoignez TradeConnect et bénéficiez de 3 analyses psychologiques offertes.'
-              : 'Accédez à votre journal intelligent et à votre coach IA.'}
-          </p>
-        </div>
-
-        {error && (
-          <div className="error-banner">
-            <AlertCircle size={16} />
-            <span>{error}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="auth-form">
-          {isRegisterMode && (
-            <div className="form-group">
-              <label>Nom ou Pseudo Trader</label>
-              <div className="input-with-icon">
-                <UserIcon size={16} />
-                <input
-                  type="text"
-                  required
-                  placeholder="Jean Dupont"
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                />
-              </div>
+    <main className="auth-page-container">
+      <div className={`auth-experience ${isRegister ? 'auth-experience-register' : 'auth-experience-login'}`}>
+        <section className="auth-story-panel">
+          <div className="auth-story-glow" />
+          <Link className="auth-back-link" to="/"><ArrowLeft size={14} /> Retour au site</Link>
+          <div className="auth-story-content">
+            <Link aria-label="TradeConnect, accueil" className="auth-brand" to="/">
+              <span className="brand-mark"><Activity size={21} strokeWidth={2.5} /></span>
+              <span className="brand-title">trade<span className="brand-light">connect</span></span>
+            </Link>
+            <div className="auth-story-message">
+              <div className="auth-story-kicker"><Sparkles size={13} /> JOURNAL DE TRADING · ANALYSE · DISCIPLINE</div>
+              <h1>{isRegister ? 'Le prochain chapitre de votre trading commence ici.' : 'Ravi de vous retrouver.'}</h1>
+              <p>{isRegister
+                ? 'Créez votre espace pour journaliser vos trades et mieux comprendre votre processus.'
+                : 'Retrouvez votre journal, vos analyses et votre progression au même endroit.'}</p>
             </div>
-          )}
+            <div className="auth-steps">
+              {onboardingSteps.map(({ icon: Icon, title, detail }, index) => (
+                <div className={`auth-step ${index === 0 ? 'current' : ''}`} key={title}>
+                  <span className="auth-step-number">{index === 0 ? <CheckMark /> : index + 1}</span>
+                  <span className="auth-step-icon"><Icon size={15} /></span>
+                  <span className="auth-step-copy"><strong>{title}</strong><small>{detail}</small></span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="auth-story-footer"><ShieldCheck size={14} /> Vos identifiants sont gérés par Clerk. Votre mot de passe n’est pas stocké par TradeConnect.</div>
+        </section>
 
-          <div className="form-group">
-            <label>Adresse Email</label>
-            <div className="input-with-icon">
-              <Mail size={16} />
-              <input
-                type="email"
-                required
-                placeholder="trader@tradeconnect.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+        <section aria-label={isRegister ? 'Créer un compte' : 'Se connecter'} className="auth-form-panel">
+          <div className="auth-mobile-brand"><Activity size={19} /><span>Trade<span>Connect</span></span></div>
+          <div className="auth-form-heading">
+            <span className="auth-form-kicker">{isRegister ? 'REJOIGNEZ TRADECONNECT' : 'VOTRE ESPACE TRADECONNECT'}</span>
+            <h2>{isRegister ? 'Créer un compte' : 'Connexion'}</h2>
+            <p>{isRegister ? 'Quelques instants pour créer votre espace de trading.' : 'Connectez-vous pour retrouver votre espace de trading.'}</p>
+          </div>
+          <div className="auth-clerk-widget">
+            {isRegister ? (
+              <SignUp
+                appearance={authAppearance}
+                fallbackRedirectUrl="/dashboard"
+                path="/register"
+                routing="path"
+                signInUrl="/login"
               />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label>Mot de passe</label>
-            <div className="input-with-icon">
-              <Lock size={16} />
-              <input
-                type="password"
-                required
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
+            ) : (
+              <SignIn
+                appearance={authAppearance}
+                fallbackRedirectUrl="/dashboard"
+                path="/login"
+                routing="path"
+                signUpUrl="/register"
               />
-            </div>
+            )}
           </div>
-
-          <button type="submit" className="primary-button auth-submit-btn" disabled={isLoading}>
-            {isLoading ? 'Chargement...' : isRegisterMode ? 'Créer mon compte' : 'Se connecter'}{' '}
-            <ArrowRight size={16} />
-          </button>
-        </form>
-
-        <div className="auth-divider">
-          <span>OU</span>
-        </div>
-
-        <button
-          type="button"
-          className="demo-login-btn"
-          onClick={handleDemoLogin}
-          disabled={isLoading}
-        >
-          <Sparkles size={16} className="text-amber" />
-          <span>Accès Démo 1-Clic (Jean Dupont)</span>
-        </button>
-
-        <div className="auth-switch-mode">
-          {isRegisterMode ? (
-            <p>
-              Vous avez déjà un compte ?{' '}
-              <button type="button" onClick={() => setIsRegisterMode(false)}>
-                Se connecter
-              </button>
-            </p>
-          ) : (
-            <p>
-              Nouveau sur TradeConnect ?{' '}
-              <button type="button" onClick={() => setIsRegisterMode(true)}>
-                Créer un compte gratuit
-              </button>
-            </p>
-          )}
-        </div>
+          <p className="auth-legal-note">En continuant, vous acceptez les conditions d’utilisation. Le trading comporte des risques ; aucune performance n’est garantie.</p>
+        </section>
       </div>
-    </div>
+    </main>
   );
+}
+
+function CheckMark() {
+  return <span aria-hidden="true">✓</span>;
 }

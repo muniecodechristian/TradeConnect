@@ -2,7 +2,8 @@ import { Schema, model, Document } from 'mongoose';
 
 export interface IUserDocument extends Document {
   email: string;
-  passwordHash: string;
+  clerkId?: string;
+  passwordHash?: string;
   displayName: string;
   credits: number;
   plan: 'free' | 'pro';
@@ -14,7 +15,8 @@ export interface IUserDocument extends Document {
 const userSchema = new Schema<IUserDocument>(
   {
     email: { type: String, required: true, unique: true, trim: true, lowercase: true, index: true },
-    passwordHash: { type: String, required: true },
+    clerkId: { type: String, unique: true, sparse: true },
+    passwordHash: { type: String, select: false },
     displayName: { type: String, required: true, trim: true },
     credits: { type: Number, required: true, default: 3, min: 0 },
     plan: { type: String, enum: ['free', 'pro'], default: 'free' },
