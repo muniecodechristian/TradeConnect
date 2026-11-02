@@ -65,7 +65,7 @@ function GlobeGrid() {
 
   return (
     <lineSegments geometry={geometry}>
-      <lineBasicMaterial color="#06182d" transparent opacity={0.78} />
+      <lineBasicMaterial color="#4779ad" transparent opacity={0.82} />
     </lineSegments>
   );
 }
