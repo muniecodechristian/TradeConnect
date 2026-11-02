@@ -46,6 +46,8 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
     return () => { isCurrentSession = false; };
   }, [fetchMe, getToken, isLoaded, isSignedIn, retryCount, setAuthenticated, userId]);
 
+  if (import.meta.env.DEV && !isLoaded) return children;
+
   if (
     !isReady
     || (Boolean(isSignedIn) && syncedUserId !== userId)

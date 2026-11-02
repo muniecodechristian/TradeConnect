@@ -49,7 +49,7 @@ const BrokerConnectionPage = lazy(() =>
 );
 const MarketScene = lazy(() => import('./components/MarketScene'));
 
-function DashboardPage() {
+function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
   const [activeNav, setActiveNav] = useState('Vue d’ensemble');
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
@@ -61,7 +61,6 @@ function DashboardPage() {
 
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
-  const { signOut } = useClerk();
   const { trades, total, stats, fetchTrades, fetchStats, deleteTrade } = useTradesStore();
 
   useEffect(() => {
@@ -250,7 +249,7 @@ function DashboardPage() {
               <button
                 className="icon-button"
                 onClick={async () => {
-                  await signOut();
+                  await onSignOut?.();
                   navigate('/');
                 }}
                 title="Se déconnecter"
@@ -927,8 +926,8 @@ export default function App() {
       <Routes>
         <Route element={<InitialRoute />} path="/" />
         <Route element={<ProtectedDashboard />} path="/dashboard" />
-        <Route element={<AuthPage />} path="/login/*" />
-        <Route element={<AuthPage />} path="/register/*" />
+        <Route element={<AuthenticationRoute />} path="/login/*" />
+        <Route element={<AuthenticationRoute />} path="/register/*" />
         <Route element={<OnboardingPage />} path="/onboarding" />
         <Route element={<ProtectedBrokerPage />} path="/connect-broker" />
         <Route element={<ProtectedBrokerPage />} path="/login-broker" />
@@ -944,7 +943,20 @@ function InitialRoute() {
 
 function ProtectedDashboard() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  return isAuthenticated ? <DashboardPage /> : <Navigate replace to="/login" />;
+  const isDevPreviewMode = import.meta.env.DEV;
+  if (isAuthenticated) return <ClerkDashboardPage />;
+  return isDevPreviewMode ? <DashboardPage /> : <Navigate replace to="/login" />;
+}
+
+function ClerkDashboardPage() {
+  const { signOut } = useClerk();
+  return <DashboardPage onSignOut={signOut} />;
+}
+
+function AuthenticationRoute() {
+  return import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
+    ? <AuthPage />
+    : <Navigate replace to="/" />;
 }
 
 function ProtectedBrokerPage() {

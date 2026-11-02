@@ -20,23 +20,26 @@ const queryClient = new QueryClient({
   },
 });
 
+const application = (
+  <QueryClientProvider client={queryClient}>
+    <BrowserRouter>
+      {clerkPublishableKey ? (
+        <ClerkSessionBridge>
+          <App />
+        </ClerkSessionBridge>
+      ) : (
+        <App />
+      )}
+    </BrowserRouter>
+  </QueryClientProvider>
+);
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {clerkPublishableKey ? (
       <ClerkProvider publishableKey={clerkPublishableKey}>
-        <QueryClientProvider client={queryClient}>
-          <BrowserRouter>
-            <ClerkSessionBridge>
-              <App />
-            </ClerkSessionBridge>
-          </BrowserRouter>
-        </QueryClientProvider>
+        {application}
       </ClerkProvider>
-    ) : (
-      <div className="clerk-config-error" role="alert">
-        <h1>Configuration d’authentification manquante</h1>
-        <p>Ajoutez <code>VITE_CLERK_PUBLISHABLE_KEY</code> au fichier d’environnement du frontend, puis redémarrez l’application.</p>
-      </div>
-    )}
+    ) : application}
   </StrictMode>,
 );
