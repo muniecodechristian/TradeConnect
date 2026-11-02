@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useMacroStore } from '../store/useMacroStore';
 
-export function MacroHubSection() {
+export function MacroHubPage() {
   const { rates, calendar, isLoading, error, fetchMacroOverview } = useMacroStore();
 
   useEffect(() => {

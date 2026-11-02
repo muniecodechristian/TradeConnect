@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
   Activity,
-  ArrowDownRight,
   ArrowRight,
+  ArrowUp,
   ArrowUpRight,
   BarChart3,
   Brain,
@@ -11,11 +11,13 @@ import {
   CircleHelp,
   Clock3,
   ShieldCheck,
+  Sparkles,
   Target,
   TrendingUp,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import TradingBackground from '../components/TradingBackground';
+import { TestimonialsSection } from '../components/TestimonialsSection';
 
 const heroPhrases = [
   'tableur.',
@@ -215,9 +217,33 @@ function DashboardPreview() {
   );
 }
 
+function AiInsightIllustration() {
+  return (
+    <div aria-label="Illustration animée du traitement d’une analyse IA" className="ai-insight-visual" role="img">
+      <div className="ai-insight-glow" />
+      <div className="ai-insight-orbit ai-insight-orbit-one" />
+      <div className="ai-insight-orbit ai-insight-orbit-two" />
+      <div className="ai-insight-core"><Brain size={43} strokeWidth={1.35} /><span>IA</span></div>
+      <div className="ai-insight-node ai-insight-node-trade"><Activity size={15} /><span>Journal</span></div>
+      <div className="ai-insight-node ai-insight-node-mind"><Sparkles size={15} /><span>Émotions</span></div>
+      <div className="ai-insight-node ai-insight-node-plan"><Target size={15} /><span>Discipline</span></div>
+      <div className="ai-insight-data"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
+      <div className="ai-insight-caption"><span /><strong>Analyse en cours</strong><small>Vos notes · vos habitudes · vos trades</small></div>
+    </div>
+  );
+}
+
 export function LandingPage() {
   useLandingScrollReveal();
   const heroText = useTypingHeadline();
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  useEffect(() => {
+    const updateVisibility = () => setShowBackToTop(window.scrollY > 420);
+    updateVisibility();
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    return () => window.removeEventListener('scroll', updateVisibility);
+  }, []);
 
   return (
     <main className="landing-page">
@@ -317,7 +343,35 @@ export function LandingPage() {
           <article data-scroll-reveal><span>02</span><TrendingUp size={19} /><h3>Analysez</h3><p>Relisez vos résultats par actif, période et habitudes d’exécution.</p></article>
           <article data-scroll-reveal><span>03</span><ArrowUpRight size={19} /><h3>Ajustez</h3><p>Identifiez des pistes de progression et revenez à votre plan de trading.</p></article>
         </div>
+        <Link className="landing-button landing-button-light landing-process-cta" to="/register">
+          Créer mon compte gratuitement <ArrowRight size={16} />
+        </Link>
       </section>
+
+      <section aria-labelledby="ai-insight-title" className="landing-ai-insight">
+        <div className="landing-ai-copy" data-scroll-reveal>
+          <div className="landing-pill"><Sparkles size={12} /> UN COACH IA POUR PRENDRE DU RECUL</div>
+          <h2 id="ai-insight-title">Comprendre vos décisions, pas prédire le marché.</h2>
+          <p>
+            TradeConnect intègre l’IA pour analyser les informations que vous ajoutez à votre journal
+            et vous aider à réfléchir à votre processus de trading.
+          </p>
+          <ul>
+            <li><Check size={15} /><span><strong>Analyse psychologique</strong> — met en perspective vos notes, émotions et habitudes d’exécution.</span></li>
+            <li><Check size={15} /><span><strong>Lecture de vos trades</strong> — résume les éléments documentés et fait ressortir des tendances à examiner.</span></li>
+            <li><Check size={15} /><span><strong>Pistes de réflexion</strong> — aide à relire le respect de votre plan, sans se substituer à votre jugement.</span></li>
+          </ul>
+          <p className="landing-ai-disclaimer">
+            L’IA peut se tromper. Ses analyses ne prédisent pas les cours et ne constituent pas un conseil financier.
+          </p>
+          <Link className="landing-button landing-button-light" to="/register">Découvrir mon espace <ArrowRight size={16} /></Link>
+        </div>
+        <div className="landing-ai-art" data-scroll-reveal>
+          <AiInsightIllustration />
+        </div>
+      </section>
+
+      <TestimonialsSection />
 
       <section aria-labelledby="faq-title" className="landing-faq" id="faq">
         <div className="landing-faq-heading" data-scroll-reveal>
@@ -346,8 +400,17 @@ export function LandingPage() {
           <div className="landing-footer-column"><strong>Votre espace</strong><Link to="/login">Se connecter</Link><Link to="/register">Créer un compte</Link></div>
           <div className="landing-footer-column"><strong>À retenir</strong><span>Les marchés comportent des risques.</span><span>Les performances passées ne préjugent pas des résultats futurs.</span></div>
         </div>
-        <div className="landing-footer-bottom"><span>© {new Date().getFullYear()} TradeConnect</span><span>Outil de journalisation et d’analyse — ne constitue pas un conseil financier.</span><a href="#top" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }); }}>Retour en haut <ArrowDownRight size={13} /></a></div>
+        <div className="landing-footer-bottom"><span>© {new Date().getFullYear()} TradeConnect</span><span>Outil de journalisation et d’analyse — ne constitue pas un conseil financier.</span></div>
       </footer>
+      <button
+        aria-label="Revenir en haut de la page"
+        className={`landing-back-to-top${showBackToTop ? ' is-visible' : ''}`}
+        onClick={() => window.scrollTo(0, 0)}
+        tabIndex={showBackToTop ? 0 : -1}
+        type="button"
+      >
+        <ArrowUp size={18} />
+      </button>
     </main>
   );
 }
