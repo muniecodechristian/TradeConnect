@@ -193,10 +193,10 @@ function DashboardPreview() {
           <div className="preview-chart">
             <div className="preview-chart-lines"><i /><i /><i /><i /></div>
             <svg viewBox="0 0 640 180" preserveAspectRatio="none" role="img" aria-label="Illustration d’une courbe de performance">
-              <defs><linearGradient id="previewFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#69ddba" stopOpacity=".32" /><stop offset="100%" stopColor="#69ddba" stopOpacity="0" /></linearGradient></defs>
+              <defs><linearGradient id="previewFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#65a6ff" stopOpacity=".32" /><stop offset="100%" stopColor="#65a6ff" stopOpacity="0" /></linearGradient></defs>
               <path d="M0 148 C22 136 31 119 52 126 S82 154 103 137 S133 96 157 105 S186 130 207 113 S237 70 262 82 S291 111 314 91 S344 51 366 65 S394 105 418 82 S446 48 468 58 S495 94 518 73 S545 35 567 48 S594 77 610 49 S629 33 640 15 L640 180 L0 180Z" fill="url(#previewFill)" />
-              <path className="market-chart-line" d="M0 148 C22 136 31 119 52 126 S82 154 103 137 S133 96 157 105 S186 130 207 113 S237 70 262 82 S291 111 314 91 S344 51 366 65 S394 105 418 82 S446 48 468 58 S495 94 518 73 S545 35 567 48 S594 77 610 49 S629 33 640 15" fill="none" stroke="#66dfb8" strokeWidth="3" pathLength="1300" vectorEffect="non-scaling-stroke" />
-              <path className="market-chart-trace" d="M0 148 C22 136 31 119 52 126 S82 154 103 137 S133 96 157 105 S186 130 207 113 S237 70 262 82 S291 111 314 91 S344 51 366 65 S394 105 418 82 S446 48 468 58 S495 94 518 73 S545 35 567 48 S594 77 610 49 S629 33 640 15" fill="none" stroke="#d7ffec" strokeWidth="3" pathLength="1300" vectorEffect="non-scaling-stroke" />
+              <path className="market-chart-line" d="M0 148 C22 136 31 119 52 126 S82 154 103 137 S133 96 157 105 S186 130 207 113 S237 70 262 82 S291 111 314 91 S344 51 366 65 S394 105 418 82 S446 48 468 58 S495 94 518 73 S545 35 567 48 S594 77 610 49 S629 33 640 15" fill="none" stroke="#65a6ff" strokeWidth="3" pathLength="1300" vectorEffect="non-scaling-stroke" />
+              <path className="market-chart-trace" d="M0 148 C22 136 31 119 52 126 S82 154 103 137 S133 96 157 105 S186 130 207 113 S237 70 262 82 S291 111 314 91 S344 51 366 65 S394 105 418 82 S446 48 468 58 S495 94 518 73 S545 35 567 48 S594 77 610 49 S629 33 640 15" fill="none" stroke="#c4deff" strokeWidth="3" pathLength="1300" vectorEffect="non-scaling-stroke" />
             </svg>
           </div>
           <div className="preview-chart-dates"><span>01 sept.</span><span>08 sept.</span><span>15 sept.</span><span>22 sept.</span><span>30 sept.</span></div>

@@ -1465,14 +1465,14 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   --landing-muted: #9a9e9a;
   --landing-accent: #9ce4c5;
   min-height: 100vh;
-  overflow: hidden;
+  overflow: clip;
   color: #f2f3ef;
   background:
     radial-gradient(ellipse at 50% 15%, #161a194d 0, transparent 47%),
     var(--landing-bg);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
-.landing-page > :not(.landing-background) { position: relative; z-index: 1; }
+.landing-page > :not(.landing-background):not(.landing-header) { position: relative; z-index: 1; }
 .landing-background { z-index: -1; opacity: .92; }
 .landing-background canvas { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; opacity: .68; }
 .landing-shooting-stars { position: absolute; z-index: 0; inset: 0; overflow: hidden; }
@@ -1496,7 +1496,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .workspace-equity-chart .market-chart-trace { animation-delay: 1.6s; animation-duration: 6s; }
 .landing-page a { color: inherit; text-decoration: none; }
 .landing-page a:focus-visible, .landing-page button:focus-visible, .landing-page summary:focus-visible { outline: 2px solid var(--landing-accent); outline-offset: 4px; }
-.landing-header { position: relative; z-index: 3; display: flex; width: min(100% - 72px, 1260px); height: 82px; align-items: center; justify-content: space-between; margin: 0 auto; border-bottom: 1px solid #ffffff0d; }
+.landing-header { position: sticky; top: 0; z-index: 10; display: flex; width: min(100% - 72px, 1260px); height: 82px; align-items: center; justify-content: space-between; margin: 0 auto; border-bottom: 1px solid #ffffff12; background: #080a0be8; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .landing-brand { display: inline-flex; align-items: center; gap: 10px; color: #f4f4f0; font-size: 15px; font-weight: 700; letter-spacing: -.4px; }
 .landing-brand > span:last-child > span { color: #9aa39d; font-weight: 500; }
 .landing-brand-icon, .landing-feature-icon, .preview-brand-mark { display: grid; flex: 0 0 auto; place-items: center; color: var(--landing-accent); border: 1px solid #9ce4c530; border-radius: 9px; background: #9ce4c510; }
@@ -1992,6 +1992,35 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .landing-brand-icon,
 .landing-feature-icon,
 .preview-brand-mark { border-color: #65a6ff38; }
+.landing-feature-card {
+  border-color: #65a6ff24;
+  background: linear-gradient(145deg, #10203a8c, #0b111caa 72%);
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+.landing-feature-card:hover { border-color: #65a6ff70; box-shadow: 0 12px 32px #06142655; }
+.landing-feature-icon { color: #8dbdff; background: linear-gradient(145deg, #287fe233, #17427c38); }
+.landing-feature-index { color: #80a9da; }
+.landing-feature-visual { border-color: #65a6ff20; background: #081322d9; }
+.feature-mini-chart { background: repeating-linear-gradient(to bottom, transparent 0, transparent 24px, #65a6ff12 25px); }
+.feature-mini-chart i { background: linear-gradient(#73b2ff, #3679d522); }
+.feature-emotions > i { background: #65a6ff20; }
+.feature-emotions em { background: linear-gradient(90deg, #2d8cff, #75b5ff); }
+.feature-risk-ring { background: radial-gradient(circle, #438dff24, transparent 60%); }
+.feature-risk-ring > div { border-color: #65a6ff55; background: #101b29; box-shadow: 0 0 30px #438dff22; }
+.feature-ai-note { color: #c4d9f6; border-color: #65a6ff38; background: #17345a70; }
+.feature-ai-note svg { color: #79b4ff; }
+.preview-brand-mark { color: #8dbdff; background: #17345a; }
+.landing-dashboard-preview {
+  border-color: #65a6ff36;
+  background: linear-gradient(140deg, #101c2c, #0b111c 67%);
+  box-shadow: 0 28px 90px #000b, 0 0 75px #438dff16;
+}
+.preview-period { border-color: #65a6ff30; background: #65a6ff08; }
+.preview-user { color: #d7e7ff; background: #243d60; }
+.preview-metric,
+.preview-panel,
+.preview-trades { border-color: #65a6ff1b; background: #0e1b2b99; }
+.preview-donut::before { background: #101b29; }
 .landing-hero h1 span,
 .landing-showcase-copy h2 span { color: #77adff; }
 .landing-hero-typing { border-right-color: #77adff; }
