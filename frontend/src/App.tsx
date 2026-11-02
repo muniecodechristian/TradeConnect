@@ -12,7 +12,6 @@ import {
   Plug,
   Plus,
   Search,
-  Sparkles,
   Wallet,
   Coins,
   Globe,
@@ -88,7 +87,7 @@ function DashboardPage() {
       { label: 'Vue d’ensemble', icon: LayoutDashboard },
       { label: 'Analyse Technique', icon: BarChart3 },
       { label: 'Analyse Psychologique', icon: Brain },
-      { label: 'Analyses & IA', icon: Sparkles },
+      { label: 'Analyses & IA', icon: Brain },
       { label: 'Journal de trades', icon: Activity, count: total },
       { label: 'Ajouter un trade', icon: Plus },
       { label: 'Télécharger les Trades', icon: Download },
@@ -233,7 +232,7 @@ function DashboardPage() {
           </div>
 
           <button className="nav-item" type="button" onClick={() => setIsAiAssistantOpen(true)}>
-            <Sparkles size={17} />
+            <Brain size={17} />
             <span>Assistant IA Copilote</span>
           </button>
           <button className="nav-item" type="button" onClick={() => navigate('/onboarding')}>
@@ -385,7 +384,7 @@ function DashboardPage() {
                 <article className="metric-card">
                   <div className="metric-heading">
                     <span>Crédits Coach IA</span>
-                    <span className="metric-icon"><Sparkles size={16} /></span>
+                    <span className="metric-icon"><Brain size={16} /></span>
                   </div>
                   <strong className="metric-value text-amber">
                     {user?.credits ?? 3}<span className="decimal"> tokens</span>
@@ -428,21 +427,32 @@ function DashboardPage() {
                         viewBox="0 0 700 200"
                         preserveAspectRatio="none"
                         role="img"
-                        aria-label="Courbe de performance en progression"
+                        aria-label="Courbe de performance avec des fluctuations et des phases de hausse et de baisse"
                       >
                         <path
-                          d="M0 164 C34 155 38 166 67 147 S101 142 124 150 S164 120 193 132 S220 102 251 114 S282 93 311 105 S348 80 376 93 S415 70 440 82 S474 55 502 68 S537 58 557 65 S594 39 615 50 S653 28 700 18 L700 200 L0 200Z"
+                          d="M0 164 C25 148 40 158 63 139 S95 126 116 144 S147 157 169 126 S201 95 224 112 S253 133 278 101 S307 71 331 91 S359 119 382 82 S412 54 437 74 S466 98 488 65 S517 39 542 60 S572 90 594 52 S623 27 646 43 S680 27 700 18 L700 200 L0 200Z"
                           fill="#70ddb2"
                           fillOpacity=".08"
                         />
                         <path
-                          d="M0 164 C34 155 38 166 67 147 S101 142 124 150 S164 120 193 132 S220 102 251 114 S282 93 311 105 S348 80 376 93 S415 70 440 82 S474 55 502 68 S537 58 557 65 S594 39 615 50 S653 28 700 18"
+                          className="market-chart-line"
+                          d="M0 164 C25 148 40 158 63 139 S95 126 116 144 S147 157 169 126 S201 95 224 112 S253 133 278 101 S307 71 331 91 S359 119 382 82 S412 54 437 74 S466 98 488 65 S517 39 542 60 S572 90 594 52 S623 27 646 43 S680 27 700 18"
                           fill="none"
                           stroke="#70ddb2"
                           strokeWidth="2.5"
+                          pathLength="1300"
                           vectorEffect="non-scaling-stroke"
                         />
-                        <circle cx="700" cy="18" r="4" fill="#70ddb2" />
+                        <path
+                          className="market-chart-trace"
+                          d="M0 164 C25 148 40 158 63 139 S95 126 116 144 S147 157 169 126 S201 95 224 112 S253 133 278 101 S307 71 331 91 S359 119 382 82 S412 54 437 74 S466 98 488 65 S517 39 542 60 S572 90 594 52 S623 27 646 43 S680 27 700 18"
+                          fill="none"
+                          stroke="#d7ffec"
+                          strokeWidth="3"
+                          pathLength="1300"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                        <circle className="market-chart-endpoint" cx="700" cy="18" r="4" fill="#70ddb2" />
                       </svg>
                       <div className="chart-dates">
                         <span>20 sept.</span>
@@ -526,7 +536,7 @@ function DashboardPage() {
                           onClick={() => setSelectedTradeForAnalysis(trade)}
                           title="Analyse psychologique Gemini"
                         >
-                          <Sparkles size={12} />
+                          <Brain size={12} />
                           {trade.aiAnalysis?.summary ? 'Voir IA' : 'Analyser'}
                         </button>
                       </div>
@@ -674,7 +684,7 @@ function DashboardPage() {
                           className="mini-btn"
                           onClick={() => setSelectedTradeForAnalysis(t)}
                         >
-                          <Sparkles size={11} /> Analyser (1cr)
+                          <Brain size={11} /> Analyser (1cr)
                         </button>
                       )}
                     </div>
@@ -747,7 +757,7 @@ function DashboardPage() {
                   <div className="metric-foot"><span>Stop loss ignoré</span></div>
                 </article>
                 <article className="metric-card">
-                  <div className="metric-heading"><span>Score de Discipline</span><span className="metric-icon"><Sparkles size={16} /></span></div>
+                  <div className="metric-heading"><span>Score de Discipline</span><span className="metric-icon"><Brain size={16} /></span></div>
                   <strong className="metric-value">92<span className="percent">/100</span></strong>
                   <div className="metric-foot"><span>Plan respecté à 88%</span></div>
                 </article>
@@ -756,7 +766,7 @@ function DashboardPage() {
               {/* AI Coaching History */}
               <div className="panel" style={{ padding: '20px', background: '#0e141e' }}>
                 <div className="section-title">
-                  <Sparkles size={16} className="text-emerald" />
+                  <Brain size={16} className="text-emerald" />
                   <span>Derniers diagnostics psychologiques émis par Gemini</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', marginTop: '14px' }}>
@@ -869,7 +879,7 @@ function DashboardPage() {
         title="Copilote IA TradeConnect"
         type="button"
       >
-        <Sparkles size={21} />
+        <Brain size={21} />
         <span className="ai-fab-pulse" />
       </button>
 

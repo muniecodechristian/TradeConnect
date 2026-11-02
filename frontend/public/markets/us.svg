@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 60">
+  <defs><clipPath id="c"><circle cx="30" cy="30" r="29"/></clipPath></defs>
+  <g clip-path="url(#c)">
+    <path fill="#fff" d="M0 0h60v60H0z"/>
+    <path fill="#bd2939" d="M0 0h60v4.62H0zm0 9.24h60v4.62H0zm0 9.24h60v4.62H0zm0 9.24h60v4.62H0zm0 9.24h60v4.62H0zm0 9.24h60v4.62H0zm0 9.24h60V60H0z"/>
+    <path fill="#1e3a70" d="M0 0h27v32.3H0z"/>
+    <g fill="#fff">
+      <circle cx="4" cy="4" r="1"/><circle cx="10" cy="4" r="1"/><circle cx="16" cy="4" r="1"/><circle cx="22" cy="4" r="1"/>
+      <circle cx="7" cy="9" r="1"/><circle cx="13" cy="9" r="1"/><circle cx="19" cy="9" r="1"/><circle cx="4" cy="14" r="1"/>
+      <circle cx="10" cy="14" r="1"/><circle cx="16" cy="14" r="1"/><circle cx="22" cy="14" r="1"/><circle cx="7" cy="19" r="1"/>
+      <circle cx="13" cy="19" r="1"/><circle cx="19" cy="19" r="1"/><circle cx="4" cy="24" r="1"/><circle cx="10" cy="24" r="1"/>
+      <circle cx="16" cy="24" r="1"/><circle cx="22" cy="24" r="1"/><circle cx="7" cy="29" r="1"/><circle cx="13" cy="29" r="1"/>
+      <circle cx="19" cy="29" r="1"/>
+    </g>
+  </g>
+</svg>

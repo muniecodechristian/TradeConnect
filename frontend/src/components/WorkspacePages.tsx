@@ -13,7 +13,6 @@ import {
   Search,
   Shield,
   SlidersHorizontal,
-  Sparkles,
   Target,
   TrendingUp,
   Wallet,
@@ -129,9 +128,10 @@ function TechnicalPage({ trades }: { trades: TradeItem[] }) {
           {trades.length ? (
             <div className="workspace-chart">
               <div className="chart-labels"><span>+$500</span><span>$0</span><span>−$500</span></div>
-              <svg viewBox="0 0 640 190" preserveAspectRatio="none" role="img" aria-label="Courbe cumulée du P&L">
-                <path d="M0 148 C50 130 64 154 112 121 S180 136 221 98 S287 121 328 81 S390 104 439 62 S507 86 548 42 S603 53 640 20 L640 190 L0 190Z" fill="#70ddb2" fillOpacity=".12" />
-                <path d="M0 148 C50 130 64 154 112 121 S180 136 221 98 S287 121 328 81 S390 104 439 62 S507 86 548 42 S603 53 640 20" fill="none" stroke="#70ddb2" strokeWidth="3" vectorEffect="non-scaling-stroke" />
+              <svg className="workspace-equity-chart" viewBox="0 0 640 190" preserveAspectRatio="none" role="img" aria-label="Courbe cumulée du P&L avec des phases de hausse et de baisse">
+                <path d="M0 148 C24 132 41 143 63 126 S94 113 115 131 S146 151 168 119 S198 96 220 109 S250 128 272 99 S301 70 324 86 S355 115 377 81 S408 52 430 68 S458 94 481 62 S509 38 533 53 S561 81 583 47 S612 25 640 20 L640 190 L0 190Z" fill="#70ddb2" fillOpacity=".12" />
+                <path className="market-chart-line" d="M0 148 C24 132 41 143 63 126 S94 113 115 131 S146 151 168 119 S198 96 220 109 S250 128 272 99 S301 70 324 86 S355 115 377 81 S408 52 430 68 S458 94 481 62 S509 38 533 53 S561 81 583 47 S612 25 640 20" fill="none" stroke="#70ddb2" strokeWidth="3" pathLength="1300" vectorEffect="non-scaling-stroke" />
+                <path className="market-chart-trace" d="M0 148 C24 132 41 143 63 126 S94 113 115 131 S146 151 168 119 S198 96 220 109 S250 128 272 99 S301 70 324 86 S355 115 377 81 S408 52 430 68 S458 94 481 62 S509 38 533 53 S561 81 583 47 S612 25 640 20" fill="none" stroke="#d7ffec" strokeWidth="3" pathLength="1300" vectorEffect="non-scaling-stroke" />
               </svg>
             </div>
           ) : <EmptyState text="Ajoutez des trades pour afficher votre courbe de performance." />}
@@ -219,7 +219,7 @@ function PsychologyPage({ trades }: { trades: TradeItem[] }) {
               <p>{trades.length ? `${followedPlan} sur ${trades.length} trades ont respecté votre plan.` : 'Ajoutez des trades avec votre ressenti pour commencer le suivi.'}</p>
             </div>
           </div>
-          <div className="discipline-tip"><Sparkles size={16} /><span>Notez votre état d’esprit avant et après chaque session pour repérer les habitudes récurrentes.</span></div>
+          <div className="discipline-tip"><Brain size={16} /><span>Notez votre état d’esprit avant et après chaque session pour repérer les habitudes récurrentes.</span></div>
         </Panel>
       </div>
       <div className="workspace-grid thirds">

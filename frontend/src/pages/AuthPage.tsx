@@ -1,6 +1,7 @@
-import { Activity, ArrowLeft, BarChart3, Brain, ShieldCheck, Sparkles } from 'lucide-react';
+import { Activity, ArrowLeft, BarChart3, Brain, ShieldCheck } from 'lucide-react';
 import { SignIn, SignUp } from '@clerk/react';
 import { Link, useLocation } from 'react-router-dom';
+import TradingBackground from '../components/TradingBackground';
 
 const authAppearance = {
   variables: {
@@ -50,6 +51,7 @@ export function AuthPage() {
 
   return (
     <main className="auth-page-container">
+      <TradingBackground className="auth-background" />
       <div className={`auth-experience ${isRegister ? 'auth-experience-register' : 'auth-experience-login'}`}>
         <section className="auth-story-panel">
           <div className="auth-story-glow" />
@@ -60,7 +62,7 @@ export function AuthPage() {
               <span className="brand-title">trade<span className="brand-light">connect</span></span>
             </Link>
             <div className="auth-story-message">
-              <div className="auth-story-kicker"><Sparkles size={13} /> JOURNAL DE TRADING · ANALYSE · DISCIPLINE</div>
+              <div className="auth-story-kicker"><Activity size={13} /> JOURNAL DE TRADING · ANALYSE · DISCIPLINE</div>
               <h1>{isRegister ? 'Le prochain chapitre de votre trading commence ici.' : 'Ravi de vous retrouver.'}</h1>
               <p>{isRegister
                 ? 'Créez votre espace pour journaliser vos trades et mieux comprendre votre processus.'

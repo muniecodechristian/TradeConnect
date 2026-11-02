@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Sparkles, X, Brain, ShieldCheck, Zap, AlertTriangle, Coins, RefreshCw } from 'lucide-react';
+import { X, Brain, ShieldCheck, Zap, AlertTriangle, Coins, RefreshCw } from 'lucide-react';
 import { type TradeItem, useTradesStore } from '../store/useTradesStore';
 import { useAuthStore } from '../store/useAuthStore';
 
@@ -35,7 +35,7 @@ export function AiAnalysisModal({ isOpen, onClose, trade, onOpenRecharge }: AiAn
         <div className="coach-header">
           <div className="coach-brand">
             <span className="coach-icon-badge">
-              <Sparkles size={20} />
+              <Brain size={20} />
             </span>
             <div>
               <h3>Coach Psychologique IA · Gemini</h3>
@@ -169,7 +169,7 @@ export function AiAnalysisModal({ isOpen, onClose, trade, onOpenRecharge }: AiAn
                 </>
               ) : (
                 <>
-                  <Sparkles size={16} /> Déclencher l'analyse IA (1 crédit)
+                  <Brain size={16} /> Déclencher l'analyse IA (1 crédit)
                 </>
               )}
             </button>

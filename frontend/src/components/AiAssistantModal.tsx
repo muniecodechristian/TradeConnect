@@ -6,8 +6,8 @@ import {
   LayoutDashboard,
   MessageCircle,
   Plus,
+  Brain,
   Settings2,
-  Sparkles,
   X,
 } from 'lucide-react';
 
@@ -117,7 +117,7 @@ export function AiAssistantModal({ onClose }: AiAssistantModalProps) {
       >
         <aside aria-label="Navigation de l’assistant" className="ai-modal-rail">
           <a aria-label="TradeConnect" className="ai-modal-brand" href="/">
-            <span className="brand-mark"><Sparkles size={17} /></span>
+            <span className="brand-mark"><Brain size={17} /></span>
             <span>TC</span>
           </a>
           <div className="ai-rail-main">
@@ -169,7 +169,7 @@ export function AiAssistantModal({ onClose }: AiAssistantModalProps) {
                   <p>{submittedPrompt}</p>
                 </div>
                 <div className="ai-connection-notice">
-                  <Sparkles size={16} />
+                  <Brain size={16} />
                   <p>
                     L’interface est prête. Connectez le service Gemini au backend pour recevoir une
                     réponse personnalisée.
@@ -182,7 +182,7 @@ export function AiAssistantModal({ onClose }: AiAssistantModalProps) {
             ) : (
               <>
                 <form className="ai-composer-wrap" onSubmit={handleSubmit}>
-                  <div className="ai-pro-banner"><Sparkles size={13} /> Votre espace d’analyse de trading</div>
+                  <div className="ai-pro-banner"><Brain size={13} /> Votre espace d’analyse de trading</div>
                   <div className="ai-composer">
                     {attachedFile && (
                       <div className="ai-file-chip">
