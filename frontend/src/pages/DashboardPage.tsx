@@ -1,8 +1,8 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, ChevronDown, Download,
-  FileText, Heart, LayoutDashboard, Moon, Plus, Shield, SlidersHorizontal, Target,
-  TrendingDown, TrendingUp, Trophy, Wallet, Globe, Brain,
+  Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, ChevronDown, Download,
+  FileText, LayoutDashboard, Moon, Plus, Shield, SlidersHorizontal, Target,
+  TrendingDown, TrendingUp, Wallet, Globe, Brain,
   Newspaper, Calculator, Settings, type LucideIcon,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -13,6 +13,7 @@ import { TradeModal } from '../components/TradeModal';
 import { type TradeItem, useTradesStore } from '../store/useTradesStore';
 import { useAuthStore } from '../store/useAuthStore';
 import { motion, useReducedMotion } from 'framer-motion';
+import type { ECharts } from 'echarts';
 
 const WorkspacePages = lazy(() =>
   import('./WorkspacePages').then((module) => ({ default: module.WorkspacePages })),
@@ -24,6 +25,33 @@ const bestAssets = [
   { name: 'GBPUSD', color: '#a855f7' },
   { name: 'USDJPY', color: '#ffa94d' },
 ];
+
+const dashboardDemoSamples: Array<Pick<TradeItem, 'symbol' | 'side' | 'netPnL' | 'emotion' | 'followedPlan' | 'setup'>> = [
+  { symbol: 'EURUSD', side: 'buy', netPnL: 48, emotion: 'calm', followedPlan: true, setup: 'Order Block' },
+  { symbol: 'XAUUSD', side: 'sell', netPnL: 76, emotion: 'confident', followedPlan: true, setup: 'Breakout' },
+  { symbol: 'GBPUSD', side: 'buy', netPnL: -34, emotion: 'fomo', followedPlan: false, setup: 'FVG' },
+  { symbol: 'EURUSD', side: 'sell', netPnL: 52, emotion: 'calm', followedPlan: true, setup: 'Order Block' },
+  { symbol: 'USDJPY', side: 'buy', netPnL: -28, emotion: 'fear', followedPlan: true, setup: 'Range' },
+  { symbol: 'XAUUSD', side: 'buy', netPnL: 94, emotion: 'calm', followedPlan: true, setup: 'Breakout' },
+  { symbol: 'GBPUSD', side: 'sell', netPnL: 41, emotion: 'confident', followedPlan: true, setup: 'FVG' },
+  { symbol: 'EURUSD', side: 'buy', netPnL: -56, emotion: 'revenge', followedPlan: false, setup: 'Liquidity sweep' },
+  { symbol: 'USDJPY', side: 'sell', netPnL: 63, emotion: 'calm', followedPlan: true, setup: 'Order Block' },
+  { symbol: 'XAUUSD', side: 'sell', netPnL: -39, emotion: 'anxious', followedPlan: false, setup: 'Breakout' },
+  { symbol: 'EURUSD', side: 'sell', netPnL: 82, emotion: 'confident', followedPlan: true, setup: 'FVG' },
+  { symbol: 'GBPUSD', side: 'buy', netPnL: 57, emotion: 'calm', followedPlan: true, setup: 'Trend pullback' },
+];
+const dashboardDemoTrades: TradeItem[] = dashboardDemoSamples.map((sample, index) => ({
+  ...sample,
+  id: `dashboard-demo-${index + 1}`,
+  userId: 'demo-user',
+  entryPrice: 1,
+  quantity: 1,
+  profit: sample.netPnL,
+  commission: 0,
+  swap: 0,
+  openedAt: new Date(Date.now() - (dashboardDemoSamples.length - index) * 86_400_000).toISOString(),
+  source: 'manual',
+}));
 
 function DashboardCard({
   title,
@@ -94,9 +122,184 @@ function ProgressBar({ value, color, className = '' }: { value: number; color: s
   );
 }
 
-function DashboardOverview({ trades, isLoading, onAddTrade }: {
+function WebGlPnlChart({ points, color }: {
+  points: Array<{ label: string; symbol: string; value: number }>;
+  color: string;
+}) {
+  const chartElement = useRef<HTMLDivElement>(null);
+  const [chartStatus, setChartStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
+  const shouldReduceMotion = useReducedMotion();
+  const values = points.map((point) => point.value);
+  let minimum = Math.min(0, ...values);
+  let maximum = Math.max(0, ...values);
+  if (minimum === maximum) {
+    minimum -= 1;
+    maximum += 1;
+  }
+  const normalizedPoints = useMemo(() => points.map((point, index) => [
+    index,
+    Math.sin(index / 2.7) * (maximum - minimum) * 0.008,
+    point.value,
+  ]), [points, maximum, minimum]);
+  const svgCoordinates = useMemo(() => points.map((point, index) => ({
+    x: 24 + index * (952 / Math.max(points.length - 1, 1)),
+    y: 18 + ((maximum - point.value) / (maximum - minimum)) * 168,
+  })), [points, maximum, minimum]);
+  const svgPath = useMemo(() => svgCoordinates.map((point, index) =>
+    `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`,
+  ).join(' '), [svgCoordinates]);
+
+  useEffect(() => {
+    let chart: ECharts | undefined;
+    let resizeObserver: ResizeObserver | undefined;
+    let disposed = false;
+
+    const showFallback = (error?: unknown) => {
+      if (disposed) return;
+      if (error) console.error('Le graphique WebGL n’a pas pu être initialisé.', error);
+      setChartStatus('fallback');
+    };
+
+    const initializeChart = async () => {
+      const element = chartElement.current;
+      if (!element) return;
+
+      const canvas = document.createElement('canvas');
+      if (!canvas.getContext('webgl2') && !canvas.getContext('webgl')) {
+        showFallback();
+        return;
+      }
+
+      try {
+        const [echartsModule] = await Promise.all([
+          import('echarts'),
+          import('echarts-gl'),
+        ]);
+        if (disposed || !chartElement.current) return;
+
+        chart = echartsModule.init(chartElement.current, undefined, { renderer: 'canvas' });
+        chart.setOption({
+          animation: !shouldReduceMotion,
+          animationDuration: shouldReduceMotion ? 0 : 1100,
+          backgroundColor: 'transparent',
+          tooltip: {
+            trigger: 'axis',
+            formatter: (items: unknown) => {
+              const item = Array.isArray(items) ? items[0] as { dataIndex?: number } : undefined;
+              const point = points[item?.dataIndex ?? 0];
+              return point ? `${point.label}<br/>${point.symbol} · $${point.value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '';
+            },
+          },
+          grid3D: {
+            boxWidth: Math.max(320, points.length * 30),
+            boxHeight: 65,
+            boxDepth: 12,
+            top: 5,
+            bottom: 8,
+            left: 0,
+            right: 0,
+            environment: 'none',
+            viewControl: {
+              alpha: 8,
+              beta: 0,
+              projection: 'orthographic',
+              distance: 180,
+              rotateSensitivity: 0,
+              zoomSensitivity: 0,
+              panSensitivity: 0,
+            },
+            light: {
+              main: { intensity: 1.1, shadow: false },
+              ambient: { intensity: 0.8 },
+            },
+          },
+          xAxis3D: {
+            type: 'value',
+            name: '',
+            min: 0,
+            max: Math.max(points.length - 1, 1),
+            axisLine: { show: true, lineStyle: { opacity: 0 } },
+            axisLabel: { show: false },
+            axisTick: { show: false },
+            splitLine: { show: false },
+          },
+          yAxis3D: {
+            type: 'value',
+            name: '',
+            min: -(maximum - minimum) * 0.02,
+            max: (maximum - minimum) * 0.02,
+            axisLine: { show: true, lineStyle: { opacity: 0 } },
+            axisLabel: { show: false },
+            axisTick: { show: false },
+            splitLine: { show: false },
+          },
+          zAxis3D: {
+            type: 'value',
+            name: '',
+            min: minimum,
+            max: maximum,
+            axisLine: { show: true, lineStyle: { opacity: 0 } },
+            axisLabel: { show: false },
+            axisTick: { show: false },
+            splitLine: { show: false },
+          },
+          series: [{
+            type: 'line3D',
+            data: normalizedPoints,
+            lineStyle: { width: 4, color, opacity: 0.96 },
+            silent: false,
+          }],
+        });
+
+        const resizeChart = () => chart?.resize({
+          width: element.clientWidth,
+          height: element.clientHeight,
+        });
+        resizeObserver = new ResizeObserver(resizeChart);
+        resizeObserver.observe(element);
+        window.addEventListener('resize', resizeChart);
+        setChartStatus('ready');
+        return () => window.removeEventListener('resize', resizeChart);
+      } catch (error) {
+        showFallback(error);
+      }
+    };
+
+    let removeResizeListener: (() => void) | undefined;
+    void initializeChart().then((cleanup) => {
+      removeResizeListener = cleanup;
+      if (disposed) cleanup?.();
+    });
+
+    return () => {
+      disposed = true;
+      removeResizeListener?.();
+      resizeObserver?.disconnect();
+      chart?.dispose();
+    };
+  }, [color, normalizedPoints, points, shouldReduceMotion, minimum, maximum]);
+
+  return (
+    <div className="tc-webgl-chart-wrap">
+      <div aria-label="Graphique de performance WebGL" className="tc-webgl-chart" ref={chartElement} role="img" />
+      {chartStatus === 'loading' && <span className="tc-chart-loading">Initialisation du graphique…</span>}
+      {chartStatus === 'fallback' && (
+        <svg aria-label="Graphique de performance" className="tc-chart-svg-fallback" preserveAspectRatio="none" role="img" viewBox="0 0 1000 220">
+          {[18, 102, 186].map((y) => <line key={y} x1="24" x2="976" y1={y} y2={y} stroke="#ffffff12" strokeDasharray="4 7" />)}
+          {svgCoordinates.length > 1 && <path d={`${svgPath} L ${svgCoordinates[svgCoordinates.length - 1].x} 204 L ${svgCoordinates[0].x} 204 Z`} fill={color} fillOpacity=".08" />}
+          {svgCoordinates.length > 1 && <path d={svgPath} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" vectorEffect="non-scaling-stroke" />}
+          {svgCoordinates.map((point, index) => <circle key={index} cx={point.x} cy={point.y} r={index === svgCoordinates.length - 1 ? 4 : 2.5} fill={color} />)}
+        </svg>
+      )}
+      {chartStatus === 'fallback' && <span className="tc-chart-fallback-label">WebGL indisponible · rendu standard</span>}
+    </div>
+  );
+}
+
+function DashboardOverview({ trades, isLoading, isDemo, onAddTrade }: {
   trades: TradeItem[];
   isLoading: boolean;
+  isDemo: boolean;
   onAddTrade: () => void;
 }) {
   const shouldReduceMotion = useReducedMotion();
@@ -120,15 +323,18 @@ function DashboardOverview({ trades, isLoading, onAddTrade }: {
     ? plannedTrades.filter((trade) => trade.followedPlan).length / plannedTrades.length * 100
     : null;
 
-  let runningPnl = 0;
-  let peakPnl = 0;
-  let maxDrawdown = 0;
-  const pnlPoints = orderedTrades.map((trade) => {
-    runningPnl += trade.netPnL;
-    peakPnl = Math.max(peakPnl, runningPnl);
-    maxDrawdown = Math.max(maxDrawdown, peakPnl - runningPnl);
-    return { trade, value: runningPnl };
-  });
+  const { pnlPoints, maxDrawdown } = useMemo(() => {
+    let runningPnl = 0;
+    let peakPnl = 0;
+    let drawdown = 0;
+    const points = orderedTrades.map((trade) => {
+      runningPnl += trade.netPnL;
+      peakPnl = Math.max(peakPnl, runningPnl);
+      drawdown = Math.max(drawdown, peakPnl - runningPnl);
+      return { trade, value: runningPnl };
+    });
+    return { pnlPoints: points, maxDrawdown: drawdown };
+  }, [orderedTrades]);
   const chartValues = pnlPoints.map((point) => point.value);
   let chartMin = Math.min(0, ...chartValues);
   let chartMax = Math.max(0, ...chartValues);
@@ -136,24 +342,17 @@ function DashboardOverview({ trades, isLoading, onAddTrade }: {
     chartMin -= 1;
     chartMax += 1;
   }
-  const chartRange = chartMax - chartMin;
-  const chartCoordinates = pnlPoints.map((point, index) => ({
-    ...point,
-    x: 24 + index * (952 / Math.max(pnlPoints.length - 1, 1)),
-    y: 18 + ((chartMax - point.value) / chartRange) * 168,
-  }));
-  const linePath = chartCoordinates.map((point, index) =>
-    `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`,
-  ).join(' ');
-  const areaPath = chartCoordinates.length
-    ? `${linePath} L ${chartCoordinates[chartCoordinates.length - 1].x} 204 L ${chartCoordinates[0].x} 204 Z`
-    : '';
-  const axisValues = [chartMax, (chartMax + chartMin) / 2, chartMin];
   const formatMoney = (value: number) => `${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   const dateLabel = (value: string) => {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
   };
+  const webGlPoints = useMemo(() => pnlPoints.map(({ trade, value }) => ({
+    label: dateLabel(trade.openedAt),
+    symbol: trade.symbol,
+    value,
+  })), [pnlPoints]);
+  const axisValues = [chartMax, (chartMax + chartMin) / 2, chartMin];
   const assets = useMemo(() => {
     const groups = new Map<string, { count: number; wins: number; pnl: number }>();
     trades.forEach((trade) => {
@@ -197,7 +396,7 @@ function DashboardOverview({ trades, isLoading, onAddTrade }: {
   }, [trades]);
   const latestTrades = [...trades].sort((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt)).slice(0, 6);
   const kpis = [
-    { label: 'P&L net', value: trades.length ? formatMoney(netPnl) : '—', note: `${trades.length} trade(s) journalisé(s)`, icon: Wallet, color: 'teal', tone: netPnl < 0 ? 'tc-red' : 'tc-green' },
+    { label: 'P&L net', value: trades.length ? formatMoney(netPnl) : '—', note: isDemo ? 'Exemple de démonstration' : `${trades.length} trade(s) journalisé(s)`, icon: Wallet, color: 'teal', tone: netPnl < 0 ? 'tc-red' : 'tc-green' },
     { label: 'Taux de réussite', value: winRate === null ? '—' : `${winRate.toFixed(1)}%`, note: `${wins.length} gagnant(s) sur ${trades.length}`, icon: Target, color: 'blue', tone: '' },
     { label: 'Gain moyen', value: averageWin === null ? '—' : formatMoney(averageWin), note: `${wins.length} trade(s) positif(s)`, icon: TrendingUp, color: 'purple', tone: 'tc-green' },
     { label: 'Perte moyenne', value: averageLoss === null ? '—' : formatMoney(-averageLoss), note: `${losses.length} trade(s) négatif(s)`, icon: TrendingDown, color: 'red', tone: 'tc-red' },
@@ -211,9 +410,12 @@ function DashboardOverview({ trades, isLoading, onAddTrade }: {
         <div>
           <p className="tc-dashboard-eyebrow"><span /> VOTRE ACTIVITÉ</p>
           <h2>Vue d’ensemble</h2>
-          <p>Une lecture claire de vos performances, basée sur les trades de votre journal.</p>
+          <p>{isDemo ? 'Explorez le dashboard grâce à un exemple interactif de journal.' : 'Une lecture claire de vos performances, basée sur les trades de votre journal.'}</p>
         </div>
-        <button className="tc-dashboard-add" type="button" onClick={onAddTrade}><Plus size={16} /> Nouveau trade</button>
+        <div className="tc-dashboard-intro-actions">
+          {isDemo && <span className="tc-dashboard-demo-label">APERÇU · DONNÉES FICTIVES</span>}
+          <button className="tc-dashboard-add" type="button" onClick={onAddTrade}><Plus size={16} /> Nouveau trade</button>
+        </div>
       </div>
 
       <section aria-label="Indicateurs clés" className="tc-kpi-grid">
@@ -240,42 +442,10 @@ function DashboardOverview({ trades, isLoading, onAddTrade }: {
             <span>{trades.length ? `${trades.length} trade(s) · ordre chronologique` : 'En attente de vos premiers trades'}</span>
           </div>
           {isLoading && !trades.length ? <div className="tc-dashboard-empty">Chargement de vos trades…</div>
-            : chartCoordinates.length ? (
+            : pnlPoints.length ? (
               <div className="tc-real-chart">
                 <div className="tc-chart-y-axis">{axisValues.map((value, index) => <span key={index}>{formatMoney(value)}</span>)}</div>
-                <svg viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="P&L cumulé calculé à partir de vos trades">
-                  <defs>
-                    <linearGradient id="dashboard-pnl-gradient" x1="0" x2="0" y1="0" y2="1">
-                      <stop offset="0%" stopColor="#21d4b0" stopOpacity=".28" />
-                      <stop offset="100%" stopColor="#21d4b0" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  {[18, 102, 186].map((y) => <line key={y} x1="24" x2="976" y1={y} y2={y} stroke="#ffffff12" strokeDasharray="4 7" />)}
-                  <motion.path
-                    animate={{ opacity: 1 }}
-                    d={areaPath}
-                    fill="url(#dashboard-pnl-gradient)"
-                    initial={shouldReduceMotion ? false : { opacity: 0 }}
-                    transition={{ duration: 0.7 }}
-                  />
-                  <motion.path
-                    animate={{ pathLength: 1 }}
-                    d={linePath}
-                    fill="none"
-                    initial={shouldReduceMotion ? false : { pathLength: 0 }}
-                    stroke={netPnl >= 0 ? '#21d4b0' : '#ff6582'}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="3"
-                    transition={{ duration: 1.15, ease: 'easeInOut' }}
-                    vectorEffect="non-scaling-stroke"
-                  />
-                  {chartCoordinates.map(({ trade, value, x, y }, index) => (
-                    <circle key={trade.id} cx={x} cy={y} r={index === chartCoordinates.length - 1 ? 4 : 2.5} fill={netPnl >= 0 ? '#21d4b0' : '#ff6582'}>
-                      <title>{`${trade.symbol} · ${dateLabel(trade.openedAt)} · ${formatMoney(value)}`}</title>
-                    </circle>
-                  ))}
-                </svg>
+                <WebGlPnlChart points={webGlPoints} color={netPnl >= 0 ? '#21d4b0' : '#ff6582'} />
                 <div className="tc-chart-x-axis">
                   <span>{dateLabel(orderedTrades[0].openedAt)}</span>
                   <span>{dateLabel(orderedTrades[Math.floor((orderedTrades.length - 1) / 2)].openedAt)}</span>
@@ -369,6 +539,13 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
   const { trades, total, stats, isLoading, fetchTrades, fetchStats } = useTradesStore();
+  const availableAssets = useMemo(
+    () => [...new Set([
+      ...(trades.length ? trades : !isLoading && !symbolFilter ? dashboardDemoTrades : []).map((trade) => trade.symbol),
+      ...(symbolFilter ? [symbolFilter] : []),
+    ])].sort(),
+    [trades, symbolFilter, isLoading],
+  );
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -386,9 +563,9 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
       { label: 'Analyse Psychologique', displayLabel: 'Psychologique', icon: Brain },
     ] },
     { title: 'Trades', items: [
-      { label: 'Journal de trades', displayLabel: 'Liste de Trade', icon: Activity, count: total },
-      { label: 'Ajouter un trade', displayLabel: 'Ajouter un Trade', icon: Plus },
-      { label: 'Télécharger les Trades', displayLabel: 'Télécharger des Trades', icon: Download },
+      { label: 'Journal de trades', displayLabel: 'Journal de trades', icon: Activity, count: total },
+      { label: 'Ajouter un trade', displayLabel: 'Ajouter un trade', icon: Plus },
+      { label: 'Télécharger les Trades', displayLabel: 'Exporter les trades', icon: Download },
     ] },
     { title: 'Outils', items: [
       { label: 'Calendrier', displayLabel: 'Calendrier', icon: CalendarDays },
@@ -411,6 +588,10 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
   const averageNetPnL = dashboardTotalTrades > 0
     ? (stats?.totalNetPnL ?? computedNetPnL) / dashboardTotalTrades
     : null;
+  const isDemoDashboard = !trades.length && !isLoading;
+  const overviewTrades = isDemoDashboard
+    ? dashboardDemoTrades.filter((trade) => !symbolFilter || trade.symbol === symbolFilter)
+    : trades;
 
   return (
     <div className="app-shell tc-app-shell h-screen w-screen overflow-hidden flex bg-[#070b12] text-slate-100 antialiased selection:bg-teal-500/30">
@@ -498,13 +679,10 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
             <p className="text-xs text-slate-400">Vue d’ensemble de votre performance et de votre progression.</p>
           </div>
           <div className="topbar-actions flex items-center gap-3">
-            <label className="tc-header-select flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs text-slate-300 cursor-pointer hover:border-slate-700 transition-colors" aria-label="Période sélectionnée">
+            <div className="tc-header-select tc-period-badge flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs text-slate-300" aria-label="Période : toute l’activité">
               <CalendarDays size={13} className="text-teal-400" />
-              <select defaultValue="01 sept. 2025 – 31 oct. 2025" className="bg-transparent text-slate-200 outline-none cursor-pointer">
-                <option className="bg-slate-900">01 sept. 2025 – 31 oct. 2025</option>
-              </select>
-              <ChevronDown size={12} className="text-slate-400" />
-            </label>
+              <span>Toute l’activité</span>
+            </div>
 
             <label className="tc-header-select tc-asset-select flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs text-slate-300 cursor-pointer hover:border-slate-700 transition-colors">
               <select 
@@ -514,7 +692,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
                 className="bg-transparent text-slate-200 outline-none cursor-pointer"
               >
                 <option className="bg-slate-900">Tous les actifs</option>
-                {bestAssets.map((asset) => <option key={asset.name} className="bg-slate-900">{asset.name}</option>)}
+                {availableAssets.map((asset) => <option key={asset} className="bg-slate-900">{asset}</option>)}
               </select>
               <ChevronDown size={12} className="text-slate-400" />
             </label>
@@ -554,8 +732,9 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
         <div className="page-content flex-1 overflow-y-auto p-8 custom-scrollbar">
           {activeNav === 'Dashboard' && (
             <DashboardOverview
-              trades={trades}
+              trades={overviewTrades}
               isLoading={isLoading}
+              isDemo={isDemoDashboard}
               onAddTrade={() => {
                 setTradeToEdit(null);
                 setIsTradeModalOpen(true);
