@@ -56,7 +56,7 @@ interface TradesState {
   isAnalyzing: boolean;
   error: string | null;
 
-  fetchTrades: (filters?: { symbol?: string; emotion?: string; source?: string }) => Promise<void>;
+  fetchTrades: (filters?: { symbol?: string; emotion?: string; source?: string; limit?: number }) => Promise<void>;
   createTrade: (trade: Partial<TradeItem>) => Promise<TradeItem>;
   updateTrade: (id: string, trade: Partial<TradeItem>) => Promise<TradeItem>;
   deleteTrade: (id: string) => Promise<void>;

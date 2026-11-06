@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, ChevronDown, Download,
   FileText, Heart, LayoutDashboard, Moon, Plus, Shield, SlidersHorizontal, Target,
@@ -10,9 +10,12 @@ import { AiAssistantModal } from '../components/AiAssistantModal';
 import { MacroHubPage } from './MacroHubPage';
 import { RechargeCreditsModal } from '../components/RechargeCreditsModal';
 import { TradeModal } from '../components/TradeModal';
-import { WorkspacePages } from './WorkspacePages';
 import { type TradeItem, useTradesStore } from '../store/useTradesStore';
 import { useAuthStore } from '../store/useAuthStore';
+
+const WorkspacePages = lazy(() =>
+  import('./WorkspacePages').then((module) => ({ default: module.WorkspacePages })),
+);
 
 const recentTrades = [
   { date: '26 Sep 2025 14:23', pair: 'EURUSD', side: 'BUY', result: '+48.20$', ratio: '1:2.1', pnl: 48.2 },
@@ -305,16 +308,10 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
 
   useEffect(() => {
     if (isAuthenticated) {
-      fetchTrades();
+      fetchTrades({ symbol: symbolFilter || undefined, limit: 1000 });
       fetchStats();
     }
-  }, [isAuthenticated, fetchTrades, fetchStats]);
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      fetchTrades({ symbol: symbolFilter || undefined });
-    }
-  }, [symbolFilter, fetchTrades, isAuthenticated]);
+  }, [isAuthenticated, symbolFilter, fetchTrades, fetchStats]);
 
   const navGroups = [
     { title: '', items: [
@@ -482,7 +479,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
               <span className="profile-avatar small flex items-center justify-center w-7 h-7 rounded-lg bg-teal-500/20 text-teal-400 font-bold text-xs border border-teal-500/30">LN</span>
               <div className="flex flex-col text-left">
                 <strong className="text-xs font-semibold text-slate-200 leading-tight">{user?.displayName || 'Lesdy Ntima'}</strong>
-                <small className="text-[10px] text-slate-400">Trader</small>
+                <small className="tc-account-plan text-[10px] text-slate-400">{user?.plan === 'pro' ? 'Premium' : 'Gratuit'}</small>
               </div>
               <ChevronDown size={12} className="text-slate-400 ml-1" />
             </button>
@@ -608,15 +605,17 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
             activeNav === 'News'
               ? <MacroHubPage />
               : (
-                <WorkspacePages
-                  page={activeNav}
-                  trades={trades}
-                  onAddTrade={() => {
-                    setTradeToEdit(null);
-                    setIsTradeModalOpen(true);
-                  }}
-                  onNavigate={setActiveNav}
-                />
+                <Suspense fallback={<div className="workspace-empty">Chargement de votre analyse…</div>}>
+                  <WorkspacePages
+                    page={activeNav}
+                    trades={trades}
+                    onAddTrade={() => {
+                      setTradeToEdit(null);
+                      setIsTradeModalOpen(true);
+                    }}
+                    onNavigate={setActiveNav}
+                  />
+                </Suspense>
               )
           )}
         </div>

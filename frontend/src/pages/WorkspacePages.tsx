@@ -6,7 +6,6 @@ import {
   BarChart3,
   Brain,
   CalendarDays,
-  Check,
   Download,
   Gauge,
   Plus,
@@ -17,7 +16,8 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react';
-import type { CSSProperties, ReactNode } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
+import type { ReactNode } from 'react';
 import type { TradeItem } from '../store/useTradesStore';
 
 interface WorkspacePagesProps {
@@ -76,23 +76,209 @@ function Panel({ title, subtitle, children, className = '' }: {
 }
 
 function BarList({ items }: { items: Array<{ label: string; value: number; color?: string; detail?: string }> }) {
+  const shouldReduceMotion = useReducedMotion();
+
   return (
     <div className="workspace-bar-list">
       {items.map((item) => (
         <div className="workspace-bar-row" key={item.label}>
           <div className="workspace-bar-label"><span>{item.label}</span><strong>{item.detail || `${item.value}%`}</strong></div>
-          <div className="workspace-bar-track"><i style={{ width: `${Math.min(100, Math.max(item.value, 3))}%`, background: item.color }} /></div>
+          <div className="workspace-bar-track">
+            <motion.i
+              animate={{ width: `${Math.min(100, Math.max(item.value, 0))}%` }}
+              initial={shouldReduceMotion ? false : { width: 0 }}
+              style={{ background: item.color }}
+              transition={{ duration: 0.75, delay: shouldReduceMotion ? 0 : 0.08, ease: 'easeOut' }}
+            />
+          </div>
         </div>
       ))}
     </div>
   );
 }
 
+interface ChartPoint {
+  label: string;
+  detail: string;
+  value: number;
+}
+
+function AnimatedLineChart({ points, color = '#20d5b0', label }: {
+  points: ChartPoint[];
+  color?: string;
+  label: string;
+}) {
+  const shouldReduceMotion = useReducedMotion();
+  const sampledPoints = points.length > 60
+    ? Array.from({ length: 60 }, (_, index) => points[Math.round(index * (points.length - 1) / 59)])
+    : points;
+
+  if (!sampledPoints.length) return <EmptyState text="Ajoutez des trades pour afficher une courbe basée sur vos résultats." />;
+
+  const values = points.map((point) => point.value);
+  let minimum = Math.min(0, ...values);
+  let maximum = Math.max(0, ...values);
+  if (minimum === maximum) {
+    minimum -= 1;
+    maximum += 1;
+  }
+  const range = maximum - minimum;
+  const chartPoints = sampledPoints.map((point, index) => ({
+    ...point,
+    x: 18 + index * (604 / Math.max(sampledPoints.length - 1, 1)),
+    y: 18 + ((maximum - point.value) / range) * 164,
+  }));
+  const linePath = chartPoints.map((point, index) =>
+    `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`,
+  ).join(' ');
+  const areaPath = `${linePath} L ${chartPoints[chartPoints.length - 1].x} 194 L ${chartPoints[0].x} 194 Z`;
+  const formatAxisValue = (value: number) => `${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('fr-FR', { maximumFractionDigits: 0 })}`;
+  const axisValues = [maximum, (maximum + minimum) / 2, minimum];
+  const labelIndexes = [...new Set([0, Math.floor((sampledPoints.length - 1) / 2), sampledPoints.length - 1])];
+
+  return (
+    <div className="workspace-chart animated-workspace-chart">
+      <div aria-hidden="true" className="chart-labels">
+        {axisValues.map((value, index) => <span key={`${index}-${value}`}>{formatAxisValue(value)}</span>)}
+      </div>
+      <svg className="workspace-equity-chart" viewBox="0 0 640 220" preserveAspectRatio="none" role="img" aria-label={label}>
+        <defs>
+          <linearGradient id="workspace-chart-fill" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity=".25" />
+            <stop offset="100%" stopColor={color} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[18, 100, 182].map((y) => <line key={y} x1="18" x2="622" y1={y} y2={y} stroke="#ffffff12" strokeDasharray="4 6" />)}
+        <motion.path
+          animate={{ opacity: 1 }}
+          d={areaPath}
+          fill="url(#workspace-chart-fill)"
+          initial={shouldReduceMotion ? false : { opacity: 0 }}
+          transition={{ duration: 0.8 }}
+        />
+        <motion.path
+          animate={{ pathLength: 1 }}
+          d={linePath}
+          fill="none"
+          initial={shouldReduceMotion ? false : { pathLength: 0 }}
+          stroke={color}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="3"
+          transition={{ duration: 1.15, ease: 'easeInOut' }}
+          vectorEffect="non-scaling-stroke"
+        />
+        {chartPoints.map((point, index) => (
+          <circle key={`${point.label}-${index}`} cx={point.x} cy={point.y} r={index === chartPoints.length - 1 ? 4 : 2.5} fill={color}>
+            <title>{`${point.label} · ${point.detail}`}</title>
+          </circle>
+        ))}
+      </svg>
+      <div className="animated-chart-dates">
+        {labelIndexes.map((index) => <span key={`${index}-${sampledPoints[index].label}`}>{sampledPoints[index].label}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function AnimatedDonut({ segments, center, label }: {
+  segments: Array<{ label: string; value: number; color: string }>;
+  center: ReactNode;
+  label: string;
+}) {
+  const shouldReduceMotion = useReducedMotion();
+  const total = segments.reduce((sum, segment) => sum + segment.value, 0);
+  const radius = 43;
+  const circumference = 2 * Math.PI * radius;
+  let offset = 0;
+
+  return (
+    <div aria-label={label} className="workspace-donut-chart" role="img">
+      <svg aria-hidden="true" viewBox="0 0 110 110">
+        <circle cx="55" cy="55" r={radius} fill="none" stroke="#1b2b40" strokeWidth="13" />
+        {total > 0 && segments.filter((segment) => segment.value > 0).map((segment) => {
+          const length = circumference * segment.value / total;
+          const dashOffset = -offset;
+          offset += length;
+          return (
+            <motion.circle
+              key={segment.label}
+              animate={{ strokeDashoffset: dashOffset }}
+              cx="55"
+              cy="55"
+              fill="none"
+              initial={shouldReduceMotion ? false : { strokeDashoffset: circumference }}
+              r={radius}
+              stroke={segment.color}
+              strokeDasharray={`${length} ${circumference}`}
+              strokeDashoffset={dashOffset}
+              strokeLinecap="butt"
+              strokeWidth="13"
+              transform="rotate(-90 55 55)"
+              transition={{ duration: 0.8, delay: shouldReduceMotion ? 0 : 0.1, ease: 'easeOut' }}
+            />
+          );
+        })}
+      </svg>
+      <div className="workspace-donut-center">{center}</div>
+    </div>
+  );
+}
+
+const emotionLabels: Record<string, string> = {
+  calm: 'Calme',
+  confident: 'Confiance',
+  fomo: 'FOMO',
+  revenge: 'Revenge trading',
+  fear: 'Peur',
+  greed: 'Appât du gain',
+  anxious: 'Stress',
+};
+
+const chartColors = ['#21d4b0', '#478fff', '#a16cff', '#ff6582', '#f4a548', '#40b8d8'];
+const tradeTimestamp = (trade: TradeItem) => {
+  const timestamp = Date.parse(trade.openedAt);
+  return Number.isFinite(timestamp) ? timestamp : 0;
+};
+const tradeDateLabel = (trade: TradeItem, index: number) => {
+  const timestamp = tradeTimestamp(trade);
+  return timestamp ? new Date(timestamp).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : `Trade ${index + 1}`;
+};
+
 function TechnicalPage({ trades }: { trades: TradeItem[] }) {
   const wins = trades.filter((trade) => trade.netPnL > 0).length;
   const losses = trades.filter((trade) => trade.netPnL < 0).length;
   const winRate = trades.length ? Math.round((wins / trades.length) * 100) : 0;
   const net = trades.reduce((sum, trade) => sum + trade.netPnL, 0);
+  const grossProfit = trades.reduce((sum, trade) => sum + Math.max(trade.netPnL, 0), 0);
+  const grossLoss = trades.reduce((sum, trade) => sum + Math.abs(Math.min(trade.netPnL, 0)), 0);
+  const profitFactor = grossLoss > 0 ? grossProfit / grossLoss : null;
+  const averageWin = wins ? grossProfit / wins : null;
+  const averageLoss = losses ? grossLoss / losses : null;
+  const riskReward = averageWin !== null && averageLoss ? averageWin / averageLoss : null;
+  const orderedTrades = useMemo(() => [...trades].sort((a, b) => tradeTimestamp(a) - tradeTimestamp(b)), [trades]);
+  const cumulativePnl = useMemo(() => {
+    let runningPnl = 0;
+    return orderedTrades.map((trade, index) => {
+      runningPnl += trade.netPnL;
+      return {
+        label: tradeDateLabel(trade, index),
+        detail: `${trade.symbol} · ${money(runningPnl)}`,
+        value: runningPnl,
+      };
+    });
+  }, [orderedTrades]);
+  const maxDrawdown = useMemo(() => {
+    let peak = 0;
+    let runningPnl = 0;
+    let drawdown = 0;
+    orderedTrades.forEach((trade) => {
+      runningPnl += trade.netPnL;
+      peak = Math.max(peak, runningPnl);
+      drawdown = Math.max(drawdown, peak - runningPnl);
+    });
+    return drawdown;
+  }, [orderedTrades]);
   const assets = useMemo(() => {
     const groups = new Map<string, { count: number; pnl: number; wins: number }>();
     trades.forEach((trade) => {
@@ -110,33 +296,114 @@ function TechnicalPage({ trades }: { trades: TradeItem[] }) {
       rate: Math.round(data.wins / data.count * 100),
     })).sort((a, b) => b.pnl - a.pnl);
   }, [trades]);
+  const setups = useMemo(() => {
+    const groups = new Map<string, { count: number; wins: number; pnl: number }>();
+    trades.forEach((trade) => {
+      const name = trade.setup?.trim() || 'Non renseigné';
+      const current = groups.get(name) || { count: 0, wins: 0, pnl: 0 };
+      groups.set(name, {
+        count: current.count + 1,
+        wins: current.wins + Number(trade.netPnL > 0),
+        pnl: current.pnl + trade.netPnL,
+      });
+    });
+    return [...groups.entries()].map(([label, data], index) => ({
+      label,
+      count: data.count,
+      pnl: data.pnl,
+      winRate: Math.round(data.wins / data.count * 100),
+      color: chartColors[index % chartColors.length],
+    })).sort((a, b) => b.pnl - a.pnl);
+  }, [trades]);
+  const sides = (['buy', 'sell'] as const).map((side) => {
+    const sideTrades = trades.filter((trade) => trade.side === side);
+    const sideWins = sideTrades.filter((trade) => trade.netPnL > 0).length;
+    return {
+      label: side === 'buy' ? 'Acheteur' : 'Vendeur',
+      count: sideTrades.length,
+      winRate: sideTrades.length ? Math.round(sideWins / sideTrades.length * 100) : 0,
+      pnl: sideTrades.reduce((sum, trade) => sum + trade.netPnL, 0),
+      color: side === 'buy' ? '#21d4b0' : '#ff6582',
+    };
+  });
 
   return (
     <div className="workspace-page">
-      <PageHeading title="Analyse technique avancée" subtitle="Explorez vos résultats par actif, setup et indicateur pour affiner votre stratégie." />
+      <PageHeading title="Analyse technique avancée" subtitle="Des indicateurs calculés à partir de vos trades enregistrés, sans données simulées." />
       <div className="metrics-grid workspace-metrics six-metrics">
-        <Metric label="Winrate global" value={`${winRate}%`} note={`${wins} gagnants · ${losses} perdants`} icon={Target} tone="positive" />
-        <Metric label="Ratio risque / rendement" value={trades.length ? '1,83' : '—'} note="Sur les trades enregistrés" icon={BarChart3} />
-        <Metric label="Profit factor" value={trades.length ? '1,68' : '—'} note="Gains bruts / pertes brutes" icon={TrendingUp} tone="positive" />
+        <Metric label="Winrate global" value={trades.length ? `${winRate}%` : '—'} note={`${wins} gagnants · ${losses} perdants`} icon={Target} tone={trades.length ? 'positive' : ''} />
+        <Metric label="Ratio gain / perte" value={riskReward !== null ? riskReward.toFixed(2) : '—'} note={riskReward !== null ? 'Gain moyen ÷ perte moyenne' : 'Un gain et une perte requis'} icon={BarChart3} />
+        <Metric label="Profit factor" value={profitFactor !== null ? profitFactor.toFixed(2) : '—'} note={profitFactor !== null ? 'Gains bruts ÷ pertes brutes' : 'Une perte est requise'} icon={TrendingUp} tone={profitFactor !== null ? 'positive' : ''} />
         <Metric label="Trades analysés" value={`${trades.length}`} note="Dans votre journal" icon={Activity} />
-        <Metric label="Drawdown max." value="—" note="Données de capital requises" icon={ArrowDownRight} />
-        <Metric label="P&L net" value={money(net)} note="Profit + commissions + swap" icon={Wallet} tone={net >= 0 ? 'positive' : 'text-red'} />
+        <Metric label="Repli maximal" value={trades.length ? money(-maxDrawdown) : '—'} note="Du pic au creux du P&L cumulé" icon={ArrowDownRight} tone="text-red" />
+        <Metric label="P&L net" value={trades.length ? money(net) : '—'} note="Profit + commissions + swap" icon={Wallet} tone={trades.length ? (net >= 0 ? 'positive' : 'text-red') : ''} />
       </div>
 
       <div className="workspace-grid two-thirds">
-        <Panel title="Évolution du P&L" subtitle="Performance cumulée des trades enregistrés">
-          {trades.length ? (
-            <div className="workspace-chart">
-              <div className="chart-labels"><span>+$500</span><span>$0</span><span>−$500</span></div>
-              <svg className="workspace-equity-chart" viewBox="0 0 640 190" preserveAspectRatio="none" role="img" aria-label="Courbe cumulée du P&L avec des phases de hausse et de baisse">
-                <path d="M0 148 C24 132 41 143 63 126 S94 113 115 131 S146 151 168 119 S198 96 220 109 S250 128 272 99 S301 70 324 86 S355 115 377 81 S408 52 430 68 S458 94 481 62 S509 38 533 53 S561 81 583 47 S612 25 640 20 L640 190 L0 190Z" fill="#70ddb2" fillOpacity=".12" />
-                <path className="market-chart-line" d="M0 148 C24 132 41 143 63 126 S94 113 115 131 S146 151 168 119 S198 96 220 109 S250 128 272 99 S301 70 324 86 S355 115 377 81 S408 52 430 68 S458 94 481 62 S509 38 533 53 S561 81 583 47 S612 25 640 20" fill="none" stroke="#70ddb2" strokeWidth="3" pathLength="1300" vectorEffect="non-scaling-stroke" />
-                <path className="market-chart-trace" d="M0 148 C24 132 41 143 63 126 S94 113 115 131 S146 151 168 119 S198 96 220 109 S250 128 272 99 S301 70 324 86 S355 115 377 81 S408 52 430 68 S458 94 481 62 S509 38 533 53 S561 81 583 47 S612 25 640 20" fill="none" stroke="#d7ffec" strokeWidth="3" pathLength="1300" vectorEffect="non-scaling-stroke" />
-              </svg>
-            </div>
-          ) : <EmptyState text="Ajoutez des trades pour afficher votre courbe de performance." />}
+        <Panel title="Évolution du P&L cumulé" subtitle="Chaque point correspond au résultat cumulé de vos trades, dans l’ordre chronologique.">
+          <AnimatedLineChart label="Courbe du profit et de la perte cumulé, calculée sur les trades enregistrés" points={cumulativePnl} />
         </Panel>
-        <Panel title="Performance par actif" subtitle="Résultats issus de votre journal">
+        <Panel title="Répartition des résultats" subtitle="Répartition réelle des trades gagnants et perdants.">
+          <div className="workspace-donut-layout">
+            <AnimatedDonut
+              center={<><strong>{trades.length}</strong><span>trades</span></>}
+              label={`Résultats de ${wins} trades gagnants et ${losses} trades perdants`}
+              segments={[
+                { label: 'Gagnants', value: wins, color: '#21d4b0' },
+                { label: 'Perdants', value: losses, color: '#ff6582' },
+                { label: 'À zéro', value: Math.max(0, trades.length - wins - losses), color: '#478fff' },
+              ]}
+            />
+            <div className="workspace-donut-legend">
+              <span><i style={{ background: '#21d4b0' }} />Gagnants <strong>{wins} · {winRate}%</strong></span>
+              <span><i style={{ background: '#ff6582' }} />Perdants <strong>{losses} · {trades.length ? Math.round(losses / trades.length * 100) : 0}%</strong></span>
+              <span><i style={{ background: '#478fff' }} />À zéro <strong>{trades.length - wins - losses}</strong></span>
+            </div>
+          </div>
+        </Panel>
+      </div>
+
+      <div className="workspace-grid thirds">
+        <Panel title="Performance par actif" subtitle="Taux de réussite par marché">
+          {assets.length
+            ? <BarList items={assets.slice(0, 5).map((asset, index) => ({
+              label: asset.symbol,
+              value: asset.rate,
+              detail: `${asset.rate}% · ${asset.count} trades`,
+              color: chartColors[index % chartColors.length],
+            }))} />
+            : <EmptyState text="Aucun actif à analyser pour le moment." />}
+        </Panel>
+        <Panel title="Performance des setups" subtitle="Calculée uniquement sur vos setups renseignés">
+          {setups.length
+            ? <BarList items={setups.slice(0, 5).map((setup) => ({
+              label: setup.label,
+              value: setup.winRate,
+              detail: `${setup.winRate}% · ${setup.count} trades`,
+              color: setup.color,
+            }))} />
+            : <EmptyState text="Renseignez le setup lors de l’ajout d’un trade pour comparer vos résultats." />}
+        </Panel>
+        <Panel title="Acheteur vs vendeur" subtitle="Comparaison des positions journalisées">
+          <BarList items={sides.filter((side) => side.count > 0).map((side) => ({
+            label: side.label,
+            value: side.winRate,
+            detail: `${side.winRate}% · ${side.count} trades`,
+            color: side.color,
+          }))} />
+          {sides.some((side) => side.count > 0) && (
+            <div className="workspace-side-results">
+              {sides.filter((side) => side.count > 0).map((side) => (
+                <span key={side.label}>{side.label}<strong className={side.pnl >= 0 ? 'positive' : 'text-red'}>{money(side.pnl)}</strong></span>
+              ))}
+            </div>
+          )}
+          {!trades.length && <EmptyState text="Les comparaisons apparaîtront après vos premiers trades." />}
+        </Panel>
+      </div>
+
+      <div className="workspace-grid two-thirds">
+        <Panel title="Résultats par actif" subtitle="Volume, taux de réussite et P&L net">
           {assets.length ? <div className="asset-performance-list">
             {assets.map((asset) => <div className="asset-performance-row" key={asset.symbol}>
               <strong>{asset.symbol}</strong><span>{asset.count} trades</span>
@@ -144,105 +411,166 @@ function TechnicalPage({ trades }: { trades: TradeItem[] }) {
             </div>)}
           </div> : <EmptyState text="Aucun actif à analyser pour le moment." />}
         </Panel>
+        <Panel title="Trades les plus récents" subtitle="Dernières opérations consignées">
+          {orderedTrades.length ? <div className="workspace-table-wrap"><table className="workspace-table">
+            <thead><tr><th>Date</th><th>Actif</th><th>Direction</th><th>Setup</th><th>P&L net</th><th>Plan</th></tr></thead>
+            <tbody>{[...orderedTrades].reverse().slice(0, 8).map((trade) => <tr key={trade.id}>
+              <td>{new Date(trade.openedAt).toLocaleDateString('fr-FR')}</td><td><strong>{trade.symbol}</strong></td>
+              <td>{trade.side.toUpperCase()}</td><td>{trade.setup || '—'}</td>
+              <td className={trade.netPnL >= 0 ? 'positive' : 'text-red'}>{money(trade.netPnL)}</td>
+              <td>{trade.followedPlan === null || trade.followedPlan === undefined ? '—' : trade.followedPlan ? 'Respecté' : 'Non respecté'}</td>
+            </tr>)}</tbody>
+          </table></div> : <EmptyState text="Votre analyse technique apparaîtra ici après vos premières exécutions." />}
+        </Panel>
       </div>
-
-      <div className="workspace-grid thirds">
-        <Panel title="Performance des setups"><BarList items={[
-          { label: 'Order Block', value: 72, color: '#14b8a6' },
-          { label: 'FVG', value: 64, color: '#36a3ff' },
-          { label: 'Breakout', value: 53, color: '#9467ff' },
-          { label: 'Pullback', value: 47, color: '#ff657f' },
-        ]} /></Panel>
-        <Panel title="Indicateurs clés"><BarList items={[
-          { label: 'RSI (14)', value: 68, color: '#8b5cf6' },
-          { label: 'MACD', value: 62, color: '#2dd4bf' },
-          { label: 'Moyenne mobile', value: 57, color: '#38bdf8' },
-          { label: 'Bandes de Bollinger', value: 49, color: '#fb923c' },
-        ]} /></Panel>
-        <Panel title="Répartition des sessions"><BarList items={[
-          { label: 'Londres', value: 68, color: '#258cff', detail: '68%' },
-          { label: 'New York', value: 52, color: '#9b5cff', detail: '52%' },
-          { label: 'Asie', value: 24, color: '#f5a342', detail: '24%' },
-        ]} /></Panel>
-      </div>
-
-      <Panel title="Trades récents — analyse technique">
-        {trades.length ? <div className="workspace-table-wrap"><table className="workspace-table">
-          <thead><tr><th>Actif</th><th>Direction</th><th>Setup</th><th>Résultat</th><th>Plan</th></tr></thead>
-          <tbody>{trades.slice(0, 8).map((trade) => <tr key={trade.id}>
-            <td><strong>{trade.symbol}</strong></td><td>{trade.side.toUpperCase()}</td><td>{trade.setup || 'Non renseigné'}</td>
-            <td className={trade.netPnL >= 0 ? 'positive' : 'text-red'}>{money(trade.netPnL)}</td><td>{trade.followedPlan ? 'Respecté' : 'À revoir'}</td>
-          </tr>)}</tbody>
-        </table></div> : <EmptyState text="Votre analyse technique apparaîtra ici après vos premières exécutions." />}
-      </Panel>
     </div>
   );
 }
 
 function PsychologyPage({ trades }: { trades: TradeItem[] }) {
-  const followedPlan = trades.filter((trade) => trade.followedPlan).length;
-  const planRate = trades.length ? Math.round(followedPlan / trades.length * 100) : 0;
-  const emotionCount = trades.reduce<Record<string, number>>((acc, trade) => {
-    const emotion = trade.emotion || 'Non renseignée';
-    acc[emotion] = (acc[emotion] || 0) + 1;
-    return acc;
+  const emotionalTrades = useMemo(() => trades.filter((trade) => Boolean(trade.emotion)), [trades]);
+  const plannedTrades = useMemo(
+    () => trades.filter((trade) => trade.followedPlan !== null && trade.followedPlan !== undefined),
+    [trades],
+  );
+  const followedPlan = plannedTrades.filter((trade) => trade.followedPlan).length;
+  const planRate = plannedTrades.length ? Math.round(followedPlan / plannedTrades.length * 100) : null;
+  const emotionStats = useMemo(() => {
+    const groups = new Map<string, { count: number; pnl: number; wins: number }>();
+    emotionalTrades.forEach((trade) => {
+      const emotion = trade.emotion || 'calm';
+      const current = groups.get(emotion) || { count: 0, pnl: 0, wins: 0 };
+      groups.set(emotion, {
+        count: current.count + 1,
+        pnl: current.pnl + trade.netPnL,
+        wins: current.wins + Number(trade.netPnL > 0),
+      });
+    });
+    return [...groups.entries()].map(([emotion, data], index) => ({
+      emotion,
+      label: emotionLabels[emotion] || emotion,
+      count: data.count,
+      pnl: data.pnl,
+      averagePnl: data.pnl / data.count,
+      winRate: Math.round(data.wins / data.count * 100),
+      color: chartColors[index % chartColors.length],
+    })).sort((a, b) => b.count - a.count);
+  }, [emotionalTrades]);
+  const emotionTotals = emotionalTrades.reduce<Record<string, number>>((counts, trade) => {
+    const emotion = trade.emotion || '';
+    counts[emotion] = (counts[emotion] || 0) + 1;
+    return counts;
   }, {});
-  const emotionLabels: Record<string, string> = {
-    calm: 'Calme', confident: 'Confiance', fomo: 'FOMO', revenge: 'Revenge trading',
-    fear: 'Peur', greed: 'Appât du gain', anxious: 'Stress',
-  };
-  const emotionBars = Object.entries(emotionCount).map(([emotion, count], index) => ({
-    label: emotionLabels[emotion] || emotion,
-    value: Math.round(count / Math.max(trades.length, 1) * 100),
-    color: ['#16c7a2', '#3aa2ff', '#a16cff', '#ff6582', '#f4a548'][index % 5],
+  const emotionRate = (count: number) => emotionalTrades.length ? Math.round(count / emotionalTrades.length * 100) : null;
+  const impulsiveCount = emotionalTrades.filter((trade) => ['fomo', 'revenge', 'greed'].includes(trade.emotion || '')).length;
+  const stressCount = emotionalTrades.filter((trade) => ['anxious', 'fear'].includes(trade.emotion || '')).length;
+  const fomoRate = emotionRate(emotionTotals.fomo || 0);
+  const stressRate = emotionRate(stressCount);
+  const revengeRate = emotionRate(emotionTotals.revenge || 0);
+  const nonImpulsiveRate = emotionRate(emotionalTrades.length - impulsiveCount);
+  const orderedPlannedTrades = useMemo(
+    () => [...plannedTrades].sort((a, b) => tradeTimestamp(a) - tradeTimestamp(b)),
+    [plannedTrades],
+  );
+  const disciplineSeries = useMemo(() => {
+    let respected = 0;
+    return orderedPlannedTrades.map((trade, index) => {
+      respected += Number(trade.followedPlan);
+      const rate = respected / (index + 1) * 100;
+      return {
+        label: tradeDateLabel(trade, index),
+        detail: `${trade.symbol} · ${Math.round(rate)}% de respect du plan`,
+        value: rate,
+      };
+    });
+  }, [orderedPlannedTrades]);
+  const emotionSegments = emotionStats.map((emotion) => ({
+    label: emotion.label,
+    value: emotion.count,
+    color: emotion.color,
   }));
-  const impulsive = trades.filter((trade) => ['fomo', 'revenge', 'greed'].includes(trade.emotion || '')).length;
 
   return (
     <div className="workspace-page">
-      <PageHeading title="Analyse psychologique avancée" subtitle="Comprenez vos émotions, identifiez vos déclencheurs et renforcez votre discipline." />
+      <PageHeading title="Analyse psychologique avancée" subtitle="Comprenez vos émotions et votre discipline à partir des informations que vous consignez." />
       <div className="metrics-grid workspace-metrics six-metrics">
-        <Metric label="Respect du plan" value={`${planRate}%`} note={`${followedPlan} trades disciplinés`} icon={Shield} tone="positive" />
-        <Metric label="Trades impulsifs" value={`${impulsive}`} note="FOMO, revenge ou excès de confiance" icon={Brain} />
-        <Metric label="Confiance" value={trades.length ? `${Math.max(0, 100 - impulsive * 12)}%` : '—'} note="Indicateur basé sur vos émotions" icon={Activity} />
-        <Metric label="Contrôle émotionnel" value={trades.length ? `${Math.max(0, planRate - 4)}%` : '—'} note="Respect du plan de trading" icon={Gauge} />
-        <Metric label="Trades journalisés" value={`${trades.length}`} note="Avec contexte émotionnel" icon={CalendarDays} />
-        <Metric label="Progression" value={trades.length ? 'En suivi' : 'À démarrer'} note="La régularité se construit avec le temps" icon={TrendingUp} tone="positive" />
+        <Metric label="Indice de discipline" value={planRate === null ? '—' : `${planRate}%`} note={`${plannedTrades.length} trades avec le plan renseigné`} icon={Target} tone={planRate === null ? '' : 'positive'} />
+        <Metric label="Taux de FOMO" value={fomoRate === null ? '—' : `${fomoRate}%`} note={`${emotionTotals.fomo || 0} trades tagués FOMO`} icon={Brain} />
+        <Metric label="Stress / peur" value={stressRate === null ? '—' : `${stressRate}%`} note="Parmi les émotions renseignées" icon={Activity} />
+        <Metric label="Revenge trading" value={revengeRate === null ? '—' : `${revengeRate}%`} note={`${emotionTotals.revenge || 0} trades tagués`} icon={ArrowUpRight} />
+        <Metric label="Trades sans impulsivité" value={nonImpulsiveRate === null ? '—' : `${nonImpulsiveRate}%`} note="Sans FOMO, revenge ni appât du gain" icon={Shield} tone={nonImpulsiveRate === null ? '' : 'positive'} />
+        <Metric label="Journal émotionnel" value={trades.length ? `${Math.round(emotionalTrades.length / trades.length * 100)}%` : '—'} note={`${emotionalTrades.length} émotion(s) renseignée(s) sur ${trades.length} trades`} icon={CalendarDays} />
       </div>
       <div className="workspace-grid two-thirds">
-        <Panel title="Répartition des émotions" subtitle="Émotions déclarées dans vos trades">
-          {emotionBars.length ? <BarList items={emotionBars} /> : <EmptyState text="Renseignez votre émotion dans chaque trade pour voir votre répartition." />}
+        <Panel title="Évolution de la discipline" subtitle="Respect cumulé du plan parmi les trades où cette donnée est renseignée.">
+          <AnimatedLineChart
+            color="#4b9aff"
+            label="Évolution du taux cumulé de respect du plan de trading"
+            points={disciplineSeries}
+          />
         </Panel>
-        <Panel title="État de discipline" subtitle="Résumé de vos habitudes">
-          <div className="discipline-score"><div className="score-ring" style={{ '--score': `${planRate}%` } as CSSProperties}><strong>{planRate}%</strong></div>
-            <div><strong>{planRate >= 70 ? 'Bonne discipline' : trades.length ? 'À renforcer' : 'En attente de données'}</strong>
-              <p>{trades.length ? `${followedPlan} sur ${trades.length} trades ont respecté votre plan.` : 'Ajoutez des trades avec votre ressenti pour commencer le suivi.'}</p>
+        <Panel title="Répartition des émotions" subtitle={`${emotionalTrades.length} trade(s) avec une émotion renseignée`}>
+          {emotionStats.length ? (
+            <div className="workspace-donut-layout">
+              <AnimatedDonut
+                center={<><Brain size={21} /><strong>{emotionalTrades.length}</strong><span>journalisés</span></>}
+                label="Répartition des émotions renseignées dans le journal"
+                segments={emotionSegments}
+              />
+              <div className="workspace-donut-legend">
+                {emotionStats.map((emotion) => (
+                  <span key={emotion.emotion}><i style={{ background: emotion.color }} />{emotion.label}<strong>{emotionRate(emotion.count)}%</strong></span>
+                ))}
+              </div>
             </div>
-          </div>
-          <div className="discipline-tip"><Brain size={16} /><span>Notez votre état d’esprit avant et après chaque session pour repérer les habitudes récurrentes.</span></div>
+          ) : <EmptyState text="Renseignez votre émotion dans vos trades pour afficher la répartition." />}
         </Panel>
       </div>
       <div className="workspace-grid thirds">
-        <Panel title="Vos forces"><BarList items={[
-          { label: 'Patience', value: Math.max(25, planRate), color: '#16c7a2' },
-          { label: 'Respect du plan', value: planRate, color: '#27a7e8' },
-          { label: 'Régularité', value: Math.max(20, planRate - 6), color: '#8b70ff' },
-        ]} /></Panel>
-        <Panel title="Points de vigilance"><BarList items={[
-          { label: 'Entrées impulsives', value: trades.length ? Math.round(impulsive / trades.length * 100) : 0, color: '#ff6582' },
-          { label: 'Trades hors plan', value: trades.length ? 100 - planRate : 0, color: '#f4a548' },
-          { label: 'Journal incomplet', value: trades.filter((trade) => !trade.emotion).length ? 35 : 12, color: '#a16cff' },
-        ]} /></Panel>
-        <Panel title="Rituel de trader">
-          <ul className="check-list"><li><Check size={14} /> Définir le risque avant l’entrée</li><li><Check size={14} /> Attendre le signal de votre setup</li><li><Check size={14} /> Noter le ressenti après la clôture</li></ul>
+        <Panel title="Résultats par émotion" subtitle="P&L et winrate des trades annotés">
+          {emotionStats.length ? <div className="workspace-emotion-results">
+            {emotionStats.slice(0, 5).map((emotion) => (
+              <div key={emotion.emotion}>
+                <span><i style={{ background: emotion.color }} />{emotion.label}<small>{emotion.count} trade(s) · {emotion.winRate}% gagnants</small></span>
+                <strong className={emotion.averagePnl >= 0 ? 'positive' : 'text-red'}>{money(emotion.averagePnl)}<small>moyenne</small></strong>
+              </div>
+            ))}
+          </div> : <EmptyState text="Ajoutez des émotions à vos trades pour comparer vos résultats." />}
+        </Panel>
+        <Panel title="État de discipline" subtitle="Basé sur les trades avec un plan renseigné">
+          <div className="discipline-score">
+            {planRate !== null
+              ? <AnimatedDonut
+                center={<><strong>{planRate}%</strong><span>plan suivi</span></>}
+                label={`Plan respecté dans ${followedPlan} trades sur ${plannedTrades.length}`}
+                segments={[
+                  { label: 'Plan respecté', value: followedPlan, color: '#21d4b0' },
+                  { label: 'Plan non respecté', value: plannedTrades.length - followedPlan, color: '#ff6582' },
+                ]}
+              />
+              : <div className="workspace-no-score"><Target size={19} /><span>—</span></div>}
+            <div>
+              <strong>{planRate === null ? 'Données insuffisantes' : planRate >= 70 ? 'Bonne régularité' : 'Discipline à renforcer'}</strong>
+              <p>{plannedTrades.length ? `${followedPlan} sur ${plannedTrades.length} trades documentés ont respecté le plan.` : 'Indiquez si votre plan a été respecté pour suivre cet indicateur.'}</p>
+            </div>
+          </div>
+          <div className="discipline-tip"><Brain size={16} /><span>Les pourcentages portent sur les trades où le plan a été renseigné.</span></div>
+        </Panel>
+        <Panel title="Qualité du journal" subtitle="Complétude des informations saisies">
+          <BarList items={[
+            { label: 'Trades avec émotion', value: trades.length ? Math.round(emotionalTrades.length / trades.length * 100) : 0, detail: `${emotionalTrades.length} / ${trades.length}`, color: '#a16cff' },
+            { label: 'Trades avec plan indiqué', value: trades.length ? Math.round(plannedTrades.length / trades.length * 100) : 0, detail: `${plannedTrades.length} / ${trades.length}`, color: '#3aa2ff' },
+            { label: 'Plan respecté', value: planRate ?? 0, detail: planRate === null ? '—' : `${planRate}%`, color: '#21d4b0' },
+          ]} />
         </Panel>
       </div>
-      <Panel title="Journal émotionnel">
+      <Panel title="Journal émotionnel par trade">
         {trades.length ? <div className="workspace-table-wrap"><table className="workspace-table">
           <thead><tr><th>Date</th><th>Actif</th><th>Émotion</th><th>Plan</th><th>Résultat</th></tr></thead>
-          <tbody>{trades.slice(0, 8).map((trade) => <tr key={trade.id}>
+          <tbody>{[...trades].sort((a, b) => tradeTimestamp(b) - tradeTimestamp(a)).slice(0, 8).map((trade) => <tr key={trade.id}>
             <td>{new Date(trade.openedAt).toLocaleDateString('fr-FR')}</td><td><strong>{trade.symbol}</strong></td>
-            <td>{emotionLabels[trade.emotion || ''] || 'Non renseignée'}</td><td>{trade.followedPlan ? 'Respecté' : 'Non respecté'}</td>
+            <td>{emotionLabels[trade.emotion || ''] || 'Non renseignée'}</td>
+            <td>{trade.followedPlan === null || trade.followedPlan === undefined ? 'Non renseigné' : trade.followedPlan ? 'Respecté' : 'Non respecté'}</td>
             <td className={trade.netPnL >= 0 ? 'positive' : 'text-red'}>{money(trade.netPnL)}</td>
           </tr>)}</tbody>
         </table></div> : <EmptyState text="Votre journal émotionnel apparaîtra dès que vous aurez enregistré un trade." />}
