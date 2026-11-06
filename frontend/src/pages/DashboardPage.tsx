@@ -3,11 +3,10 @@ import {
   Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, ChevronDown, ChevronLeft,
   ChevronRight, Download, FileText, LayoutDashboard, Moon, Plus, Shield,
   SlidersHorizontal, Sun, Target, TrendingDown, TrendingUp, Wallet, Globe, Brain,
-  Newspaper, Calculator, Settings, type LucideIcon,
+  Newspaper, Calculator, Settings, Menu, X, type LucideIcon,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AiAssistantModal } from '../components/AiAssistantModal';
-import { MacroHubPage } from './MacroHubPage';
 import { RechargeCreditsModal } from '../components/RechargeCreditsModal';
 import { TradeModal } from '../components/TradeModal';
 import { type TradeItem, useTradesStore } from '../store/useTradesStore';
@@ -536,6 +535,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
     localStorage.getItem('tc-sidebar-collapsed') === 'true',
   );
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [tradeToEdit, setTradeToEdit] = useState<TradeItem | null>(null);
@@ -607,7 +607,8 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
     : trades;
 
   return (
-    <div className={`app-shell tc-app-shell h-screen w-screen overflow-hidden flex bg-[#070b12] text-slate-100 antialiased selection:bg-teal-500/30 ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`} data-theme={theme}>
+    <div className={`app-shell tc-app-shell h-screen w-screen overflow-hidden flex bg-[#070b12] text-slate-100 antialiased selection:bg-teal-500/30 ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${mobileNavOpen ? 'mobile-nav-open' : ''}`} data-theme={theme}>
+      {mobileNavOpen && <button aria-label="Fermer le menu" className="tc-mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} type="button" />}
       {/* Sidebar - Fixée et scrollable verticalement */}
       <aside className="sidebar flex flex-col h-full w-64 border-r border-slate-800/80 bg-[#0b111a]/95 backdrop-blur-xl shrink-0 z-20">
         <a className="brand flex items-center gap-3 px-6 py-5 border-b border-slate-800/60" href="/dashboard" aria-label="TradeConnect accueil">
@@ -655,6 +656,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
                   }`}
                   key={label}
                   onClick={() => {
+                    setMobileNavOpen(false);
                     if (label === 'Connecter un broker') {
                       navigate('/connect-broker');
                       return;
@@ -699,19 +701,28 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
       <main className="main-content flex-1 flex flex-col h-full overflow-hidden bg-[#070b12]">
         {/* Topbar fixe */}
         <header className="topbar flex items-center justify-between px-8 py-4 border-b border-slate-800/80 bg-[#0b111a]/80 backdrop-blur-md shrink-0 z-10">
+          <button
+            aria-expanded={mobileNavOpen}
+            aria-label={mobileNavOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
+            className="tc-mobile-nav-toggle"
+            onClick={() => setMobileNavOpen((open) => !open)}
+            type="button"
+          >
+            {mobileNavOpen ? <X size={19} /> : <Menu size={19} />}
+          </button>
           <div className="dashboard-page-title">
             <h1 className="text-lg font-bold text-slate-100 tracking-tight">
               {activeNav === 'Analyse Psychologique'
                 ? 'Analyse psychologique avancée'
                 : activeNav === 'Analyse Technique'
-                  ? 'Analyse avancée · Technique'
+                  ? 'Analyse Avancée – Technique'
                   : activeNav}
             </h1>
             <p className="text-xs text-slate-400">
               {activeNav === 'Analyse Psychologique'
                 ? 'Repérez les émotions qui accompagnent vos trades et renforcez votre discipline.'
                 : activeNav === 'Analyse Technique'
-                  ? 'Évaluez vos résultats et vos configurations à partir des données du journal.'
+                ? 'Toutes vos statistiques et données techniques au même endroit.'
                 : 'Vue d’ensemble de votre performance et de votre progression.'}
             </p>
           </div>
@@ -895,21 +906,17 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
             </>
           )}
           {activeNav !== 'Dashboard' && activeNav !== 'legacy dashboard' && (
-            activeNav === 'News'
-              ? <MacroHubPage />
-              : (
-                <Suspense fallback={<div className="workspace-empty">Chargement de votre analyse…</div>}>
-                  <WorkspacePages
-                    page={activeNav}
-                    trades={trades}
-                    onAddTrade={() => {
-                      setTradeToEdit(null);
-                      setIsTradeModalOpen(true);
-                    }}
-                    onNavigate={setActiveNav}
-                  />
-                </Suspense>
-              )
+            <Suspense fallback={<div className="workspace-empty">Chargement de votre analyse…</div>}>
+              <WorkspacePages
+                page={activeNav}
+                trades={trades}
+                onAddTrade={() => {
+                  setTradeToEdit(null);
+                  setIsTradeModalOpen(true);
+                }}
+                onNavigate={setActiveNav}
+              />
+            </Suspense>
           )}
         </div>
       </main>

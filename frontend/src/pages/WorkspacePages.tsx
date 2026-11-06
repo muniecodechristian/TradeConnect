@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowUpRight,
@@ -8,6 +8,7 @@ import {
   Download,
   Gauge,
   Plus,
+  RefreshCw,
   Search,
   Shield,
   SlidersHorizontal,
@@ -19,6 +20,9 @@ import {
 import { motion, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import type { TradeItem } from '../store/useTradesStore';
+import { useMacroStore } from '../store/useMacroStore';
+
+const MarketFlow3D = lazy(() => import('./MarketFlow3D'));
 
 interface WorkspacePagesProps {
   page: string;
@@ -258,18 +262,31 @@ const demoTradeSamples: Array<Pick<TradeItem, 'symbol' | 'side' | 'netPnL' | 'em
   { symbol: 'GBPUSD', side: 'buy', netPnL: -44, emotion: 'fomo', followedPlan: false, setup: 'Breakout', timeframe: '5m' },
   { symbol: 'NAS100', side: 'sell', netPnL: 76, emotion: 'calm', followedPlan: true, setup: 'Trend pullback', timeframe: '15m' },
 ];
-const demoTrades: TradeItem[] = demoTradeSamples.map((sample, index) => ({
-  ...sample,
-  id: `demo-trade-${index + 1}`,
-  userId: 'demo-user',
-  entryPrice: 1,
-  quantity: 1,
-  profit: sample.netPnL,
-  commission: 0,
-  swap: 0,
-  openedAt: new Date(Date.now() - (demoTradeSamples.length - index) * 86_400_000).toISOString(),
-  source: 'manual',
-}));
+const demoToday = new Date();
+const demoSessionHours = [3, 9, 16, 22];
+const demoHoldingHours = [0.5, 5, 72, 240];
+const demoTrades: TradeItem[] = demoTradeSamples.map((sample, index) => {
+  const openedAt = new Date(
+    demoToday.getFullYear(),
+    demoToday.getMonth(),
+    demoToday.getDate() - (demoTradeSamples.length - index),
+    demoSessionHours[index % demoSessionHours.length],
+  );
+
+  return {
+    ...sample,
+    id: `demo-trade-${index + 1}`,
+    userId: 'demo-user',
+    entryPrice: 1,
+    quantity: 1,
+    profit: sample.netPnL,
+    commission: 0,
+    swap: 0,
+    openedAt: openedAt.toISOString(),
+    closedAt: new Date(openedAt.getTime() + demoHoldingHours[index % demoHoldingHours.length] * 3_600_000).toISOString(),
+    source: 'manual',
+  };
+});
 const tradeTimestamp = (trade: TradeItem) => {
   const timestamp = Date.parse(trade.openedAt);
   return Number.isFinite(timestamp) ? timestamp : 0;
@@ -388,11 +405,11 @@ function TechnicalRatios({ trades, setups, winRate, lossRate }: {
   const declaredSetups = trades.filter((trade) => Boolean(trade.setup?.trim())).length;
   const breakeven = trades.length - trades.filter((trade) => trade.netPnL !== 0).length;
   const ratios = [
-    { label: 'Trades gagnants', value: winRate, color: '#35bda4', note: `${trades.filter((trade) => trade.netPnL > 0).length} gagnants` },
-    { label: 'Trades perdants', value: lossRate, color: '#dd6679', note: `${trades.filter((trade) => trade.netPnL < 0).length} perdants` },
-    { label: 'Setup renseigné', value: trades.length ? Math.round(declaredSetups / trades.length * 100) : null, color: '#5b9cdb', note: `${declaredSetups} / ${trades.length} trades` },
-    { label: 'Timeframe renseigné', value: trades.length ? Math.round(declaredTimeframes / trades.length * 100) : null, color: '#a184dc', note: `${declaredTimeframes} / ${trades.length} trades` },
-    { label: 'À l’équilibre', value: trades.length ? Math.round(breakeven / trades.length * 100) : null, color: '#d7a34e', note: `${breakeven} trade(s)` },
+    { label: 'Trades gagnants', value: winRate, color: '#2fc7b2', note: `${trades.filter((trade) => trade.netPnL > 0).length} / ${trades.length}` },
+    { label: 'Trades perdants', value: lossRate, color: '#f05a83', note: `${trades.filter((trade) => trade.netPnL < 0).length} / ${trades.length}` },
+    { label: 'Setup renseigné', value: trades.length ? Math.round(declaredSetups / trades.length * 100) : null, color: '#2699ee', note: `${declaredSetups} / ${trades.length}` },
+    { label: 'Timeframe renseigné', value: trades.length ? Math.round(declaredTimeframes / trades.length * 100) : null, color: '#9966eb', note: `${declaredTimeframes} / ${trades.length}` },
+    { label: 'À l’équilibre', value: trades.length ? Math.round(breakeven / trades.length * 100) : null, color: '#efb13f', note: `${breakeven} / ${trades.length}` },
   ];
 
   return (
@@ -416,6 +433,84 @@ function TechnicalRatios({ trades, setups, winRate, lossRate }: {
   );
 }
 
+function TechnicalKeyCharts({ setups, wins, losses, breakeven, averageWin, averageLoss, grossProfit, grossLoss }: {
+  setups: Array<{ label: string; count: number; color: string }>;
+  wins: number;
+  losses: number;
+  breakeven: number;
+  averageWin: number | null;
+  averageLoss: number | null;
+  grossProfit: number;
+  grossLoss: number;
+}) {
+  const setupSegments = setups.slice(0, 5).map((setup) => ({
+    label: setup.label,
+    value: setup.count,
+    color: setup.color,
+  }));
+  const averageRange = Math.max(averageWin || 0, averageLoss || 0);
+  const grossTotal = grossProfit + grossLoss;
+
+  return (
+    <div className="technical-key-charts">
+      <div className="technical-key-chart">
+        <h3>Répartition des setups</h3>
+        {setupSegments.length ? <>
+          <div className="technical-key-chart-donut">
+            <AnimatedDonut
+              center={<><strong>{setupSegments.reduce((sum, setup) => sum + setup.value, 0)}</strong><span>trades</span></>}
+              label="Répartition des trades par setup renseigné"
+              segments={setupSegments}
+            />
+            <div className="technical-key-legend">
+              {setupSegments.map((setup) => (
+                <span key={setup.label}><i style={{ backgroundColor: setup.color }} />{setup.label}<strong>{Math.round(setup.value / setupSegments.reduce((sum, item) => sum + item.value, 0) * 100)}%</strong></span>
+              ))}
+            </div>
+          </div>
+        </> : <EmptyState text="Renseignez vos setups pour afficher leur répartition." />}
+      </div>
+      <div className="technical-key-chart">
+        <h3>Résultat des trades</h3>
+        <div className="technical-key-chart-donut">
+          <AnimatedDonut
+            center={<><strong>{wins + losses + breakeven}</strong><span>trades</span></>}
+            label={`Résultats : ${wins} gagnants, ${losses} perdants et ${breakeven} à l’équilibre`}
+            segments={[
+              { label: 'Gagnants', value: wins, color: '#2fc7b2' },
+              { label: 'Perdants', value: losses, color: '#f05a83' },
+              { label: 'Équilibre', value: breakeven, color: '#718096' },
+            ]}
+          />
+          <div className="technical-key-legend">
+            <span><i className="is-profit" />Gagnants<strong>{wins}</strong></span>
+            <span><i className="is-loss" />Perdants<strong>{losses}</strong></span>
+            <span><i className="is-neutral" />Équilibre<strong>{breakeven}</strong></span>
+          </div>
+        </div>
+      </div>
+      <div className="technical-key-chart">
+        <h3>Ratio gain / perte moyen</h3>
+        {averageRange ? <div className="technical-average-bars">
+          <div><span>Gain moyen</span><strong>{money(averageWin || 0)}</strong><i><b className="is-profit" style={{ width: `${(averageWin || 0) / averageRange * 100}%` }} /></i></div>
+          <div><span>Perte moyenne</span><strong>{money(-(averageLoss || 0))}</strong><i><b className="is-loss" style={{ width: `${(averageLoss || 0) / averageRange * 100}%` }} /></i></div>
+        </div> : <EmptyState text="Les gains et pertes seront comparables après vos premiers trades clôturés." />}
+      </div>
+      <div className="technical-key-chart">
+        <h3>Répartition du P&amp;L brut</h3>
+        {grossTotal ? <div className="technical-gross-pnl">
+          <div className="technical-gross-pnl-bar">
+            <i className="is-profit" style={{ width: `${grossProfit / grossTotal * 100}%` }} />
+            <i className="is-loss" style={{ width: `${grossLoss / grossTotal * 100}%` }} />
+          </div>
+          <div><span>Gains<strong>{money(grossProfit)}</strong></span><span>Pertes<strong>{money(-grossLoss)}</strong></span></div>
+          <strong className={grossProfit - grossLoss >= 0 ? 'positive' : 'text-red'}>Net {money(grossProfit - grossLoss)}</strong>
+        </div> : <EmptyState text="Le P&L apparaîtra dès qu’un trade sera clôturé." />}
+      </div>
+    </div>
+  );
+}
+
 function TechnicalInsights({ assets, setups, winRate, profitFactor, maxDrawdown }: {
   assets: Array<{ symbol: string; count: number; pnl: number; rate: number }>;
   setups: Array<{ label: string; count: number; pnl: number; winRate: number; color: string }>;
@@ -431,8 +526,8 @@ function TechnicalInsights({ assets, setups, winRate, profitFactor, maxDrawdown 
     <ul className="technical-insights">
       <li>{winRate === null ? 'Ajoutez des trades clôturés pour calculer le taux de réussite.' : `Taux de réussite global : ${winRate}% sur ${assets.reduce((sum, asset) => sum + asset.count, 0)} trade(s).`}</li>
       <li>{bestAsset ? `${bestAsset.symbol} contribue le plus au P&L net (${money(bestAsset.pnl)} sur ${bestAsset.count} trade(s)).` : 'Les résultats par actif apparaîtront après vos premiers trades.'}</li>
-      <li>{bestSetup ? `Setup le plus rentable par résultat net : ${bestSetup.label} (${money(bestSetup.pnl)}).` : 'Renseignez vos setups pour comparer les stratégies.'}</li>
-      <li>{weakestSetup && weakestSetup.label !== bestSetup?.label ? `Résultat net le plus faible parmi les setups documentés : ${weakestSetup.label} (${money(weakestSetup.pnl)}).` : `Repli maximal observé sur la série : ${money(-maxDrawdown)}.`}</li>
+      <li>{bestSetup ? `Meilleur setup par P&L net : ${bestSetup.label} (${money(bestSetup.pnl)}, ${bestSetup.winRate}% de trades gagnants).` : 'Renseignez vos setups pour comparer les stratégies.'}</li>
+      <li>{weakestSetup && weakestSetup.label !== bestSetup?.label ? `P&L net le plus faible parmi les setups : ${weakestSetup.label} (${money(weakestSetup.pnl)}).` : `Repli maximal observé sur le P&L cumulé : ${money(-maxDrawdown)}.`}</li>
       <li>{profitFactor === null ? 'Le profit factor sera disponible dès qu’une perte sera enregistrée.' : `Profit factor observé : ${profitFactor.toFixed(2)}.`}</li>
     </ul>
   );
@@ -491,14 +586,17 @@ function TechnicalPage({ trades, isDemo }: { trades: TradeItem[]; isDemo: boolea
     })).sort((a, b) => b.pnl - a.pnl);
   }, [trades]);
   const setups = useMemo(() => {
-    const groups = new Map<string, { count: number; wins: number; pnl: number }>();
+    const groups = new Map<string, { count: number; wins: number; losses: number; grossProfit: number; grossLoss: number; pnl: number }>();
     trades.forEach((trade) => {
       const name = trade.setup?.trim();
       if (!name) return;
-      const current = groups.get(name) || { count: 0, wins: 0, pnl: 0 };
+      const current = groups.get(name) || { count: 0, wins: 0, losses: 0, grossProfit: 0, grossLoss: 0, pnl: 0 };
       groups.set(name, {
         count: current.count + 1,
         wins: current.wins + Number(trade.netPnL > 0),
+        losses: current.losses + Number(trade.netPnL < 0),
+        grossProfit: current.grossProfit + Math.max(trade.netPnL, 0),
+        grossLoss: current.grossLoss + Math.abs(Math.min(trade.netPnL, 0)),
         pnl: current.pnl + trade.netPnL,
       });
     });
@@ -507,6 +605,9 @@ function TechnicalPage({ trades, isDemo }: { trades: TradeItem[]; isDemo: boolea
       count: data.count,
       pnl: data.pnl,
       winRate: Math.round(data.wins / data.count * 100),
+      riskReward: data.losses && data.wins
+        ? (data.grossProfit / data.wins) / (data.grossLoss / data.losses)
+        : null,
       color: chartColors[index % chartColors.length],
     })).sort((a, b) => b.pnl - a.pnl);
   }, [trades]);
@@ -545,48 +646,99 @@ function TechnicalPage({ trades, isDemo }: { trades: TradeItem[]; isDemo: boolea
     })).sort((a, b) => ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].indexOf(a.label)
       - ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].indexOf(b.label));
   }, [trades]);
+  const sessionStats = useMemo(() => {
+    const sessions = [
+      { label: 'Asie · UTC 00–07', start: 0, end: 7, count: 0, wins: 0, pnl: 0 },
+      { label: 'Londres · UTC 07–13', start: 7, end: 13, count: 0, wins: 0, pnl: 0 },
+      { label: 'New York · UTC 13–21', start: 13, end: 21, count: 0, wins: 0, pnl: 0 },
+      { label: 'Hors session · UTC 21–24', start: 21, end: 24, count: 0, wins: 0, pnl: 0 },
+    ];
+    trades.forEach((trade) => {
+      const timestamp = Date.parse(trade.openedAt);
+      if (!Number.isFinite(timestamp)) return;
+      const hour = new Date(timestamp).getUTCHours();
+      const session = sessions.find((item) => hour >= item.start && hour < item.end);
+      if (!session) return;
+      session.count += 1;
+      session.wins += Number(trade.netPnL > 0);
+      session.pnl += trade.netPnL;
+    });
+    return sessions.filter((session) => session.count).map(({ label, count, wins: sessionWins, pnl }) => ({
+      label: label.split(' ·')[0],
+      count,
+      pnl,
+      winRate: Math.round(sessionWins / count * 100),
+    }));
+  }, [trades]);
+  const holdingStats = useMemo(() => {
+    const buckets = [
+      { label: 'Scalping · ≤ 1 h', maxHours: 1, count: 0, wins: 0, pnl: 0 },
+      { label: 'Intraday · ≤ 24 h', maxHours: 24, count: 0, wins: 0, pnl: 0 },
+      { label: 'Swing · ≤ 7 j', maxHours: 168, count: 0, wins: 0, pnl: 0 },
+      { label: 'Position · > 7 j', maxHours: Infinity, count: 0, wins: 0, pnl: 0 },
+    ];
+    trades.forEach((trade) => {
+      if (!trade.closedAt) return;
+      const duration = Date.parse(trade.closedAt) - Date.parse(trade.openedAt);
+      if (!Number.isFinite(duration) || duration < 0) return;
+      const hours = duration / 3_600_000;
+      const bucket = buckets.find((item) => hours <= item.maxHours);
+      if (!bucket) return;
+      bucket.count += 1;
+      bucket.wins += Number(trade.netPnL > 0);
+      bucket.pnl += trade.netPnL;
+    });
+    return buckets.filter((bucket) => bucket.count).map(({ label, count, wins: bucketWins, pnl }) => ({
+      label: label.split(' ·')[0],
+      count,
+      pnl,
+      winRate: Math.round(bucketWins / count * 100),
+    }));
+  }, [trades]);
   const directionStats = (['buy', 'sell'] as const).map((side) => {
     const sideTrades = trades.filter((trade) => trade.side === side);
     return {
       label: side === 'buy' ? 'Acheteur' : 'Vendeur',
       count: sideTrades.length,
-      color: side === 'buy' ? '#438bd2' : '#9a7bd4',
+      color: side === 'buy' ? '#24c9b5' : '#f05a83',
     };
   });
   const assetCount = assets.reduce((sum, asset) => sum + asset.count, 0);
+  const breakeven = trades.length - wins - losses;
+  const averageTrade = trades.length ? net / trades.length : null;
 
   return (
     <div className="workspace-page technical-page">
       {isDemo && <DemoDataNotice />}
       <div className="metrics-grid workspace-metrics six-metrics technical-metrics">
         <Metric label="Winrate global" value={winRate === null ? '—' : `${winRate}%`} note={`${wins} gagnants · ${losses} perdants`} icon={Target} tone={winRate === null ? '' : 'positive'} />
-        <Metric label="Gain moyen" value={averageWin === null ? '—' : money(averageWin)} note={`${wins} trade(s) positif(s)`} icon={TrendingUp} tone={averageWin === null ? '' : 'positive'} />
-        <Metric label="Perte moyenne" value={averageLoss === null ? '—' : money(-averageLoss)} note={`${losses} trade(s) négatif(s)`} icon={TrendingDown} tone={averageLoss === null ? '' : 'text-red'} />
+        <Metric label="Ratio gain / perte" value={riskReward === null ? '—' : riskReward.toFixed(2)} note="Gain moyen ÷ perte moyenne" icon={TrendingUp} />
         <Metric label="Profit factor" value={profitFactor === null ? '—' : profitFactor.toFixed(2)} note="Gains bruts ÷ pertes brutes" icon={BarChart3} tone={profitFactor !== null && profitFactor >= 1 ? 'positive' : ''} />
         <Metric label="Trades analysés" value={`${trades.length}`} note={isDemo ? 'Exemple de démonstration' : 'Trades du journal'} icon={Activity} />
-        <Metric label="Ratio gain / perte" value={riskReward === null ? '—' : riskReward.toFixed(2)} note="Gain moyen ÷ perte moyenne" icon={SlidersHorizontal} />
+        <Metric label="P&amp;L moyen / trade" value={averageTrade === null ? '—' : money(averageTrade)} note="P&amp;L net ÷ trades analysés" icon={SlidersHorizontal} tone={averageTrade === null ? '' : averageTrade >= 0 ? 'positive' : 'text-red'} />
+        <Metric label="Repli maximal" value={trades.length ? money(-maxDrawdown) : '—'} note="Sur P&amp;L cumulé · pas un risque en %" icon={TrendingDown} tone={maxDrawdown ? 'text-red' : ''} />
       </div>
 
       <div className="workspace-grid technical-overview-grid">
-        <Panel title="Performance du compte" subtitle="P&L net cumulé, calculé dans l’ordre chronologique">
+        <Panel title="Performance du compte" subtitle="P&amp;L net cumulé · trades ordonnés chronologiquement">
           <div className="technical-chart-summary">
             <strong className={net >= 0 ? 'positive' : 'text-red'}>{trades.length ? money(net) : '—'}</strong>
-            <span>{trades.length} trade(s) · {isDemo ? 'aperçu fictif' : 'journal'}</span>
+            <span>{trades.length} trade(s) · {isDemo ? 'aperçu de démonstration' : 'toute l’activité'}</span>
           </div>
           <AnimatedLineChart
-            color="#38b9ad"
+            color="#24c9b5"
             label="Évolution chronologique du P&L net cumulé"
             points={cumulativePnl}
           />
         </Panel>
-        <Panel title="Répartition par direction" subtitle="Achats et ventes du journal">
+        <Panel title="Répartition des trades par direction" subtitle="Achats et ventes enregistrés">
           <div className="workspace-donut-layout">
             <AnimatedDonut
               center={<><strong>{trades.length}</strong><span>trades</span></>}
               label={`Répartition de ${directionStats[0].count} trades acheteurs et ${directionStats[1].count} trades vendeurs`}
               segments={[
-                { label: 'Acheteur', value: directionStats[0].count, color: directionStats[0].color },
-                { label: 'Vendeur', value: directionStats[1].count, color: directionStats[1].color },
+                { label: 'Acheteur', value: directionStats[0].count, color: '#24c9b5' },
+                { label: 'Vendeur', value: directionStats[1].count, color: '#f05a83' },
               ]}
             />
             <div className="workspace-donut-legend">
@@ -596,41 +748,41 @@ function TechnicalPage({ trades, isDemo }: { trades: TradeItem[]; isDemo: boolea
             </div>
           </div>
         </Panel>
-        <Panel title="Répartition par actif" subtitle="Part de chaque marché dans le journal">
+        <Panel title="Répartition par actif" subtitle="Part des trades par marché">
           {assets.length
             ? <BarList items={assets.slice(0, 5).map((asset, index) => ({
               label: asset.symbol,
               value: assetCount ? asset.count / assetCount * 100 : 0,
               detail: `${assetCount ? Math.round(asset.count / assetCount * 100) : 0}% · ${asset.count} trades`,
-              color: chartColors[index % chartColors.length],
+              color: ['#f1a83b', '#229de8', '#9870ed', '#e34b9b', '#24c9b5'][index % 5],
             }))} />
             : <EmptyState text="Aucun actif à analyser pour le moment." />}
         </Panel>
       </div>
 
       <div className="workspace-grid technical-breakdown-grid">
-        <Panel title="Performance des setups" subtitle="Résultat net et taux de réussite par stratégie">
+        <Panel title="Meilleurs setups" subtitle="Nombre de trades · ratio moyen · winrate">
           {setups.length ? <div className="workspace-table-wrap"><table className="workspace-table technical-setups-table">
-            <thead><tr><th>Setup</th><th>Trades</th><th>Winrate</th><th>P&amp;L net</th></tr></thead>
+            <thead><tr><th>Setup</th><th>Trades</th><th>R/R moyen</th><th>Winrate</th></tr></thead>
             <tbody>{setups.slice(0, 5).map((setup) => (
               <tr key={setup.label}>
                 <td><span className="technical-setup-name"><i style={{ backgroundColor: setup.color }} />{setup.label}</span></td>
                 <td>{setup.count}</td>
+                <td>{setup.riskReward === null ? '—' : setup.riskReward.toFixed(2)}</td>
                 <td>{setup.winRate}%</td>
-                <td className={setup.pnl >= 0 ? 'positive' : 'text-red'}>{money(setup.pnl)}</td>
               </tr>
             ))}</tbody>
           </table></div> : <EmptyState text="Renseignez le setup lors de l’ajout d’un trade pour comparer vos stratégies." />}
         </Panel>
-        <Panel title="Performance par timeframe" subtitle="Taux de réussite des unités renseignées">
-          {timeframeStats.length ? <BarList items={timeframeStats.slice(0, 5).map((timeframe, index) => ({
-            label: timeframe.label,
-            value: timeframe.winRate,
-            detail: `${timeframe.winRate}% · ${timeframe.count} trades`,
-            color: chartColors[index % chartColors.length],
-          }))} /> : <EmptyState text="Renseignez le timeframe pour comparer les performances par unité." />}
+        <Panel title="Performance par session" subtitle="Plages UTC indicatives · horaires d’ouverture">
+          {sessionStats.length ? <BarList items={sessionStats.map((session, index) => ({
+            label: session.label,
+            value: session.winRate,
+            detail: `${session.winRate}% · ${session.count} trades`,
+            color: ['#299be8', '#f0a83b', '#9966eb', '#718096'][index],
+          }))} /> : <EmptyState text="Renseignez les dates d’ouverture pour comparer les sessions." />}
         </Panel>
-        <Panel title="Performance par jour" subtitle="Winrate selon le jour d’ouverture">
+        <Panel title="Performance par jour de la semaine" subtitle="Winrate selon le jour d’ouverture">
           {weekdayStats.length ? <BarList items={weekdayStats.map((day, index) => ({
             label: day.label,
             value: day.winRate,
@@ -638,20 +790,18 @@ function TechnicalPage({ trades, isDemo }: { trades: TradeItem[]; isDemo: boolea
             color: chartColors[index % chartColors.length],
           }))} /> : <EmptyState text="Aucune date exploitable dans les trades du journal." />}
         </Panel>
-        <Panel title="P&amp;L net par actif" subtitle="Résultat net et taux gagnant">
-          {assets.length ? <div className="technical-asset-results">
-            {assets.slice(0, 5).map((asset) => (
-              <div className="technical-asset-row" key={asset.symbol}>
-                <span><strong>{asset.symbol}</strong><small>{asset.count} trade(s) · {asset.rate}% gagnants</small></span>
-                <strong className={asset.pnl >= 0 ? 'positive' : 'text-red'}>{money(asset.pnl)}</strong>
-              </div>
-            ))}
-          </div> : <EmptyState text="Aucun actif à analyser pour le moment." />}
+        <Panel title="P&amp;L par durée de trade" subtitle="Durée calculée depuis les dates d’ouverture et clôture">
+          {holdingStats.length ? <BarList items={holdingStats.map((holding, index) => ({
+            label: holding.label,
+            value: holding.winRate,
+            detail: `${holding.winRate}% · ${holding.count} · ${money(holding.pnl)}`,
+            color: ['#26c8b3', '#299be8', '#9966eb', '#f1a83b'][index],
+          }))} /> : <EmptyState text="Ajoutez une date de clôture pour comparer les durées de détention." />}
         </Panel>
       </div>
 
       <div className="workspace-grid technical-insight-grid">
-        <Panel title="Analyse des pourcentages" subtitle="Indicateurs calculés sur les champs renseignés">
+        <Panel title="Analyse des pourcentages" subtitle="Parts calculées sur les trades du journal">
           <TechnicalRatios trades={trades} setups={setups.length} winRate={winRate} lossRate={lossRate} />
         </Panel>
         <Panel title="Chronologie des trades" subtitle="Dernières opérations du journal">
@@ -668,9 +818,38 @@ function TechnicalPage({ trades, isDemo }: { trades: TradeItem[]; isDemo: boolea
             ))}</tbody>
           </table></div> : <EmptyState text="Votre chronologie apparaîtra après vos premiers trades." />}
         </Panel>
-        <Panel title="Lecture technique du journal" subtitle="Points factuels issus de vos opérations">
+        <Panel title="Timeframes & corrélations" subtitle="Résultats du journal · corrélation indisponible">
+          {timeframeStats.length
+            ? <BarList items={timeframeStats.slice(0, 4).map((timeframe, index) => ({
+              label: timeframe.label,
+              value: timeframe.winRate,
+              detail: `${timeframe.winRate}% · ${timeframe.count} trades`,
+              color: chartColors[index % chartColors.length],
+            }))} />
+            : <EmptyState text="Renseignez le timeframe pour comparer les résultats par unité." />}
+          <div className="technical-unavailable">
+            <span aria-hidden="true">—</span>
+            <p>Corrélation des actifs non calculable : aucune série de prix synchronisée dans le journal.</p>
+          </div>
+        </Panel>
+      </div>
+
+      <div className="workspace-grid technical-bottom-grid">
+        <Panel title="Graphiques techniques clés" subtitle="Répartition des setups, résultats, gains et pertes">
+          <TechnicalKeyCharts
+            setups={setups}
+            wins={wins}
+            losses={losses}
+            breakeven={breakeven}
+            averageWin={averageWin}
+            averageLoss={averageLoss}
+            grossProfit={grossProfit}
+            grossLoss={grossLoss}
+          />
+        </Panel>
+        <Panel title="Insights techniques" subtitle="Synthèse issue des trades enregistrés">
           <TechnicalInsights assets={assets} setups={setups} winRate={winRate} profitFactor={profitFactor} maxDrawdown={maxDrawdown} />
-          <p className="technical-method-note">Les corrélations entre actifs nécessitent des séries de prix synchronisées, absentes du journal de trades.</p>
+          <p className="technical-method-note">Le risque moyen en % du capital n’est pas calculable sans le capital de référence et le risque initial de chaque trade.</p>
         </Panel>
       </div>
     </div>
@@ -917,33 +1096,285 @@ function EmptyState({ text }: { text: string }) {
   return <div className="workspace-empty"><Activity size={20} /><span>{text}</span></div>;
 }
 
+function NewsWorkspacePage({ trades, onNavigate }: Pick<WorkspacePagesProps, 'trades' | 'onNavigate'>) {
+  const { rates, calendar, isLoading, error, fetchMacroOverview } = useMacroStore();
+  useEffect(() => {
+    void fetchMacroOverview();
+  }, [fetchMacroOverview]);
+
+  const orderedTrades = useMemo(
+    () => [...trades].sort((a, b) => tradeTimestamp(a) - tradeTimestamp(b)),
+    [trades],
+  );
+  const marketFlow = useMemo(() => {
+    let running = 0;
+    return orderedTrades.map((trade, index) => {
+      running += trade.netPnL;
+      return {
+        label: tradeDateLabel(trade, index),
+        detail: `${trade.symbol} · ${money(running)}`,
+        value: running,
+      };
+    });
+  }, [orderedTrades]);
+  const watchlist = useMemo(() => {
+    const markets = new Map<string, { count: number; pnl: number; wins: number }>();
+    trades.forEach((trade) => {
+      const current = markets.get(trade.symbol) || { count: 0, pnl: 0, wins: 0 };
+      markets.set(trade.symbol, {
+        count: current.count + 1,
+        pnl: current.pnl + trade.netPnL,
+        wins: current.wins + Number(trade.netPnL > 0),
+      });
+    });
+    return [...markets.entries()]
+      .map(([symbol, stats]) => ({ symbol, ...stats }))
+      .sort((a, b) => b.pnl - a.pnl)
+      .slice(0, 6);
+  }, [trades]);
+  const net = trades.reduce((sum, trade) => sum + trade.netPnL, 0);
+  const winners = trades.filter((trade) => trade.netPnL > 0).length;
+  const winRate = trades.length ? Math.round(winners / trades.length * 100) : null;
+  const eventItems = [...calendar]
+    .filter((event) => Number.isFinite(Date.parse(event.date)))
+    .sort((a, b) => Date.parse(a.date) - Date.parse(b.date))
+    .slice(0, 6);
+
+  return (
+    <div className="workspace-page news-terminal-page">
+      <div className="news-terminal-statusbar">
+        <span><i /> MARKET DESK <b>·</b> JOURNAL SYNC</span>
+        <span>{isLoading ? 'Synchronisation macro…' : rates ? `DONNÉES MACRO · ${new Date(rates.lastUpdated).toLocaleString('fr-FR')}` : 'FLUX MACRO EN ATTENTE'}</span>
+        <span className="news-terminal-clock">{new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+      </div>
+      <PageHeading
+        title="News & marchés"
+        subtitle="Briefing macroéconomique, activité du journal et flux de marché."
+        action={<div className="news-terminal-actions">
+          <button className="secondary-button" type="button" onClick={() => void fetchMacroOverview()} disabled={isLoading}>
+            <RefreshCw size={14} className={isLoading ? 'spinning' : ''} /> Actualiser le flux
+          </button>
+          <button className="primary-button" type="button" onClick={() => onNavigate('Calendrier')}>
+            <CalendarDays size={14} /> Calendrier
+          </button>
+        </div>}
+      />
+      {error && <div className="news-terminal-error"><strong>Flux macro indisponible</strong><span>{error}</span></div>}
+
+      <div className="news-market-ticker" aria-label="Résumé des marchés suivis dans le journal">
+        <span className="news-market-ticker-title"><i /> JOURNAL · P&amp;L NET</span>
+        {watchlist.length ? watchlist.map((market, index) => (
+          <span className="news-market-ticker-item" key={market.symbol}>
+            <b className={`news-market-dot tone-${index % 5}`} />
+            <strong>{market.symbol}</strong>
+            <em className={market.pnl >= 0 ? 'positive' : 'text-red'}>{money(market.pnl)}</em>
+          </span>
+        )) : <span className="news-market-ticker-empty">Aucune exécution enregistrée</span>}
+        <span className="news-market-ticker-note">Données de trades · pas de cotations en direct</span>
+      </div>
+
+      <div className="news-terminal-metrics">
+        <Metric label="P&amp;L net journalisé" value={trades.length ? money(net) : '—'} note="Cumul des trades enregistrés" icon={TrendingUp} tone={trades.length ? net >= 0 ? 'positive' : 'text-red' : ''} />
+        <Metric label="Taux de réussite" value={winRate === null ? '—' : `${winRate}%`} note={`${winners} trade(s) positif(s) sur ${trades.length}`} icon={Target} />
+        <Metric label="Trades suivis" value={`${trades.length}`} note="Données de votre journal" icon={Activity} />
+        <Metric label="Taux Fed" value={rates ? `${rates.fedFundsRate.toFixed(2)}%` : '—'} note={rates ? 'Source macro connectée' : 'En attente du flux macro'} icon={BarChart3} />
+      </div>
+
+      <div className="workspace-grid news-terminal-main-grid">
+        <Panel title="Market flow · P&amp;L cumulé" subtitle="Performance issue du journal · visualisation 3D abstraite" className="news-flow-panel">
+          <div className="news-flow-stage">
+            <div className="news-flow-canvas">
+              <Suspense fallback={<div className="market-flow-fallback" />}>
+                <MarketFlow3D />
+              </Suspense>
+              <span className="news-flow-orbit-label news-flow-orbit-label-top">MARKET FLOW / NETWORK</span>
+              <span className="news-flow-orbit-label news-flow-orbit-label-bottom">VISUALISATION · PAS DE COTATIONS</span>
+              {watchlist.slice(0, 4).map((market, index) => (
+                <span className={`news-flow-callout news-flow-callout-${index + 1}`} key={market.symbol}>
+                  <i className={`news-market-dot tone-${index}`} />{market.symbol}<b className={market.pnl >= 0 ? 'positive' : 'text-red'}>{money(market.pnl)}</b>
+                </span>
+              ))}
+            </div>
+            <div className="news-flow-chart">
+              <div><span>Évolution du P&amp;L net</span><strong className={net >= 0 ? 'positive' : 'text-red'}>{trades.length ? money(net) : '—'}</strong></div>
+              <AnimatedLineChart color="#827cff" label="P&L net cumulé du journal de trades" points={marketFlow} />
+            </div>
+          </div>
+        </Panel>
+        <div className="news-terminal-side-stack">
+          <Panel title="Marchés suivis" subtitle="Résultats agrégés du journal">
+            {watchlist.length ? <div className="news-watchlist">
+              {watchlist.map((market, index) => (
+                <div className="news-watchlist-row" key={market.symbol}>
+                  <span><i className={`news-market-dot tone-${index % 5}`} /><strong>{market.symbol}</strong></span>
+                  <small>{market.count} trade(s) · {Math.round(market.wins / market.count * 100)}% gagnants</small>
+                  <b className={market.pnl >= 0 ? 'positive' : 'text-red'}>{money(market.pnl)}</b>
+                </div>
+              ))}
+            </div> : <EmptyState text="Les marchés suivis apparaîtront après vos premières exécutions." />}
+          </Panel>
+          <Panel title="Repères macro" subtitle="Source API · données non simulées">
+            <div className="news-macro-grid">
+              <div><span>Fed Funds</span><strong>{rates ? `${rates.fedFundsRate.toFixed(2)}%` : '—'}</strong></div>
+              <div><span>US 10 ans</span><strong>{rates ? `${rates.us10yYield.toFixed(2)}%` : '—'}</strong></div>
+              <div><span>US 2 ans</span><strong>{rates ? `${rates.us02yYield.toFixed(2)}%` : '—'}</strong></div>
+              <div><span>Courbe 10Y–2Y</span><strong className={rates?.yieldCurveInversion ? 'text-red' : ''}>{rates ? `${(rates.us10yYield - rates.us02yYield).toFixed(2)}%` : '—'}</strong></div>
+            </div>
+          </Panel>
+        </div>
+      </div>
+
+      <div className="workspace-grid news-terminal-bottom-grid">
+        <Panel title="Agenda économique" subtitle="Événements fournis par le flux macro">
+          {eventItems.length ? <div className="news-event-list">
+            {eventItems.map((event, index) => (
+              <article className="news-event-row" key={event.id || `${event.title}-${event.date}-${index}`}>
+                <time dateTime={event.date}>{new Date(event.date).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</time>
+                <span className={`news-event-impact ${event.impact}`}>{event.impact === 'high' ? 'ÉLEVÉ' : event.impact === 'medium' ? 'MOYEN' : 'FAIBLE'}</span>
+                <strong>{event.title}</strong>
+                <span>{event.country}</span>
+                <small>Actuel {event.actual ?? '—'} · Prévision {event.estimate ?? '—'} · Précédent {event.previous ?? '—'}</small>
+              </article>
+            ))}
+          </div> : <EmptyState text={isLoading ? 'Chargement des annonces macroéconomiques…' : 'Aucun événement macro disponible. Actualisez le flux ou consultez le calendrier.'} />}
+        </Panel>
+        <Panel title="Tape des exécutions" subtitle="Trades récents · activité réelle du journal">
+          {orderedTrades.length ? <div className="workspace-table-wrap news-tape-wrap">
+            <table className="workspace-table news-tape-table">
+              <thead><tr><th>Heure</th><th>Actif</th><th>Sens</th><th>Setup</th><th>P&amp;L net</th></tr></thead>
+              <tbody>{[...orderedTrades].reverse().slice(0, 7).map((trade) => (
+                <tr key={trade.id}>
+                  <td>{new Date(trade.openedAt).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                  <td><strong>{trade.symbol}</strong></td>
+                  <td><span className={`journal-side ${trade.side}`}>{trade.side === 'buy' ? 'Achat' : 'Vente'}</span></td>
+                  <td>{trade.setup || '—'}</td>
+                  <td className={trade.netPnL >= 0 ? 'positive' : 'text-red'}>{money(trade.netPnL)}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div> : <EmptyState text="La tape des exécutions se remplira avec vos trades journalisés." />}
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
 function SimpleWorkspacePage({ page, trades, onAddTrade, onNavigate }: WorkspacePagesProps) {
   const [risk, setRisk] = useState('1');
   const [stopLoss, setStopLoss] = useState('20');
   const [account, setAccount] = useState('10000');
   const [query, setQuery] = useState('');
-  const filteredTrades = trades.filter((trade) => trade.symbol.toLowerCase().includes(query.toLowerCase()));
+  const [journalSide, setJournalSide] = useState<'all' | 'buy' | 'sell'>('all');
+  const [journalOutcome, setJournalOutcome] = useState<'all' | 'win' | 'loss'>('all');
+  const isDemo = trades.length === 0;
+  const journalSourceTrades = isDemo ? demoTrades : trades;
+  const filteredTrades = journalSourceTrades.filter((trade) => trade.symbol.toLowerCase().includes(query.toLowerCase()));
+  const journalTrades = filteredTrades.filter((trade) =>
+    (journalSide === 'all' || trade.side === journalSide)
+    && (journalOutcome === 'all' || (journalOutcome === 'win' ? trade.netPnL > 0 : trade.netPnL < 0)),
+  );
+  const exportTrades = (items: TradeItem[]) => {
+    if (!items.length) return;
+    const header = ['ID', 'Actif', 'Direction', 'Entrée', 'Sortie', 'Volume', 'Profit', 'Commission', 'Swap', 'P&L net', 'Émotion', 'Respect du plan', 'Setup', 'Timeframe', 'Ouverture', 'Clôture', 'Source'];
+    const rows = items.map((trade) => [
+      trade.id,
+      trade.symbol,
+      trade.side,
+      trade.entryPrice,
+      trade.exitPrice ?? '',
+      trade.quantity,
+      trade.profit,
+      trade.commission,
+      trade.swap,
+      trade.netPnL,
+      trade.emotion || '',
+      trade.followedPlan === null || trade.followedPlan === undefined ? '' : trade.followedPlan ? 'Oui' : 'Non',
+      trade.setup || '',
+      trade.timeframe || '',
+      trade.openedAt,
+      trade.closedAt || '',
+      trade.source,
+    ]);
+    const csv = [header, ...rows]
+      .map((row) => row.map((field) => {
+        const value = String(field);
+        const safeValue = typeof field === 'string' && /^[\t\r ]*[=+\-@]/.test(value) ? `'${value}` : value;
+        return `"${safeValue.replaceAll('"', '""')}"`;
+      }).join(','))
+      .join('\r\n');
+    const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'tradeconnect-trades.csv';
+    document.body.append(link);
+    link.click();
+    window.setTimeout(() => {
+      link.remove();
+      URL.revokeObjectURL(url);
+    }, 1000);
+  };
   const balance = Number(account) || 0;
   const riskAmount = balance * (Number(risk) || 0) / 100;
   const lots = (Number(stopLoss) || 0) > 0 ? riskAmount / ((Number(stopLoss) || 1) * 10) : 0;
-  const headlines = [
-    { tag: 'Banques centrales', title: 'Les marchés surveillent les prochaines décisions de taux', time: 'Aujourd’hui · 09:30' },
-    { tag: 'Forex', title: 'EUR/USD évolue dans une zone de consolidation', time: 'Aujourd’hui · 08:15' },
-    { tag: 'Matières premières', title: 'L’or reste attentif aux données macroéconomiques', time: 'Hier · 16:40' },
-  ];
-
   if (page === 'Ajouter un trade') {
     return <div className="workspace-page"><PageHeading title="Ajouter un trade" subtitle="Enregistrez une exécution et documentez votre plan de trading." action={<button className="primary-button" type="button" onClick={onAddTrade}><Plus size={16} /> Nouveau trade</button>} />
       <Panel title="Journalisation rapide"><EmptyState text="Le formulaire complet permet d’enregistrer le symbole, l’entrée, la sortie, le résultat et votre émotion." /><div className="workspace-center-action"><button className="primary-button" type="button" onClick={onAddTrade}><Plus size={16} /> Ouvrir le formulaire de trade</button></div></Panel>
     </div>;
   }
-  if (page === 'Liste de trade') {
-    return <div className="workspace-page"><PageHeading title="Liste de trades" subtitle="Retrouvez vos exécutions et leurs résultats." action={<button className="primary-button" type="button" onClick={onAddTrade}><Plus size={16} /> Ajouter un trade</button>} />
-      <div className="panel workspace-panel"><div className="workspace-search"><Search size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un actif…" /></div>
-        {filteredTrades.length ? <div className="workspace-table-wrap"><table className="workspace-table"><thead><tr><th>Actif</th><th>Type</th><th>Date</th><th>Setup</th><th>Net P&L</th><th>Source</th></tr></thead><tbody>
-          {filteredTrades.map((trade) => <tr key={trade.id}><td><strong>{trade.symbol}</strong></td><td>{trade.side.toUpperCase()}</td><td>{new Date(trade.openedAt).toLocaleDateString('fr-FR')}</td><td>{trade.setup || '—'}</td><td className={trade.netPnL >= 0 ? 'positive' : 'text-red'}>{money(trade.netPnL)}</td><td>{trade.source}</td></tr>)}
-        </tbody></table></div> : <EmptyState text="Aucun trade trouvé. Ajoutez votre première exécution." />}
-      </div></div>;
+  if (page === 'Liste de trade' || page === 'Journal de trades') {
+    const wins = journalTrades.filter((trade) => trade.netPnL > 0).length;
+    const journalPnl = journalTrades.reduce((sum, trade) => sum + trade.netPnL, 0);
+    const columns = [
+      { label: 'N°', render: (_trade: TradeItem, index: number) => <span className="journal-row-number">{String(index + 1).padStart(2, '0')}</span> },
+      { label: 'Date', render: (trade: TradeItem) => new Date(trade.openedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: '2-digit' }) },
+      { label: 'Actif', render: (trade: TradeItem) => <strong className="journal-symbol">{trade.symbol}</strong> },
+      { label: 'Session', render: (trade: TradeItem) => {
+        const hour = new Date(trade.openedAt).getUTCHours();
+        return hour < 7 ? 'Asie' : hour < 13 ? 'Londres' : hour < 21 ? 'New York' : 'Hors session';
+      } },
+      { label: 'Type', render: (trade: TradeItem) => <span className={`journal-side ${trade.side}`}>{trade.side === 'buy' ? 'Achat' : 'Vente'}</span> },
+      { label: 'Entrée', render: (trade: TradeItem) => trade.entryPrice.toLocaleString('fr-FR') },
+      { label: 'Sortie', render: (trade: TradeItem) => trade.exitPrice?.toLocaleString('fr-FR') || '—' },
+      { label: 'Volume', render: (trade: TradeItem) => trade.quantity },
+      { label: 'P&L net', render: (trade: TradeItem) => <strong className={trade.netPnL >= 0 ? 'positive' : 'text-red'}>{money(trade.netPnL)}</strong> },
+      { label: 'Setup', render: (trade: TradeItem) => <span className="journal-setup">{trade.setup || '—'}</span> },
+      { label: 'Notes', render: (trade: TradeItem) => <span className="journal-notes">{trade.notes || '—'}</span> },
+    ];
+    return <div className="workspace-page journal-page">
+      <PageHeading
+        title="Journal de trades"
+        subtitle="Historique détaillé de vos exécutions, résultats et configurations."
+        action={<div className="journal-header-actions">
+          <button className="secondary-button journal-export-button" type="button" onClick={() => exportTrades(journalTrades)} disabled={!journalTrades.length}><Download size={15} /> Exporter CSV</button>
+          <button className="primary-button" type="button" onClick={onAddTrade}><Plus size={16} /> Ajouter un trade</button>
+        </div>}
+      />
+      {isDemo && <DemoDataNotice />}
+      <div className="journal-metrics">
+        <article><span>Trades affichés</span><strong>{journalTrades.length}</strong><small>{isDemo ? 'Aperçu de démonstration' : `Sur ${trades.length} au total`}</small></article>
+        <article><span>Winrate</span><strong>{journalTrades.length ? `${Math.round(wins / journalTrades.length * 100)}%` : '—'}</strong><small>{wins} trade(s) gagnant(s)</small></article>
+        <article><span>P&amp;L net</span><strong className={journalPnl >= 0 ? 'positive' : 'text-red'}>{journalTrades.length ? money(journalPnl) : '—'}</strong><small>Après frais et swaps</small></article>
+      </div>
+      <Panel title="Toutes les exécutions" subtitle="Données personnelles · exportables en CSV">
+        <div className="journal-toolbar">
+          <label className="workspace-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un actif…" /></label>
+          <label className="journal-filter"><span>Sens</span><select aria-label="Filtrer par direction" value={journalSide} onChange={(event) => setJournalSide(event.target.value as typeof journalSide)}>
+            <option value="all">Tous les sens</option><option value="buy">Achats</option><option value="sell">Ventes</option>
+          </select></label>
+          <label className="journal-filter"><span>Résultat</span><select aria-label="Filtrer par résultat" value={journalOutcome} onChange={(event) => setJournalOutcome(event.target.value as typeof journalOutcome)}>
+            <option value="all">Tous les résultats</option><option value="win">Gagnants</option><option value="loss">Perdants</option>
+          </select></label>
+          <span className="journal-result-count">{journalTrades.length} résultat(s)</span>
+        </div>
+        {journalTrades.length ? <div className="workspace-table-wrap journal-table-wrap">
+          <table className="workspace-table journal-table"><thead><tr>{columns.map((column) => <th key={column.label}>{column.label}</th>)}</tr></thead>
+            <tbody>{journalTrades.map((trade, index) => <tr key={trade.id}>
+              {columns.map((column) => <td key={column.label}>{column.render(trade, index)}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div> : <EmptyState text="Aucun trade ne correspond à ces filtres. Ajustez la recherche ou ajoutez une exécution." />}
+      </Panel>
+    </div>;
   }
   if (page === 'Calendrier') {
     return <div className="workspace-page"><PageHeading title="Calendrier économique" subtitle="Préparez vos sessions en gardant un œil sur les annonces susceptibles d’animer les marchés." />
@@ -954,10 +1385,7 @@ function SimpleWorkspacePage({ page, trades, onAddTrade, onNavigate }: Workspace
     </div>;
   }
   if (page === 'News') {
-    return <div className="workspace-page"><PageHeading title="Actualités des marchés" subtitle="Un espace pour suivre le contexte macroéconomique avant vos prises de position." />
-      <div className="workspace-news">{headlines.map((item) => <article className="panel news-card" key={item.title}><span className="news-tag">{item.tag}</span><h2>{item.title}</h2><p>{item.time}</p><button className="text-button" type="button" onClick={() => onNavigate('Calendrier')}>Préparer ma session <ArrowUpRight size={14} /></button></article>)}</div>
-      <p className="workspace-disclaimer">Les titres présentés sont des exemples de démonstration et ne constituent pas des conseils financiers.</p>
-    </div>;
+    return <NewsWorkspacePage trades={trades} onNavigate={onNavigate} />;
   }
   if (page === 'Calculateur (Lot x Swap)') {
     return <div className="workspace-page"><PageHeading title="Calculateur de risque & swap" subtitle="Estimez votre taille de position à partir du capital, du risque et du stop." />
@@ -996,8 +1424,12 @@ function SimpleWorkspacePage({ page, trades, onAddTrade, onNavigate }: Workspace
       const link = document.createElement('a');
       link.href = url;
       link.download = 'tradeconnect-trades.csv';
+      document.body.append(link);
       link.click();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => {
+        link.remove();
+        URL.revokeObjectURL(url);
+      }, 1000);
     };
     return <div className="workspace-page"><PageHeading title="Exporter les trades" subtitle="Téléchargez une copie CSV de vos exécutions journalisées." />
       <Panel title="Export du journal"><div className="export-card"><div className="metric-icon"><Download size={18} /></div><div><strong>{trades.length} trade(s) à exporter</strong><p>Le fichier comprend actif, direction, prix, volume, frais, P&L net, émotion et setup.</p></div><button className="primary-button" type="button" onClick={exportTrades} disabled={!trades.length}><Download size={15} /> Télécharger CSV</button></div>{!trades.length && <p className="workspace-disclaimer">Ajoutez des trades avant de lancer un export.</p>}</Panel>
