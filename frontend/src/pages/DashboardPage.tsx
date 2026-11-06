@@ -1,8 +1,8 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
-  Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, ChevronDown, Download,
-  FileText, LayoutDashboard, Moon, Plus, Shield, SlidersHorizontal, Target,
-  TrendingDown, TrendingUp, Wallet, Globe, Brain,
+  Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, ChevronDown, ChevronLeft,
+  ChevronRight, Download, FileText, LayoutDashboard, Moon, Plus, Shield,
+  SlidersHorizontal, Sun, Target, TrendingDown, TrendingUp, Wallet, Globe, Brain,
   Newspaper, Calculator, Settings, type LucideIcon,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -528,8 +528,14 @@ function DashboardOverview({ trades, isLoading, isDemo, onAddTrade }: {
 }
 
 export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    localStorage.getItem('tc-theme') === 'light' ? 'light' : 'dark',
+  );
   const [activeNav, setActiveNav] = useState('Dashboard');
   const [collapsedNavGroups, setCollapsedNavGroups] = useState<string[]>([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
+    localStorage.getItem('tc-sidebar-collapsed') === 'true',
+  );
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [tradeToEdit, setTradeToEdit] = useState<TradeItem | null>(null);
@@ -539,6 +545,13 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
   const { trades, total, stats, isLoading, fetchTrades, fetchStats } = useTradesStore();
+  useEffect(() => {
+    localStorage.setItem('tc-theme', theme);
+  }, [theme]);
+  useEffect(() => {
+    localStorage.setItem('tc-sidebar-collapsed', String(sidebarCollapsed));
+  }, [sidebarCollapsed]);
+
   const availableAssets = useMemo(
     () => [...new Set([
       ...(trades.length ? trades : !isLoading && !symbolFilter ? dashboardDemoTrades : []).map((trade) => trade.symbol),
@@ -594,7 +607,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
     : trades;
 
   return (
-    <div className="app-shell tc-app-shell h-screen w-screen overflow-hidden flex bg-[#070b12] text-slate-100 antialiased selection:bg-teal-500/30">
+    <div className={`app-shell tc-app-shell h-screen w-screen overflow-hidden flex bg-[#070b12] text-slate-100 antialiased selection:bg-teal-500/30 ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`} data-theme={theme}>
       {/* Sidebar - Fixée et scrollable verticalement */}
       <aside className="sidebar flex flex-col h-full w-64 border-r border-slate-800/80 bg-[#0b111a]/95 backdrop-blur-xl shrink-0 z-20">
         <a className="brand flex items-center gap-3 px-6 py-5 border-b border-slate-800/60" href="/dashboard" aria-label="TradeConnect accueil">
@@ -606,6 +619,16 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
             <small className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Journal Pro</small>
           </span>
         </a>
+        <button
+          aria-label={sidebarCollapsed ? 'Développer la barre latérale' : 'Réduire la barre latérale'}
+          aria-pressed={sidebarCollapsed}
+          className="tc-sidebar-toggle"
+          onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+          title={sidebarCollapsed ? 'Développer la barre latérale' : 'Réduire la barre latérale'}
+          type="button"
+        >
+          {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+        </button>
 
         <nav className="main-nav flex-1 overflow-y-auto px-3 py-4 space-y-6 custom-scrollbar" aria-label="Navigation principale">
           {navGroups.map((group) => (
@@ -624,9 +647,10 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
               )}
               {!collapsedNavGroups.includes(group.title) && group.items.map(({ label, displayLabel, icon: Icon, count }) => (
                 <button
-                  className={`nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-150 group ${
+                  aria-label={displayLabel}
+                  className={`nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-150 group ${group.title ? 'nested' : ''} ${
                     activeNav === label
-                      ? 'bg-teal-500/12 text-teal-400 border border-teal-500/25 shadow-sm shadow-teal-500/5'
+                      ? 'active bg-teal-500/12 text-teal-400 border border-teal-500/25 shadow-sm shadow-teal-500/5'
                       : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                   }`}
                   key={label}
@@ -641,6 +665,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
                     }
                     setActiveNav(label);
                   }}
+                  title={displayLabel}
                   type="button"
                 >
                   <Icon size={16} className={`transition-colors ${activeNav === label ? 'text-teal-400' : 'text-slate-400 group-hover:text-slate-200'}`} />
@@ -675,8 +700,20 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
         {/* Topbar fixe */}
         <header className="topbar flex items-center justify-between px-8 py-4 border-b border-slate-800/80 bg-[#0b111a]/80 backdrop-blur-md shrink-0 z-10">
           <div className="dashboard-page-title">
-            <h1 className="text-lg font-bold text-slate-100 tracking-tight">{activeNav}</h1>
-            <p className="text-xs text-slate-400">Vue d’ensemble de votre performance et de votre progression.</p>
+            <h1 className="text-lg font-bold text-slate-100 tracking-tight">
+              {activeNav === 'Analyse Psychologique'
+                ? 'Analyse psychologique avancée'
+                : activeNav === 'Analyse Technique'
+                  ? 'Analyse avancée · Technique'
+                  : activeNav}
+            </h1>
+            <p className="text-xs text-slate-400">
+              {activeNav === 'Analyse Psychologique'
+                ? 'Repérez les émotions qui accompagnent vos trades et renforcez votre discipline.'
+                : activeNav === 'Analyse Technique'
+                  ? 'Évaluez vos résultats et vos configurations à partir des données du journal.'
+                : 'Vue d’ensemble de votre performance et de votre progression.'}
+            </p>
           </div>
           <div className="topbar-actions flex items-center gap-3">
             <div className="tc-header-select tc-period-badge flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs text-slate-300" aria-label="Période : toute l’activité">
@@ -697,8 +734,14 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
               <ChevronDown size={12} className="text-slate-400" />
             </label>
 
-            <button className="icon-button tc-theme-button p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-all" aria-label="Changer le thème" type="button">
-              <Moon size={15} />
+            <button
+              className="icon-button tc-theme-button p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-all"
+              aria-label={`Activer le thème ${theme === 'dark' ? 'clair' : 'sombre'}`}
+              onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
+              title={`Activer le thème ${theme === 'dark' ? 'clair' : 'sombre'}`}
+              type="button"
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
             </button>
 
             <button className="icon-button notification-button relative p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-all" aria-label="Notifications" type="button">
