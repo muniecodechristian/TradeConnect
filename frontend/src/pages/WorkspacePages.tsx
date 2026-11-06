@@ -236,6 +236,36 @@ const emotionLabels: Record<string, string> = {
 };
 
 const chartColors = ['#21d4b0', '#478fff', '#a16cff', '#ff6582', '#f4a548', '#40b8d8'];
+const demoTradeSamples: Array<Pick<TradeItem, 'symbol' | 'side' | 'netPnL' | 'emotion' | 'followedPlan' | 'setup' | 'timeframe'>> = [
+  { symbol: 'EURUSD', side: 'buy', netPnL: 42, emotion: 'calm', followedPlan: true, setup: 'Order Block', timeframe: '15m' },
+  { symbol: 'XAUUSD', side: 'sell', netPnL: 88, emotion: 'confident', followedPlan: true, setup: 'Breakout', timeframe: '1h' },
+  { symbol: 'GBPUSD', side: 'buy', netPnL: -35, emotion: 'fomo', followedPlan: false, setup: 'FVG', timeframe: '15m' },
+  { symbol: 'EURUSD', side: 'sell', netPnL: 54, emotion: 'calm', followedPlan: true, setup: 'Order Block', timeframe: '1h' },
+  { symbol: 'US30', side: 'buy', netPnL: -48, emotion: 'anxious', followedPlan: false, setup: 'Reversal', timeframe: '5m' },
+  { symbol: 'XAUUSD', side: 'buy', netPnL: 112, emotion: 'calm', followedPlan: true, setup: 'Breakout', timeframe: '1h' },
+  { symbol: 'USDJPY', side: 'sell', netPnL: 36, emotion: 'confident', followedPlan: true, setup: 'FVG', timeframe: '15m' },
+  { symbol: 'EURUSD', side: 'buy', netPnL: -62, emotion: 'revenge', followedPlan: false, setup: 'Liquidity sweep', timeframe: '5m' },
+  { symbol: 'GBPUSD', side: 'sell', netPnL: 41, emotion: 'calm', followedPlan: true, setup: 'Order Block', timeframe: '15m' },
+  { symbol: 'XAUUSD', side: 'sell', netPnL: -55, emotion: 'greed', followedPlan: false, setup: 'Breakout', timeframe: '15m' },
+  { symbol: 'NAS100', side: 'buy', netPnL: 94, emotion: 'confident', followedPlan: true, setup: 'Trend pullback', timeframe: '1h' },
+  { symbol: 'USDJPY', side: 'buy', netPnL: -27, emotion: 'fear', followedPlan: true, setup: 'Range', timeframe: '15m' },
+  { symbol: 'EURUSD', side: 'sell', netPnL: 67, emotion: 'calm', followedPlan: true, setup: 'FVG', timeframe: '1h' },
+  { symbol: 'XAUUSD', side: 'buy', netPnL: 123, emotion: 'confident', followedPlan: true, setup: 'Order Block', timeframe: '1h' },
+  { symbol: 'GBPUSD', side: 'buy', netPnL: -44, emotion: 'fomo', followedPlan: false, setup: 'Breakout', timeframe: '5m' },
+  { symbol: 'NAS100', side: 'sell', netPnL: 76, emotion: 'calm', followedPlan: true, setup: 'Trend pullback', timeframe: '15m' },
+];
+const demoTrades: TradeItem[] = demoTradeSamples.map((sample, index) => ({
+  ...sample,
+  id: `demo-trade-${index + 1}`,
+  userId: 'demo-user',
+  entryPrice: 1,
+  quantity: 1,
+  profit: sample.netPnL,
+  commission: 0,
+  swap: 0,
+  openedAt: new Date(Date.now() - (demoTradeSamples.length - index) * 86_400_000).toISOString(),
+  source: 'manual',
+}));
 const tradeTimestamp = (trade: TradeItem) => {
   const timestamp = Date.parse(trade.openedAt);
   return Number.isFinite(timestamp) ? timestamp : 0;
@@ -245,7 +275,16 @@ const tradeDateLabel = (trade: TradeItem, index: number) => {
   return timestamp ? new Date(timestamp).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' }) : `Trade ${index + 1}`;
 };
 
-function TechnicalPage({ trades }: { trades: TradeItem[] }) {
+function DemoDataNotice() {
+  return (
+    <div className="workspace-demo-notice" role="status">
+      <span className="workspace-demo-dot" />
+      <span><strong>Aperçu avec données fictives</strong> · Ces exemples servent uniquement à visualiser les analyses et ne sont pas enregistrés.</span>
+    </div>
+  );
+}
+
+function TechnicalPage({ trades, isDemo }: { trades: TradeItem[]; isDemo: boolean }) {
   const wins = trades.filter((trade) => trade.netPnL > 0).length;
   const losses = trades.filter((trade) => trade.netPnL < 0).length;
   const winRate = trades.length ? Math.round((wins / trades.length) * 100) : 0;
@@ -329,12 +368,13 @@ function TechnicalPage({ trades }: { trades: TradeItem[] }) {
 
   return (
     <div className="workspace-page">
-      <PageHeading title="Analyse technique avancée" subtitle="Des indicateurs calculés à partir de vos trades enregistrés, sans données simulées." />
+      <PageHeading title="Analyse technique avancée" subtitle={isDemo ? 'Explorez les indicateurs avec un exemple complet de journal de trading.' : 'Des indicateurs calculés à partir de vos trades enregistrés.'} />
+      {isDemo && <DemoDataNotice />}
       <div className="metrics-grid workspace-metrics six-metrics">
         <Metric label="Winrate global" value={trades.length ? `${winRate}%` : '—'} note={`${wins} gagnants · ${losses} perdants`} icon={Target} tone={trades.length ? 'positive' : ''} />
         <Metric label="Ratio gain / perte" value={riskReward !== null ? riskReward.toFixed(2) : '—'} note={riskReward !== null ? 'Gain moyen ÷ perte moyenne' : 'Un gain et une perte requis'} icon={BarChart3} />
         <Metric label="Profit factor" value={profitFactor !== null ? profitFactor.toFixed(2) : '—'} note={profitFactor !== null ? 'Gains bruts ÷ pertes brutes' : 'Une perte est requise'} icon={TrendingUp} tone={profitFactor !== null ? 'positive' : ''} />
-        <Metric label="Trades analysés" value={`${trades.length}`} note="Dans votre journal" icon={Activity} />
+        <Metric label="Trades analysés" value={`${trades.length}`} note={isDemo ? 'Données fictives' : 'Dans votre journal'} icon={Activity} />
         <Metric label="Repli maximal" value={trades.length ? money(-maxDrawdown) : '—'} note="Du pic au creux du P&L cumulé" icon={ArrowDownRight} tone="text-red" />
         <Metric label="P&L net" value={trades.length ? money(net) : '—'} note="Profit + commissions + swap" icon={Wallet} tone={trades.length ? (net >= 0 ? 'positive' : 'text-red') : ''} />
       </div>
@@ -343,7 +383,7 @@ function TechnicalPage({ trades }: { trades: TradeItem[] }) {
         <Panel title="Évolution du P&L cumulé" subtitle="Chaque point correspond au résultat cumulé de vos trades, dans l’ordre chronologique.">
           <AnimatedLineChart label="Courbe du profit et de la perte cumulé, calculée sur les trades enregistrés" points={cumulativePnl} />
         </Panel>
-        <Panel title="Répartition des résultats" subtitle="Répartition réelle des trades gagnants et perdants.">
+        <Panel title="Répartition des résultats" subtitle="Trades gagnants, perdants et à l’équilibre.">
           <div className="workspace-donut-layout">
             <AnimatedDonut
               center={<><strong>{trades.length}</strong><span>trades</span></>}
@@ -427,7 +467,7 @@ function TechnicalPage({ trades }: { trades: TradeItem[] }) {
   );
 }
 
-function PsychologyPage({ trades }: { trades: TradeItem[] }) {
+function PsychologyPage({ trades, isDemo }: { trades: TradeItem[]; isDemo: boolean }) {
   const emotionalTrades = useMemo(() => trades.filter((trade) => Boolean(trade.emotion)), [trades]);
   const plannedTrades = useMemo(
     () => trades.filter((trade) => trade.followedPlan !== null && trade.followedPlan !== undefined),
@@ -492,7 +532,8 @@ function PsychologyPage({ trades }: { trades: TradeItem[] }) {
 
   return (
     <div className="workspace-page">
-      <PageHeading title="Analyse psychologique avancée" subtitle="Comprenez vos émotions et votre discipline à partir des informations que vous consignez." />
+      <PageHeading title="Analyse psychologique avancée" subtitle={isDemo ? 'Découvrez les indicateurs émotionnels et de discipline sur un exemple de journal.' : 'Comprenez vos émotions et votre discipline à partir des informations que vous consignez.'} />
+      {isDemo && <DemoDataNotice />}
       <div className="metrics-grid workspace-metrics six-metrics">
         <Metric label="Indice de discipline" value={planRate === null ? '—' : `${planRate}%`} note={`${plannedTrades.length} trades avec le plan renseigné`} icon={Target} tone={planRate === null ? '' : 'positive'} />
         <Metric label="Taux de FOMO" value={fomoRate === null ? '—' : `${fomoRate}%`} note={`${emotionTotals.fomo || 0} trades tagués FOMO`} icon={Brain} />
@@ -673,7 +714,9 @@ function SimpleWorkspacePage({ page, trades, onAddTrade, onNavigate }: Workspace
 }
 
 export function WorkspacePages(props: WorkspacePagesProps) {
-  if (props.page === 'Analyse Technique') return <TechnicalPage trades={props.trades} />;
-  if (props.page === 'Analyse Psychologique') return <PsychologyPage trades={props.trades} />;
+  const isDemo = props.trades.length === 0;
+  const analysisTrades = isDemo ? demoTrades : props.trades;
+  if (props.page === 'Analyse Technique') return <TechnicalPage trades={analysisTrades} isDemo={isDemo} />;
+  if (props.page === 'Analyse Psychologique') return <PsychologyPage trades={analysisTrades} isDemo={isDemo} />;
   return <SimpleWorkspacePage {...props} />;
 }

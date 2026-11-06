@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, Check, ChevronDown, Download,
   FileText, Heart, LayoutDashboard, Moon, Plus, Shield, SlidersHorizontal, Target,
@@ -12,54 +12,17 @@ import { RechargeCreditsModal } from '../components/RechargeCreditsModal';
 import { TradeModal } from '../components/TradeModal';
 import { type TradeItem, useTradesStore } from '../store/useTradesStore';
 import { useAuthStore } from '../store/useAuthStore';
+import { motion, useReducedMotion } from 'framer-motion';
 
 const WorkspacePages = lazy(() =>
   import('./WorkspacePages').then((module) => ({ default: module.WorkspacePages })),
 );
 
-const recentTrades = [
-  { date: '26 Sep 2025 14:23', pair: 'EURUSD', side: 'BUY', result: '+48.20$', ratio: '1:2.1', pnl: 48.2 },
-  { date: '25 Sep 2025 10:12', pair: 'XAUUSD', side: 'SELL', result: '-22.50$', ratio: '1:1.5', pnl: -22.5 },
-  { date: '24 Sep 2025 16:45', pair: 'GBPUSD', side: 'BUY', result: '+64.30$', ratio: '1:2.8', pnl: 64.3 },
-  { date: '23 Sep 2025 11:30', pair: 'XAUUSD', side: 'SELL', result: '+37.10$', ratio: '1:1.9', pnl: 37.1 },
-  { date: '22 Sep 2025 15:20', pair: 'EURUSD', side: 'BUY', result: '-18.40$', ratio: '1:1.3', pnl: -18.4 },
-];
-
 const bestAssets = [
-  { name: 'XAUUSD', value: 68, flag: '/markets/gold.svg', color: '#14d9a0' },
-  { name: 'EURUSD', value: 18, flag: '/markets/eu.svg', color: '#2d8cff' },
-  { name: 'GBPUSD', value: 8, flag: '/markets/gb.svg', color: '#a855f7' },
-  { name: 'USDJPY', value: 6, flag: '/markets/us.svg', color: '#ffa94d' },
-];
-
-const setupResults = [
-  { name: 'Order Block (OB)', value: 72.4, color: '#14d9a0' },
-  { name: 'FVG', value: 64.1, color: '#2d8cff' },
-  { name: 'Breakout', value: 58.7, color: '#a855f7' },
-  { name: 'Rejet de prix', value: 51.1, color: '#ff4d6d' },
-  { name: 'Autres', value: 43.6, color: '#ffa94d' },
-];
-
-const behaviorResults = [
-  { name: 'Taux de respect du plan', value: 78, change: '+12%', positive: true },
-  { name: 'Taux de sur-trading', value: 18, change: '-6%', positive: false },
-  { name: 'Contrôle émotionnel', value: 71, change: '+9%', positive: true },
-  { name: 'Taux de FOMO', value: 22, change: '-14%', positive: false },
-  { name: 'Taux de revenge trading', value: 12, change: '-8%', positive: false },
-];
-
-const strengths = [
-  { name: 'Discipline', value: 82 },
-  { name: 'Gestion du risque', value: 76 },
-  { name: 'Patience', value: 71 },
-  { name: 'Analyse technique', value: 68 },
-];
-
-const weaknesses = [
-  { name: 'FOMO', value: 42 },
-  { name: 'Impulsivité', value: 38 },
-  { name: 'Stress', value: 34 },
-  { name: 'Sur-trading', value: 22 },
+  { name: 'XAUUSD', color: '#14d9a0' },
+  { name: 'EURUSD', color: '#2d8cff' },
+  { name: 'GBPUSD', color: '#a855f7' },
+  { name: 'USDJPY', color: '#ffa94d' },
 ];
 
 function DashboardCard({
@@ -95,198 +58,299 @@ function Donut({
   children: ReactNode;
   className?: string;
 }) {
+  const shouldReduceMotion = useReducedMotion();
+  const total = values.reduce((sum, value) => sum + value, 0);
   let offset = 0;
-  const stops = values.map((value, index) => {
+  const stops = total > 0 ? values.map((value, index) => {
     const start = offset;
-    offset += value;
+    offset += value / total * 100;
     return `${colors[index]} ${start}% ${offset}%`;
-  }).join(', ');
+  }).join(', ') : '#203047 0% 100%';
 
   return (
-    <div className={`tc-donut ${className}`} style={{ background: `conic-gradient(${stops})` }}>
+    <motion.div
+      animate={{ opacity: 1, scale: 1 }}
+      className={`tc-donut ${className}`}
+      initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.88 }}
+      style={{ background: `conic-gradient(${stops})` }}
+      transition={{ duration: 0.55, ease: 'easeOut' }}
+    >
       <div className="tc-donut-hole">{children}</div>
-    </div>
+    </motion.div>
   );
 }
 
 function ProgressBar({ value, color, className = '' }: { value: number; color: string; className?: string }) {
+  const shouldReduceMotion = useReducedMotion();
   return (
     <span className={`tc-progress ${className}`}>
-      <span style={{ '--bar-value': `${value}%`, '--bar-color': color } as CSSProperties} />
+      <motion.span
+        animate={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+        initial={shouldReduceMotion ? false : { width: 0 }}
+        style={{ '--bar-color': color } as CSSProperties}
+        transition={{ duration: 0.7, ease: 'easeOut' }}
+      />
     </span>
   );
 }
 
-function TradeConnectOverview() {
+function DashboardOverview({ trades, isLoading, onAddTrade }: {
+  trades: TradeItem[];
+  isLoading: boolean;
+  onAddTrade: () => void;
+}) {
+  const shouldReduceMotion = useReducedMotion();
+  const orderedTrades = useMemo(
+    () => [...trades].sort((a, b) => Date.parse(a.openedAt) - Date.parse(b.openedAt)),
+    [trades],
+  );
+  const wins = trades.filter((trade) => trade.netPnL > 0);
+  const losses = trades.filter((trade) => trade.netPnL < 0);
+  const breakeven = trades.length - wins.length - losses.length;
+  const netPnl = trades.reduce((sum, trade) => sum + trade.netPnL, 0);
+  const grossWins = wins.reduce((sum, trade) => sum + trade.netPnL, 0);
+  const grossLosses = Math.abs(losses.reduce((sum, trade) => sum + trade.netPnL, 0));
+  const averageWin = wins.length ? grossWins / wins.length : null;
+  const averageLoss = losses.length ? grossLosses / losses.length : null;
+  const winRate = trades.length ? wins.length / trades.length * 100 : null;
+  const rewardRisk = averageWin !== null && averageLoss ? averageWin / averageLoss : null;
+  const emotionCount = trades.filter((trade) => Boolean(trade.emotion)).length;
+  const plannedTrades = trades.filter((trade) => trade.followedPlan !== null && trade.followedPlan !== undefined);
+  const planRate = plannedTrades.length
+    ? plannedTrades.filter((trade) => trade.followedPlan).length / plannedTrades.length * 100
+    : null;
+
+  let runningPnl = 0;
+  let peakPnl = 0;
+  let maxDrawdown = 0;
+  const pnlPoints = orderedTrades.map((trade) => {
+    runningPnl += trade.netPnL;
+    peakPnl = Math.max(peakPnl, runningPnl);
+    maxDrawdown = Math.max(maxDrawdown, peakPnl - runningPnl);
+    return { trade, value: runningPnl };
+  });
+  const chartValues = pnlPoints.map((point) => point.value);
+  let chartMin = Math.min(0, ...chartValues);
+  let chartMax = Math.max(0, ...chartValues);
+  if (chartMin === chartMax) {
+    chartMin -= 1;
+    chartMax += 1;
+  }
+  const chartRange = chartMax - chartMin;
+  const chartCoordinates = pnlPoints.map((point, index) => ({
+    ...point,
+    x: 24 + index * (952 / Math.max(pnlPoints.length - 1, 1)),
+    y: 18 + ((chartMax - point.value) / chartRange) * 168,
+  }));
+  const linePath = chartCoordinates.map((point, index) =>
+    `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`,
+  ).join(' ');
+  const areaPath = chartCoordinates.length
+    ? `${linePath} L ${chartCoordinates[chartCoordinates.length - 1].x} 204 L ${chartCoordinates[0].x} 204 Z`
+    : '';
+  const axisValues = [chartMax, (chartMax + chartMin) / 2, chartMin];
+  const formatMoney = (value: number) => `${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const dateLabel = (value: string) => {
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
+  };
+  const assets = useMemo(() => {
+    const groups = new Map<string, { count: number; wins: number; pnl: number }>();
+    trades.forEach((trade) => {
+      const current = groups.get(trade.symbol) || { count: 0, wins: 0, pnl: 0 };
+      groups.set(trade.symbol, {
+        count: current.count + 1,
+        wins: current.wins + Number(trade.netPnL > 0),
+        pnl: current.pnl + trade.netPnL,
+      });
+    });
+    return [...groups.entries()]
+      .map(([symbol, result]) => ({ symbol, ...result, winRate: result.wins / result.count * 100 }))
+      .sort((a, b) => b.pnl - a.pnl);
+  }, [trades]);
+  const setups = useMemo(() => {
+    const groups = new Map<string, { count: number; wins: number; pnl: number }>();
+    trades.forEach((trade) => {
+      if (!trade.setup?.trim()) return;
+      const current = groups.get(trade.setup.trim()) || { count: 0, wins: 0, pnl: 0 };
+      groups.set(trade.setup.trim(), {
+        count: current.count + 1,
+        wins: current.wins + Number(trade.netPnL > 0),
+        pnl: current.pnl + trade.netPnL,
+      });
+    });
+    return [...groups.entries()]
+      .map(([name, result]) => ({ name, ...result, winRate: result.wins / result.count * 100 }))
+      .sort((a, b) => b.pnl - a.pnl);
+  }, [trades]);
+  const emotionDistribution = useMemo(() => {
+    const labels: Record<string, string> = {
+      calm: 'Calme', confident: 'Confiance', fomo: 'FOMO', revenge: 'Revenge',
+      fear: 'Peur', greed: 'Appât du gain', anxious: 'Stress',
+    };
+    const groups = new Map<string, number>();
+    trades.forEach((trade) => {
+      if (trade.emotion) groups.set(trade.emotion, (groups.get(trade.emotion) || 0) + 1);
+    });
+    return [...groups.entries()].map(([key, count]) => ({ label: labels[key] || key, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [trades]);
+  const latestTrades = [...trades].sort((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt)).slice(0, 6);
+  const kpis = [
+    { label: 'P&L net', value: trades.length ? formatMoney(netPnl) : '—', note: `${trades.length} trade(s) journalisé(s)`, icon: Wallet, color: 'teal', tone: netPnl < 0 ? 'tc-red' : 'tc-green' },
+    { label: 'Taux de réussite', value: winRate === null ? '—' : `${winRate.toFixed(1)}%`, note: `${wins.length} gagnant(s) sur ${trades.length}`, icon: Target, color: 'blue', tone: '' },
+    { label: 'Gain moyen', value: averageWin === null ? '—' : formatMoney(averageWin), note: `${wins.length} trade(s) positif(s)`, icon: TrendingUp, color: 'purple', tone: 'tc-green' },
+    { label: 'Perte moyenne', value: averageLoss === null ? '—' : formatMoney(-averageLoss), note: `${losses.length} trade(s) négatif(s)`, icon: TrendingDown, color: 'red', tone: 'tc-red' },
+    { label: 'Ratio gain / perte', value: rewardRisk === null ? '—' : rewardRisk.toFixed(2), note: 'Gain moyen ÷ perte moyenne', icon: SlidersHorizontal, color: 'cyan', tone: '' },
+    { label: 'Repli maximal', value: trades.length ? formatMoney(-maxDrawdown) : '—', note: 'Depuis le pic du P&L cumulé', icon: Shield, color: 'navy', tone: 'tc-red' },
+  ];
+
   return (
     <div className="tc-dashboard">
+      <div className="tc-dashboard-intro">
+        <div>
+          <p className="tc-dashboard-eyebrow"><span /> VOTRE ACTIVITÉ</p>
+          <h2>Vue d’ensemble</h2>
+          <p>Une lecture claire de vos performances, basée sur les trades de votre journal.</p>
+        </div>
+        <button className="tc-dashboard-add" type="button" onClick={onAddTrade}><Plus size={16} /> Nouveau trade</button>
+      </div>
+
       <section aria-label="Indicateurs clés" className="tc-kpi-grid">
-        <article className="tc-kpi">
-          <span className="tc-kpi-icon purple"><Wallet size={15} /></span>
-          <span className="tc-kpi-label">Solde actuel</span>
-          <strong>$5,230.00</strong>
-          <small className="tc-green">▲ +12.4%</small>
-          <small>vs période précédente</small>
-        </article>
-        <article className="tc-kpi">
-          <span className="tc-kpi-icon teal"><Activity size={15} /></span>
-          <span className="tc-kpi-label">P&amp;L Total</span>
-          <strong className="tc-green">+$1,248.50</strong>
-          <small className="tc-green">▲ +12.4%</small>
-          <small>vs période précédente</small>
-        </article>
-        <article className="tc-kpi tc-kpi-winrate">
-          <span className="tc-kpi-icon blue"><Target size={15} /></span>
-          <span className="tc-kpi-label">Taux de réussite</span>
-          <strong>62.5%</strong>
-          <Donut className="tc-kpi-ring" values={[62.5, 37.5]} colors={['#14d9a0', '#173254']}>
-            <span />
-          </Donut>
-          <small>25/40 trades</small>
-        </article>
-        <article className="tc-kpi">
-          <span className="tc-kpi-icon red"><TrendingUp size={15} /></span>
-          <span className="tc-kpi-label">Gain moyen</span>
-          <strong className="tc-green">+$49.94</strong>
-          <small>vs perte moyenne <b className="tc-red">-$32.17</b></small>
-        </article>
-        <article className="tc-kpi">
-          <span className="tc-kpi-icon cyan"><SlidersHorizontal size={15} /></span>
-          <span className="tc-kpi-label">Ratio Risk/Reward</span>
-          <strong>1.83</strong>
-          <small><b className="tc-pill">Moyen</b></small>
-        </article>
-        <article className="tc-kpi">
-          <span className="tc-kpi-icon navy"><Shield size={15} /></span>
-          <span className="tc-kpi-label">Drawdown max</span>
-          <strong>8.7%</strong>
-          <small className="tc-green">▲ +12.4%</small>
-          <small>vs période précédente</small>
-        </article>
+        {kpis.map(({ label, value, note, icon: Icon, color, tone }, index) => (
+          <motion.article
+            animate={{ opacity: 1, y: 0 }}
+            className="tc-kpi"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+            key={label}
+            transition={{ duration: 0.35, delay: shouldReduceMotion ? 0 : index * 0.045 }}
+          >
+            <span className={`tc-kpi-icon ${color}`}><Icon size={16} /></span>
+            <span className="tc-kpi-label">{label}</span>
+            <strong className={tone}>{value}</strong>
+            <small>{note}</small>
+          </motion.article>
+        ))}
       </section>
 
-      <section aria-label="Performance et répartition" className="tc-grid tc-row-performance">
-        <DashboardCard className="tc-capital-card" title="Évolution du capital">
-          <span className="tc-positive-badge">↗ +12.4%</span>
-          <div className="tc-capital-chart">
-            <div className="tc-y-axis"><span>$6,000</span><span>$5,500</span><span>$5,000</span><span>$4,500</span><span>$4,000</span><span>$3,500</span></div>
-            <svg viewBox="0 0 510 155" preserveAspectRatio="none" role="img" aria-label="Évolution du capital du 01 septembre au 31 octobre">
-              <defs><linearGradient id="capital-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#14d9a0" stopOpacity=".34" /><stop offset="100%" stopColor="#14d9a0" stopOpacity="0" /></linearGradient></defs>
-              <path d="M0 126 L16 115 30 119 48 104 62 108 80 96 94 99 108 84 124 90 140 74 156 78 172 62 190 69 205 54 220 70 237 56 251 62 268 46 284 54 300 37 317 45 331 30 348 40 366 25 380 36 397 23 415 29 432 15 447 26 464 11 480 17 510 4 L510 155 0 155Z" fill="url(#capital-fill)" />
-              <path d="M0 126 L16 115 30 119 48 104 62 108 80 96 94 99 108 84 124 90 140 74 156 78 172 62 190 69 205 54 220 70 237 56 251 62 268 46 284 54 300 37 317 45 331 30 348 40 366 25 380 36 397 23 415 29 432 15 447 26 464 11 480 17 510 4" fill="none" stroke="#14d9a0" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
-            </svg>
-            <div className="tc-x-axis"><span>01 sept.</span><span>08 sept.</span><span>15 sept.</span><span>22 sept.</span><span>29 sept.</span><span>06 oct.</span><span>13 oct.</span><span>20 oct.</span><span>27 oct.</span><span>31 oct.</span></div>
+      <section aria-label="Performance et répartition" className="tc-grid tc-dashboard-primary">
+        <DashboardCard className="tc-dashboard-chart-card" icon={Activity} title="Évolution du P&L cumulé">
+          <div className="tc-dashboard-chart-summary">
+            <strong className={netPnl >= 0 ? 'tc-green' : 'tc-red'}>{trades.length ? formatMoney(netPnl) : '—'}</strong>
+            <span>{trades.length ? `${trades.length} trade(s) · ordre chronologique` : 'En attente de vos premiers trades'}</span>
           </div>
+          {isLoading && !trades.length ? <div className="tc-dashboard-empty">Chargement de vos trades…</div>
+            : chartCoordinates.length ? (
+              <div className="tc-real-chart">
+                <div className="tc-chart-y-axis">{axisValues.map((value, index) => <span key={index}>{formatMoney(value)}</span>)}</div>
+                <svg viewBox="0 0 1000 220" preserveAspectRatio="none" role="img" aria-label="P&L cumulé calculé à partir de vos trades">
+                  <defs>
+                    <linearGradient id="dashboard-pnl-gradient" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor="#21d4b0" stopOpacity=".28" />
+                      <stop offset="100%" stopColor="#21d4b0" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  {[18, 102, 186].map((y) => <line key={y} x1="24" x2="976" y1={y} y2={y} stroke="#ffffff12" strokeDasharray="4 7" />)}
+                  <motion.path
+                    animate={{ opacity: 1 }}
+                    d={areaPath}
+                    fill="url(#dashboard-pnl-gradient)"
+                    initial={shouldReduceMotion ? false : { opacity: 0 }}
+                    transition={{ duration: 0.7 }}
+                  />
+                  <motion.path
+                    animate={{ pathLength: 1 }}
+                    d={linePath}
+                    fill="none"
+                    initial={shouldReduceMotion ? false : { pathLength: 0 }}
+                    stroke={netPnl >= 0 ? '#21d4b0' : '#ff6582'}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth="3"
+                    transition={{ duration: 1.15, ease: 'easeInOut' }}
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  {chartCoordinates.map(({ trade, value, x, y }, index) => (
+                    <circle key={trade.id} cx={x} cy={y} r={index === chartCoordinates.length - 1 ? 4 : 2.5} fill={netPnl >= 0 ? '#21d4b0' : '#ff6582'}>
+                      <title>{`${trade.symbol} · ${dateLabel(trade.openedAt)} · ${formatMoney(value)}`}</title>
+                    </circle>
+                  ))}
+                </svg>
+                <div className="tc-chart-x-axis">
+                  <span>{dateLabel(orderedTrades[0].openedAt)}</span>
+                  <span>{dateLabel(orderedTrades[Math.floor((orderedTrades.length - 1) / 2)].openedAt)}</span>
+                  <span>{dateLabel(orderedTrades[orderedTrades.length - 1].openedAt)}</span>
+                </div>
+              </div>
+            ) : <div className="tc-dashboard-empty">Ajoutez des trades clôturés pour tracer votre performance réelle.</div>}
         </DashboardCard>
 
-        <DashboardCard title="Répartition des trades">
-          <div className="tc-trade-split">
-            <Donut values={[62.5, 37.5]} colors={['#14d9a0', '#ff4d6d']}>
-              <strong>40</strong><span>Trades</span>
+        <DashboardCard icon={Target} title="Résultats des trades">
+          <div className="tc-dashboard-donut-layout">
+            <Donut values={[wins.length, losses.length, breakeven]} colors={['#21d4b0', '#ff6582', '#478fff']}>
+              <strong>{trades.length}</strong><span>Trades</span>
             </Donut>
-            <div className="tc-legend">
-              <span><i className="tc-dot green" />Gagnants <b>25 (62.5%)</b></span>
-              <span><i className="tc-dot red" />Perdants <b>15 (37.5%)</b></span>
+            <div className="tc-dashboard-legend">
+              <span><i className="tc-dot green" />Gagnants <b>{wins.length} · {winRate === null ? '—' : `${winRate.toFixed(1)}%`}</b></span>
+              <span><i className="tc-dot red" />Perdants <b>{losses.length} · {trades.length ? `${(losses.length / trades.length * 100).toFixed(1)}%` : '—'}</b></span>
+              <span><i className="tc-dot blue" />À l’équilibre <b>{breakeven}</b></span>
             </div>
           </div>
         </DashboardCard>
 
-        <DashboardCard title="Meilleurs actifs">
-          <div className="tc-assets-list">
-            {bestAssets.map((asset) => (
-              <div className="tc-asset-row" key={asset.name}>
-                <img alt="" src={asset.flag} />
-                <strong>{asset.name}</strong>
-                <ProgressBar color={asset.color} value={asset.value} />
-                <span>{asset.value}%</span>
-              </div>
-            ))}
-          </div>
+        <DashboardCard icon={Globe} title="Performance par actif">
+          {assets.length ? <div className="tc-dashboard-bars">
+            {assets.slice(0, 5).map((asset, index) => {
+              const color = bestAssets[index % bestAssets.length].color;
+              return <div className="tc-dashboard-bar-row" key={asset.symbol}>
+                <div><strong>{asset.symbol}</strong><span className={asset.pnl >= 0 ? 'tc-green' : 'tc-red'}>{formatMoney(asset.pnl)}</span></div>
+                <ProgressBar color={color} value={asset.winRate} />
+                <small>{asset.winRate.toFixed(0)}% gagnants · {asset.count} trade(s)</small>
+              </div>;
+            })}
+          </div> : <div className="tc-dashboard-empty">Les résultats par actif apparaîtront ici après vos premières exécutions.</div>}
+        </DashboardCard>
+      </section>
+
+      <section aria-label="Trades et discipline" className="tc-grid tc-dashboard-secondary">
+        <DashboardCard className="tc-dashboard-trades-card" icon={Activity} title="Trades récents">
+          {latestTrades.length ? <div className="tc-dashboard-table-wrap"><table className="tc-dashboard-table">
+            <thead><tr><th>Date</th><th>Actif</th><th>Direction</th><th>Setup</th><th>P&amp;L net</th></tr></thead>
+            <tbody>{latestTrades.map((trade) => <tr key={trade.id}>
+              <td>{dateLabel(trade.openedAt)}</td><td><strong>{trade.symbol}</strong></td>
+              <td><span className={`tc-dashboard-side ${trade.side}`}>{trade.side === 'buy' ? 'ACHAT' : 'VENTE'}</span></td>
+              <td>{trade.setup || '—'}</td>
+              <td className={trade.netPnL >= 0 ? 'tc-green' : 'tc-red'}>{formatMoney(trade.netPnL)}</td>
+            </tr>)}</tbody>
+          </table></div> : <div className="tc-dashboard-empty">{isLoading ? 'Chargement de vos trades…' : 'Votre journal apparaîtra ici après vos premières exécutions.'}</div>}
         </DashboardCard>
 
-        <DashboardCard title="Performance par session">
-          <div className="tc-sessions">
-            <div className="tc-session-chart">
-              <span className="tc-session-y">1<br />0</span>
-              <div className="tc-session-bar"><i style={{ height: '25%', background: '#2d8cff' }} /><b>Asie</b><small>12%</small></div>
-              <div className="tc-session-bar"><i style={{ height: '55%', background: '#ffa94d' }} /><b>Londres</b><small>34%</small></div>
-              <div className="tc-session-bar"><i style={{ height: '82%', background: '#a855f7' }} /><b>New York</b><small>54%</small></div>
+        <DashboardCard icon={SlidersHorizontal} title="Performance des setups">
+          {setups.length ? <div className="tc-dashboard-bars">
+            {setups.slice(0, 5).map((setup, index) => <div className="tc-dashboard-bar-row" key={setup.name}>
+              <div><strong>{setup.name}</strong><span className={setup.pnl >= 0 ? 'tc-green' : 'tc-red'}>{formatMoney(setup.pnl)}</span></div>
+              <ProgressBar color={bestAssets[index % bestAssets.length].color} value={setup.winRate} />
+              <small>{setup.winRate.toFixed(0)}% gagnants · {setup.count} trade(s)</small>
+            </div>)}
+          </div> : <div className="tc-dashboard-empty">Renseignez le setup de vos trades pour comparer vos stratégies.</div>}
+        </DashboardCard>
+
+        <DashboardCard icon={Brain} title="Discipline & journal">
+          <div className="tc-dashboard-discipline">
+            <div className="tc-dashboard-discipline-score">
+              <Donut values={[plannedTrades.filter((trade) => trade.followedPlan).length, plannedTrades.filter((trade) => !trade.followedPlan).length]} colors={['#21d4b0', '#ff6582']}>
+                <strong>{planRate === null ? '—' : `${planRate.toFixed(0)}%`}</strong><span>Plan suivi</span>
+              </Donut>
+              <div><strong>{plannedTrades.length} trade(s) documenté(s)</strong><span>Respect du plan parmi les trades annotés</span></div>
+            </div>
+            <div className="tc-dashboard-emotions">
+              <span>Journal émotionnel <strong>{trades.length ? `${emotionCount}/${trades.length}` : '—'}</strong></span>
+              {emotionDistribution.slice(0, 4).map((emotion, index) => (
+                <div key={emotion.label}><small>{emotion.label}</small><ProgressBar color={bestAssets[index % bestAssets.length].color} value={emotionCount ? emotion.count / emotionCount * 100 : 0} /><small>{emotion.count}</small></div>
+              ))}
+              {!emotionDistribution.length && <small className="tc-dashboard-muted">Aucune émotion renseignée pour le moment.</small>}
             </div>
           </div>
-        </DashboardCard>
-      </section>
-
-      <section aria-label="Trades et statistiques" className="tc-grid tc-row-summary">
-        <DashboardCard className="tc-latest-card" title="Derniers trades ($)">
-          <div className="tc-table">
-            <div className="tc-table-row tc-table-head"><span>Date / Heure</span><span>Paire</span><span>Sens</span><span>Résultat</span><span>R/R</span><span>P&amp;L</span></div>
-            {recentTrades.map((trade) => (
-              <div className="tc-table-row" key={`${trade.date}-${trade.pair}`}>
-                <span>{trade.date}</span><b>{trade.pair}</b>
-                <strong className={trade.side === 'BUY' ? 'tc-buy' : 'tc-sell'}>{trade.side}</strong>
-                <span className={trade.pnl >= 0 ? 'tc-green' : 'tc-red'}>{trade.result}</span>
-                <span>{trade.ratio}</span><b className={trade.pnl >= 0 ? 'tc-green' : 'tc-red'}>{trade.result}</b>
-              </div>
-            ))}
-          </div>
-        </DashboardCard>
-
-        <DashboardCard className="tc-global-card" title="Statistiques globales">
-          <div className="tc-stat-grid">
-            <div><span>Total trades</span><b>40</b></div><div><span>Gagnants</span><b className="tc-green">25</b></div>
-            <div><span className="tc-red">✕ Perdants</span><b className="tc-red">15</b></div><div><span>Winrate</span><b className="tc-green">62.5%</b></div>
-            <div><span>R/R moyen</span><b>1.83</b></div><div><span>P&amp;L moyen</span><b className="tc-green">+$49.94</b></div>
-            <div><span>Perte moyenne</span><b className="tc-red">-$32.17</b></div><div><span>Durée moyenne</span><b>2h 14m</b></div>
-          </div>
-        </DashboardCard>
-
-        <article className="tc-quote-card">
-          <div aria-hidden="true" className="tc-mountain" />
-          <div className="tc-quote-copy"><strong>« La discipline transforme un plan en résultats. »</strong><span>Continue, tu es sur la bonne voie !</span><TrendingUp size={22} /></div>
-        </article>
-      </section>
-
-      <section aria-label="Détails des performances" className="tc-grid tc-row-details">
-        <DashboardCard className="tc-pnl-card" icon={Activity} title="Répartition du P&L">
-          <div className="tc-pnl-content">
-            <Donut values={[82.4, 17.6]} colors={['#14d9a0', '#ff4d6d']}>
-              <strong>$1,248.50</strong><span>P&amp;L total</span>
-            </Donut>
-            <div className="tc-legend tc-pnl-legend"><span><i className="tc-dot green" />Gains <b>82.4%<br />+$1,027.60</b></span><span><i className="tc-dot red" />Pertes <b>17.6%<br />-$220.10</b></span></div>
-          </div>
-        </DashboardCard>
-
-        <DashboardCard icon={SlidersHorizontal} title="Performance par type de setup">
-          <div className="tc-setups">{setupResults.map((item) => <div className="tc-setup-row" key={item.name}><span>{item.name}</span><ProgressBar color={item.color} value={item.value} /><b>{item.value}%</b></div>)}</div>
-        </DashboardCard>
-
-        <DashboardCard icon={Globe} title="Répartition des paires">
-          <div className="tc-pairs-content">
-            <Donut values={[68, 18, 8, 6]} colors={['#14d9a0', '#2d8cff', '#a855f7', '#ffa94d']}>
-              <strong>40</strong><span>Trades</span>
-            </Donut>
-            <div className="tc-pairs-legend">{bestAssets.map((asset) => <span key={asset.name}><i style={{ backgroundColor: asset.color }} />{asset.name}<b>{asset.value}%</b></span>)}</div>
-          </div>
-        </DashboardCard>
-
-        <DashboardCard icon={BarChart3} title="Graphique des résultats par type de trade">
-          <div className="tc-type-content">
-            <div className="tc-type-bars"><div><i style={{ height: '72%', background: '#14d9a0' }} /><span>Acheteur</span><b className="tc-green">52%</b></div><div><i style={{ height: '66%', background: '#ff4d6d' }} /><span>Vendeur</span><b className="tc-red">48%</b></div></div>
-            <div className="tc-rr-box"><span>R/R par type</span><b><TrendingUp size={13} /> Acheteur <strong>1.9</strong></b><b><TrendingDown size={13} /> Vendeur <strong>1.7</strong></b></div>
-          </div>
-        </DashboardCard>
-      </section>
-
-      <section aria-label="Analyse comportementale" className="tc-grid tc-row-behavior">
-        <DashboardCard className="tc-behavior-card" icon={Brain} title="Analyse du comportement de trading">
-          <div className="tc-behavior-grid">{behaviorResults.map((item) => <div className="tc-behavior-item" key={item.name}><span>{item.name}</span><b>{item.value}%</b><small className={item.positive ? 'tc-green' : 'tc-red'}>{item.change}</small><ProgressBar color={item.positive ? '#14d9a0' : '#ff4d6d'} value={item.value} /></div>)}</div>
-        </DashboardCard>
-        <DashboardCard icon={Trophy} title="Principales forces"><div className="tc-trait-list">{strengths.map((item) => <div key={item.name}><Check size={11} /><span>{item.name}</span><b>{item.value}%</b></div>)}</div></DashboardCard>
-        <DashboardCard icon={Heart} title="Principales faiblesses"><div className="tc-trait-list tc-trait-weak">{weaknesses.map((item) => <div key={item.name}><span className="tc-cross">×</span><span>{item.name}</span><b>{item.value}%</b></div>)}</div></DashboardCard>
-        <DashboardCard icon={Target} title="État général">
-          <div className="tc-overall"><Donut values={[71, 29]} colors={['#14d9a0', '#173254']}><span /></Donut><div><b>Bon</b><span>71/100</span></div></div>
-          <div className="tc-overall-change">↑ 8% vs mois précédent</div>
-          <ProgressBar className="tc-overall-progress" color="#14d9a0" value={71} />
         </DashboardCard>
       </section>
     </div>
@@ -304,7 +368,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
 
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuthStore();
-  const { trades, total, stats, fetchTrades, fetchStats } = useTradesStore();
+  const { trades, total, stats, isLoading, fetchTrades, fetchStats } = useTradesStore();
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -341,8 +405,8 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
     ] },
   ];
 
-  const computedNetPnL = stats?.totalNetPnL ?? 3240.80;
-  const computedWinRate = stats?.winRate ?? 68;
+  const computedNetPnL = stats?.totalNetPnL ?? 0;
+  const computedWinRate = stats?.winRate ?? 0;
   const dashboardTotalTrades = stats?.totalTrades ?? total;
   const averageNetPnL = dashboardTotalTrades > 0
     ? (stats?.totalNetPnL ?? computedNetPnL) / dashboardTotalTrades
@@ -489,7 +553,14 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
         {/* Contenu principal scrollable */}
         <div className="page-content flex-1 overflow-y-auto p-8 custom-scrollbar">
           {activeNav === 'Dashboard' && (
-            <TradeConnectOverview />
+            <DashboardOverview
+              trades={trades}
+              isLoading={isLoading}
+              onAddTrade={() => {
+                setTradeToEdit(null);
+                setIsTradeModalOpen(true);
+              }}
+            />
           )}
 
           {activeNav === 'legacy dashboard' && (
