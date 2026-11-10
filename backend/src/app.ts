@@ -2,7 +2,7 @@ import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
 import { clerkMiddleware } from '@clerk/express';
-import { env } from './config/env';
+import { env, hasClerkConfiguration } from './config/env';
 import routes from './infrastructure/web/routes';
 import { errorHandler } from './infrastructure/web/middlewares/errorHandler';
 import { requestLogger } from './infrastructure/web/middlewares/logger';
@@ -18,11 +18,13 @@ app.use(
     credentials: true,
   }),
 );
-app.use(clerkMiddleware({
-  publishableKey: env.clerkPublishableKey,
-  secretKey: env.clerkSecretKey,
-  authorizedParties: [env.frontendUrl],
-}));
+if (hasClerkConfiguration) {
+  app.use(clerkMiddleware({
+    publishableKey: env.clerkPublishableKey,
+    secretKey: env.clerkSecretKey,
+    authorizedParties: [env.frontendUrl],
+  }));
+}
 
 app.use(
   '/api/webhooks/metatrader',

@@ -1,9 +1,11 @@
 import app from './app';
 import { connectToDatabase } from './config/database';
-import { env } from './config/env';
+import { env, hasClerkConfiguration } from './config/env';
 
 async function startServer(): Promise<void> {
-  await connectToDatabase();
+  if (hasClerkConfiguration) {
+    await connectToDatabase();
+  }
 
   app.listen(env.port, () => {
     console.info(`TradeConnect API listening on port ${env.port}`);

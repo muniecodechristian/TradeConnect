@@ -1,262 +1,270 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import {
-  ArrowUp,
-  FileText,
-  ImagePlus,
-  LayoutDashboard,
-  MessageCircle,
-  Plus,
-  Brain,
-  Settings2,
-  X,
-} from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { ArrowUp, Brain, LoaderCircle, MessageCircle, Plus, Sparkles, X } from 'lucide-react';
+import { streamAssistantChat, type AssistantHistoryMessage } from '../lib/assistantApi';
 
 type AiAssistantModalProps = {
+  isAuthenticated: boolean;
   onClose: () => void;
+  onSignIn: () => void;
 };
 
-const suggestions = [
-  {
-    icon: MessageCircle,
-    title: 'Analyser un trade',
-    description: 'Identifiez les points forts et axes d’amélioration.',
-    prompt: 'Aide-moi à analyser mon dernier trade et à comprendre ce que je peux améliorer.',
-  },
-  {
-    icon: ImagePlus,
-    title: 'Analyser un graphique',
-    description: 'Importez une capture pour étudier votre setup.',
-    prompt: 'Analyse ce graphique : identifie la tendance, les niveaux clés et les risques.',
-  },
-  {
-    icon: FileText,
-    title: 'Résumer ma semaine',
-    description: 'Faites le point sur vos performances de trading.',
-    prompt: 'Résume ma semaine de trading et aide-moi à repérer mes habitudes.',
-  },
+type ChatMessage = {
+  role: 'user' | 'assistant';
+  content: string;
+  status?: string;
+};
+
+const accountSuggestions = [
+  'Combien de trades ai-je enregistrés ?',
+  'Résume ma performance de trading.',
+  'Quelles sont mes dernières analyses sauvegardées ?',
 ];
 
-export function AiAssistantModal({ onClose }: AiAssistantModalProps) {
+export function AiAssistantModal({ isAuthenticated, onClose, onSignIn }: AiAssistantModalProps) {
+  const isGuestTestMode = import.meta.env.DEV && !isAuthenticated;
+  const canSend = isAuthenticated || isGuestTestMode;
+  const suggestions = isGuestTestMode
+    ? ['Comment construire un plan de trading ?', 'Quelle différence entre risque et rendement ?', 'Comment tenir un journal de trading ?']
+    : accountSuggestions;
   const [prompt, setPrompt] = useState('');
-  const [attachedFile, setAttachedFile] = useState<File | null>(null);
-  const [submittedPrompt, setSubmittedPrompt] = useState('');
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isSending, setIsSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const dialogRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    const previouslyFocusedElement =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    document.body.style.overflow = 'hidden';
     textareaRef.current?.focus();
+    return () => abortControllerRef.current?.abort();
+  }, []);
 
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        onClose();
-      }
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [messages]);
 
-      if (event.key === 'Tab' && dialogRef.current) {
-        const focusableElements = dialogRef.current.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), textarea:not(:disabled), input:not(:disabled)',
-        );
-        const first = focusableElements.item(0);
-        const last = focusableElements.item(focusableElements.length - 1);
+  function updateLastAssistantMessage(
+    update: (message: ChatMessage) => ChatMessage,
+  ): void {
+    setMessages((current) => {
+      const lastIndex = current.length - 1;
+      if (lastIndex < 0 || current[lastIndex].role !== 'assistant') return current;
+      const next = [...current];
+      next[lastIndex] = update(next[lastIndex]);
+      return next;
+    });
+  }
 
-        if (event.shiftKey && document.activeElement === first) {
-          event.preventDefault();
-          last?.focus();
-        } else if (!event.shiftKey && document.activeElement === last) {
-          event.preventDefault();
-          first?.focus();
-        }
-      }
-    }
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-      previouslyFocusedElement?.focus();
-    };
-  }, [onClose]);
-
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    const message = prompt.trim();
+    const question = prompt.trim();
+    if (!question || !canSend || isSending) return;
 
-    if (!message && !attachedFile) {
-      textareaRef.current?.focus();
+    const history: AssistantHistoryMessage[] = [
+      ...messages.map((message): AssistantHistoryMessage => ({
+        role: message.role === 'assistant' ? 'model' as const : 'user' as const,
+        content: message.content,
+      })).filter((message) => message.content.trim()),
+      { role: 'user' as const, content: question },
+    ].slice(isGuestTestMode ? -5 : -10);
+
+    setMessages((current) => [
+      ...current,
+      { role: 'user', content: question },
+      {
+        role: 'assistant',
+        content: '',
+        status: isGuestTestMode ? 'Connexion à Gemini…' : 'Connexion à vos données…',
+      },
+    ]);
+    setPrompt('');
+    setIsSending(true);
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    try {
+      await streamAssistantChat(history, (event) => {
+        if (event.type === 'delta') {
+          updateLastAssistantMessage((message) => ({
+            ...message,
+            content: message.content + event.text,
+            status: undefined,
+          }));
+        } else if (event.type === 'status') {
+          updateLastAssistantMessage((message) => ({ ...message, status: event.message }));
+        } else if (event.type === 'done') {
+          updateLastAssistantMessage((message) => ({
+            ...message,
+            content: message.content || 'Aucune réponse texte n’a été générée. Reformulez votre demande.',
+            status: undefined,
+          }));
+        } else {
+          throw new Error(event.message);
+        }
+      }, controller.signal, isGuestTestMode ? 'guest' : 'account');
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        const message = error instanceof Error
+          ? error.message
+          : 'La réponse de l’assistant a échoué.';
+        updateLastAssistantMessage((current) => ({
+          ...current,
+          content: current.content ? `${current.content}\n\n${message}` : message,
+          status: undefined,
+        }));
+      }
+    } finally {
+      if (!controller.signal.aborted) setIsSending(false);
+      if (abortControllerRef.current === controller) abortControllerRef.current = null;
+    }
+  }
+
+  function handlePanelKeyDown(event: KeyboardEvent<HTMLElement>): void {
+    if (event.key === 'Escape') {
+      onClose();
       return;
     }
 
-    setSubmittedPrompt(message || `Analyser le fichier « ${attachedFile?.name} »`);
-    setPrompt('');
-    setAttachedFile(null);
-  }
-
-  function startSuggestion(suggestionPrompt: string) {
-    setPrompt(suggestionPrompt);
-    textareaRef.current?.focus();
+    if (event.key !== 'Tab' || !panelRef.current) return;
+    const focusable = panelRef.current.querySelectorAll<HTMLElement>(
+      'button:not(:disabled), textarea:not(:disabled)',
+    );
+    const first = focusable.item(0);
+    const last = focusable.item(focusable.length - 1);
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last?.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first?.focus();
+    }
   }
 
   return (
-    <div
-      className="ai-modal-backdrop"
-      onClick={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-      role="presentation"
+    <section
+      aria-labelledby="tc-ai-title"
+      aria-modal="false"
+      className="tc-ai-chat-panel"
+      onKeyDown={handlePanelKeyDown}
+      ref={panelRef}
+      role="dialog"
     >
-      <section
-        aria-labelledby="ai-modal-title"
-        aria-modal="true"
-        className="ai-modal"
-        ref={dialogRef}
-        role="dialog"
-      >
-        <aside aria-label="Navigation de l’assistant" className="ai-modal-rail">
-          <a aria-label="TradeConnect" className="ai-modal-brand" href="/">
-            <span className="brand-mark"><Brain size={17} /></span>
-            <span>TC</span>
-          </a>
-          <div className="ai-rail-main">
-            <button aria-label="Accueil de l’assistant" className="ai-rail-button selected" type="button">
-              <LayoutDashboard size={16} />
-            </button>
-            <button aria-label="Historique des conversations" className="ai-rail-button" type="button">
-              <MessageCircle size={16} />
-            </button>
-            <button aria-label="Analyses enregistrées" className="ai-rail-button" type="button">
-              <FileText size={16} />
-            </button>
-          </div>
-          <div className="ai-rail-bottom">
-            <button aria-label="Paramètres de l’assistant" className="ai-rail-button" type="button">
-              <Settings2 size={16} />
-            </button>
-            <div aria-label="Profil Jean Dupont" className="ai-rail-avatar">JD</div>
-          </div>
-        </aside>
-
-        <div className="ai-modal-content">
-          <div className="ai-modal-topbar">
-            <div className="ai-model-status"><span /> TRADECONNECT AI <i>APERÇU</i></div>
-            <button aria-label="Fermer l’assistant" className="ai-close-button" onClick={onClose} type="button">
-              <X size={18} />
-            </button>
-          </div>
-
-          <div className="ai-modal-main">
-            <img
-              alt="Robot assistant IA TradeConnect"
-              className="ai-robot-image"
-              height={112}
-              src="/ai-trading-robot.svg"
-              width={112}
-            />
-            <p className="ai-greeting">Bonjour Jean</p>
-            <h1 id="ai-modal-title">Comment puis-je vous aider&nbsp;?</h1>
-            <p className="ai-intro">
-              Votre copilote de trading est prêt à vous accompagner.
-              <br />Posez une question ou choisissez une suggestion.
-            </p>
-
-            {submittedPrompt ? (
-              <div className="ai-submitted-state">
-                <div className="ai-user-message">
-                  <span className="ai-message-label">VOTRE DEMANDE</span>
-                  <p>{submittedPrompt}</p>
-                </div>
-                <div className="ai-connection-notice">
-                  <Brain size={16} />
-                  <p>
-                    L’interface est prête. Connectez le service Gemini au backend pour recevoir une
-                    réponse personnalisée.
-                  </p>
-                </div>
-                <button className="ai-new-chat" onClick={() => setSubmittedPrompt('')} type="button">
-                  <Plus size={14} /> Nouvelle demande
-                </button>
-              </div>
-            ) : (
-              <>
-                <form className="ai-composer-wrap" onSubmit={handleSubmit}>
-                  <div className="ai-pro-banner"><Brain size={13} /> Votre espace d’analyse de trading</div>
-                  <div className="ai-composer">
-                    {attachedFile && (
-                      <div className="ai-file-chip">
-                        <ImagePlus size={13} />
-                        <span>{attachedFile.name}</span>
-                        <button aria-label="Retirer le fichier" onClick={() => setAttachedFile(null)} type="button">
-                          <X size={12} />
-                        </button>
-                      </div>
-                    )}
-                    <textarea
-                      aria-label="Votre question pour l’assistant IA"
-                      onChange={(event) => setPrompt(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Enter' && !event.shiftKey) {
-                          event.preventDefault();
-                          event.currentTarget.form?.requestSubmit();
-                        }
-                      }}
-                      placeholder="Posez votre question sur un trade, une stratégie…"
-                      ref={textareaRef}
-                      rows={2}
-                      value={prompt}
-                    />
-                    <div className="ai-composer-toolbar">
-                      <div className="ai-composer-tools">
-                        <input
-                          accept="image/*,.pdf"
-                          className="ai-file-input"
-                          onChange={(event) => setAttachedFile(event.target.files?.[0] ?? null)}
-                          ref={fileInputRef}
-                          type="file"
-                        />
-                        <button
-                          className="ai-tool-button"
-                          onClick={() => fileInputRef.current?.click()}
-                          type="button"
-                        >
-                          <ImagePlus size={13} /> <span>Importer un fichier</span>
-                        </button>
-                        <span className="ai-tool-hint">Images ou PDF</span>
-                      </div>
-                      <button
-                        aria-label="Envoyer la demande"
-                        className="ai-send-button"
-                        disabled={!prompt.trim() && !attachedFile}
-                        type="submit"
-                      >
-                        <ArrowUp size={16} />
-                      </button>
-                    </div>
-                  </div>
-                </form>
-
-                <div className="ai-suggestions" aria-label="Suggestions">
-                  {suggestions.map(({ icon: Icon, title, description, prompt: suggestionPrompt }) => (
-                    <button
-                      className="ai-suggestion-card"
-                      key={title}
-                      onClick={() => startSuggestion(suggestionPrompt)}
-                      type="button"
-                    >
-                      <span className="ai-suggestion-icon"><Icon size={15} /></span>
-                      <strong>{title}</strong>
-                      <span>{description}</span>
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-          <p className="ai-disclaimer">L’IA peut se tromper. Vérifiez toujours ses analyses avant de trader.</p>
+      <header className="tc-ai-chat-header">
+        <span className="tc-ai-chat-brand"><Brain aria-hidden="true" size={17} /></span>
+        <div className="tc-ai-chat-heading">
+          <strong id="tc-ai-title">Assistant TradeConnect</strong>
+          <span><i /> {isGuestTestMode ? 'Aperçu invité · test local' : 'Consultation privée'}</span>
         </div>
-      </section>
-    </div>
+        <button
+          aria-label="Nouvelle conversation"
+          className="tc-ai-chat-icon-button"
+          disabled={isSending}
+          onClick={() => setMessages([])}
+          title="Nouvelle conversation"
+          type="button"
+        >
+          <Plus size={17} />
+        </button>
+        <button
+          aria-label="Fermer l’assistant"
+          className="tc-ai-chat-icon-button"
+          onClick={onClose}
+          type="button"
+        >
+          <X size={17} />
+        </button>
+      </header>
+
+      <div aria-live="polite" className="tc-ai-chat-messages">
+        {messages.length === 0 ? (
+          <div className="tc-ai-chat-welcome">
+            <span className="tc-ai-chat-welcome-icon"><Sparkles size={18} /></span>
+            <h2>Que souhaitez-vous savoir&nbsp;?</h2>
+            <p>{isGuestTestMode
+              ? 'Posez une question générale sur le trading. Ce mode test ne consulte aucune donnée privée.'
+              : 'Je peux consulter vos trades et les analyses déjà enregistrées.'}</p>
+            <div className="tc-ai-chat-suggestions">
+              {suggestions.map((suggestion) => (
+                <button
+                  key={suggestion}
+                  onClick={() => {
+                    setPrompt(suggestion);
+                    textareaRef.current?.focus();
+                  }}
+                  type="button"
+                >
+                  {suggestion}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          messages.map((message, index) => (
+            <article
+              className={`tc-ai-chat-message ${message.role}`}
+              key={`${index}-${message.role}`}
+            >
+              {message.role === 'assistant' && (
+                <span className="tc-ai-message-avatar"><Brain size={13} /></span>
+              )}
+              <div className="tc-ai-message-bubble">
+                {message.content && <p>{message.content}</p>}
+                {message.status && (
+                  <span className="tc-ai-message-status">
+                    <LoaderCircle aria-hidden="true" size={12} />
+                    {message.status}
+                  </span>
+                )}
+              </div>
+            </article>
+          ))
+        )}
+        {!isAuthenticated && !isGuestTestMode && (
+          <div className="tc-ai-auth-gate">
+            <MessageCircle aria-hidden="true" size={19} />
+            <strong>Connectez-vous pour consulter vos données</strong>
+            <p>L’assistant ne peut accéder qu’aux trades de votre compte TradeConnect.</p>
+            <button onClick={onSignIn} type="button">Se connecter</button>
+          </div>
+        )}
+        <div ref={messagesEndRef} />
+      </div>
+
+      <footer className="tc-ai-chat-footer">
+        <p>{isGuestTestMode
+          ? 'Mode invité temporaire · réponses générales Gemini, sans accès à vos trades.'
+          : 'Lecture seule · aucune modification ni analyse payante sans action séparée.'}</p>
+        <form className="tc-ai-chat-composer" onSubmit={(event) => void handleSubmit(event)}>
+          <textarea
+            aria-label={isGuestTestMode ? 'Votre question générale sur le trading' : 'Votre question sur vos données de trading'}
+            disabled={!canSend || isSending}
+            onChange={(event) => setPrompt(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                event.currentTarget.form?.requestSubmit();
+              }
+            }}
+            placeholder={isGuestTestMode
+              ? 'Posez une question générale…'
+              : isAuthenticated ? 'Posez une question sur vos trades…' : 'Connectez-vous pour continuer'}
+            maxLength={isGuestTestMode ? 2000 : undefined}
+            ref={textareaRef}
+            rows={2}
+            value={prompt}
+          />
+          <button
+            aria-label="Envoyer votre question"
+            className="tc-ai-chat-send"
+            disabled={!canSend || isSending || !prompt.trim()}
+            type="submit"
+          >
+            {isSending ? <LoaderCircle aria-hidden="true" size={16} /> : <ArrowUp aria-hidden="true" size={17} />}
+          </button>
+        </form>
+        <span className="tc-ai-chat-disclaimer">Vérifiez les chiffres importants dans votre journal.</span>
+      </footer>
+    </section>
   );
 }

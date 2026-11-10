@@ -31,6 +31,14 @@ export function errorHandler(
     return;
   }
 
+  if (err.status === 413) {
+    res.status(413).json({
+      error: 'Payload Too Large',
+      message: err.message || 'The requested candle range is too large.',
+    });
+    return;
+  }
+
   if (err instanceof ZodError) {
     res.status(400).json({
       error: 'Bad Request',

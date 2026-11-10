@@ -3,7 +3,7 @@ import {
   Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, ChevronDown, ChevronLeft,
   ChevronRight, Download, FileText, LayoutDashboard, Moon, Plus, Shield,
   SlidersHorizontal, Sun, Target, TrendingDown, TrendingUp, Wallet, Globe, Brain,
-  Newspaper, Calculator, Settings, Menu, X, type LucideIcon,
+  Newspaper, Calculator, Settings, Menu, MessageCircle, X, type LucideIcon,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { AiAssistantModal } from '../components/AiAssistantModal';
@@ -639,6 +639,16 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
         >
           {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
+        <button
+          aria-label="Ajouter un trade"
+          className="tc-sidebar-add-trade"
+          onClick={openTradeForm}
+          title="Ajouter un trade"
+          type="button"
+        >
+          <Plus aria-hidden="true" size={16} />
+          <span>Ajouter un trade</span>
+        </button>
 
         <nav className="main-nav flex-1 overflow-y-auto px-3 py-4 space-y-6 custom-scrollbar" aria-label="Navigation principale">
           {navGroups.map((group) => (
@@ -933,8 +943,29 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
         </div>
       </main>
 
+      {!isAiAssistantOpen && (
+        <button
+          aria-label="Ouvrir l’assistant TradeConnect"
+          className="tc-ai-launcher"
+          onClick={() => setIsAiAssistantOpen(true)}
+          title="Assistant TradeConnect"
+          type="button"
+        >
+          <MessageCircle aria-hidden="true" size={21} />
+          <span>Assistant</span>
+        </button>
+      )}
+      {isAiAssistantOpen && (
+        <AiAssistantModal
+          isAuthenticated={isAuthenticated}
+          onClose={() => setIsAiAssistantOpen(false)}
+          onSignIn={() => {
+            setIsAiAssistantOpen(false);
+            navigate('/login');
+          }}
+        />
+      )}
       {/* Modales système */}
-      {isAiAssistantOpen && <AiAssistantModal onClose={() => setIsAiAssistantOpen(false)} />}
       {isTradeModalOpen && (
         <TradeModal
           isOpen={isTradeModalOpen}

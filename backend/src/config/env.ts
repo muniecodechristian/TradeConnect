@@ -16,11 +16,17 @@ export const env = {
   investorPasswordEncryptionKey: process.env.INVESTOR_PASSWORD_ENCRYPTION_KEY,
 };
 
+export const hasClerkConfiguration = Boolean(env.clerkSecretKey && env.clerkPublishableKey);
+export const guestAssistantPreviewEnabled = process.env.ENABLE_GUEST_ASSISTANT_PREVIEW === 'true';
+
 if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
   throw new Error('PORT must be an integer between 1 and 65535');
 }
 
-if (!env.clerkSecretKey || !env.clerkPublishableKey) {
+if (guestAssistantPreviewEnabled && process.env.NODE_ENV === 'production') {
+  throw new Error('ENABLE_GUEST_ASSISTANT_PREVIEW cannot be enabled in production.');
+}
+if (!hasClerkConfiguration && !guestAssistantPreviewEnabled) {
   throw new Error('CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY must be configured before starting the API.');
 }
 
