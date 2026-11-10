@@ -18,7 +18,7 @@ export default function App() {
     <Suspense fallback={<div className="route-loading">Préparation de votre espace TradeConnect…</div>}>
       <Routes>
         <Route element={<InitialRoute />} path="/" />
-        <Route element={<ProtectedDashboard />} path="/dashboard" />
+        <Route element={<DashboardRoute />} path="/dashboard" />
         <Route element={<AuthenticationRoute />} path="/login/*" />
         <Route element={<AuthenticationRoute />} path="/register/*" />
         <Route element={<OnboardingPage />} path="/onboarding" />
@@ -34,11 +34,10 @@ function InitialRoute() {
   return isAuthenticated ? <Navigate replace to="/dashboard" /> : <LandingPage />;
 }
 
-function ProtectedDashboard() {
+function DashboardRoute() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const isDevPreviewMode = import.meta.env.DEV;
   if (isAuthenticated) return <ClerkDashboardPage />;
-  return isDevPreviewMode ? <DashboardPage /> : <Navigate replace to="/login" />;
+  return <DashboardPage />;
 }
 
 function ClerkDashboardPage() {
@@ -57,8 +56,9 @@ function AuthenticationRoute() {
           <span>{isRegister ? 'INSCRIPTION' : 'CONNEXION'}</span>
           <h1>{isRegister ? 'Créez votre compte TradeConnect.' : 'Connectez-vous à TradeConnect.'}</h1>
           <p>
-            L’authentification n’est pas encore configurée pour cette instance.
-            Ajoutez la clé publique Clerk <code>VITE_CLERK_PUBLISHABLE_KEY</code> pour activer cette page.
+            L’authentification Clerk n’est pas configurée pour cette instance.
+            Ajoutez la clé publique <code>VITE_CLERK_PUBLISHABLE_KEY</code> dans <code>frontend/.env.local</code>,
+            puis redémarrez le serveur frontend.
           </p>
           <a href="/">Retour au site</a>
         </section>

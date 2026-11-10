@@ -539,6 +539,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
   const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
   const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
   const [tradeToEdit, setTradeToEdit] = useState<TradeItem | null>(null);
+  const [selectedTrade, setSelectedTrade] = useState<TradeItem | null>(null);
   const [isRechargeModalOpen, setIsRechargeModalOpen] = useState(false);
   const [symbolFilter, setSymbolFilter] = useState('');
 
@@ -567,6 +568,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
     }
   }, [isAuthenticated, symbolFilter, fetchTrades, fetchStats]);
 
+  const isDemoDashboard = !trades.length && !isLoading;
   const navGroups = [
     { title: '', items: [
       { label: 'Dashboard', displayLabel: 'Dashboard', icon: LayoutDashboard },
@@ -576,7 +578,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
       { label: 'Analyse Psychologique', displayLabel: 'Psychologique', icon: Brain },
     ] },
     { title: 'Trades', items: [
-      { label: 'Journal de trades', displayLabel: 'Journal de trades', icon: Activity, count: total },
+    { label: 'Journal de trades', displayLabel: 'Journal de trades', icon: Activity, count: total || (isDemoDashboard ? dashboardDemoTrades.length : 0) },
       { label: 'Ajouter un trade', displayLabel: 'Ajouter un trade', icon: Plus },
       { label: 'Télécharger les Trades', displayLabel: 'Exporter les trades', icon: Download },
     ] },
@@ -601,10 +603,17 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
   const averageNetPnL = dashboardTotalTrades > 0
     ? (stats?.totalNetPnL ?? computedNetPnL) / dashboardTotalTrades
     : null;
-  const isDemoDashboard = !trades.length && !isLoading;
   const overviewTrades = isDemoDashboard
     ? dashboardDemoTrades.filter((trade) => !symbolFilter || trade.symbol === symbolFilter)
     : trades;
+  const openTradeForm = () => {
+    if (!isAuthenticated) {
+      navigate('/login');
+      return;
+    }
+    setTradeToEdit(null);
+    setIsTradeModalOpen(true);
+  };
 
   return (
     <div className={`app-shell tc-app-shell h-screen w-screen overflow-hidden flex bg-[#070b12] text-slate-100 antialiased selection:bg-teal-500/30 ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${mobileNavOpen ? 'mobile-nav-open' : ''}`} data-theme={theme}>
@@ -661,10 +670,11 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
                       navigate('/connect-broker');
                       return;
                     }
-                    if (label === 'Ajouter un trade') {
-                      setTradeToEdit(null);
-                      setIsTradeModalOpen(true);
+                    if (label === 'Ajouter un trade' && !isAuthenticated) {
+                      navigate('/login');
+                      return;
                     }
+                    if (label === 'Ajouter un trade') openTradeForm();
                     setActiveNav(label);
                   }}
                   title={displayLabel}
@@ -723,6 +733,8 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
                 ? 'Repérez les émotions qui accompagnent vos trades et renforcez votre discipline.'
                 : activeNav === 'Analyse Technique'
                 ? 'Toutes vos statistiques et données techniques au même endroit.'
+                : activeNav === 'Détail du trade'
+                  ? 'Consultez les niveaux et les informations enregistrés pour cette exécution.'
                 : 'Vue d’ensemble de votre performance et de votre progression.'}
             </p>
           </div>
@@ -772,10 +784,10 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
                 }
               }}
             >
-              <span className="profile-avatar small flex items-center justify-center w-7 h-7 rounded-lg bg-teal-500/20 text-teal-400 font-bold text-xs border border-teal-500/30">LN</span>
+              <span className="profile-avatar small flex items-center justify-center w-7 h-7 rounded-lg bg-teal-500/20 text-teal-400 font-bold text-xs border border-teal-500/30">{isAuthenticated ? user?.displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'LN' : 'VI'}</span>
               <div className="flex flex-col text-left">
-                <strong className="text-xs font-semibold text-slate-200 leading-tight">{user?.displayName || 'Lesdy Ntima'}</strong>
-                <small className="tc-account-plan text-[10px] text-slate-400">{user?.plan === 'pro' ? 'Premium' : 'Gratuit'}</small>
+                <strong className="text-xs font-semibold text-slate-200 leading-tight">{user?.displayName || (isAuthenticated ? 'Lesdy Ntima' : 'Visiteur')}</strong>
+                <small className="tc-account-plan text-[10px] text-slate-400">{!isAuthenticated ? 'Aperçu' : user?.plan === 'pro' ? 'Premium' : 'Gratuit'}</small>
               </div>
               <ChevronDown size={12} className="text-slate-400 ml-1" />
             </button>
@@ -789,10 +801,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
               trades={overviewTrades}
               isLoading={isLoading}
               isDemo={isDemoDashboard}
-              onAddTrade={() => {
-                setTradeToEdit(null);
-                setIsTradeModalOpen(true);
-              }}
+              onAddTrade={openTradeForm}
             />
           )}
 
@@ -811,10 +820,7 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
                 <button
                   className="primary-button flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold text-xs transition-all shadow-lg shadow-teal-500/20 cursor-pointer"
                   type="button"
-                  onClick={() => {
-                    setTradeToEdit(null);
-                    setIsTradeModalOpen(true);
-                  }}
+                  onClick={openTradeForm}
                 >
                   <Plus size={16} /> Nouveau trade
                 </button>
@@ -910,11 +916,17 @@ export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }
               <WorkspacePages
                 page={activeNav}
                 trades={trades}
-                onAddTrade={() => {
-                  setTradeToEdit(null);
-                  setIsTradeModalOpen(true);
-                }}
+                onAddTrade={openTradeForm}
                 onNavigate={setActiveNav}
+                onSelectTrade={(trade) => {
+                  setSelectedTrade(trade);
+                  setActiveNav('Détail du trade');
+                }}
+                onBackToJournal={() => {
+                  setSelectedTrade(null);
+                  setActiveNav('Journal de trades');
+                }}
+                selectedTrade={selectedTrade}
               />
             </Suspense>
           )}

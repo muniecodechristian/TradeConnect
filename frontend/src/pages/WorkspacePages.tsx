@@ -1,10 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
+  ArrowLeft,
   ArrowUpRight,
   BarChart3,
   Brain,
   CalendarDays,
+  ChevronLeft,
+  ChevronDown,
+  ChevronRight,
   Download,
   Gauge,
   Plus,
@@ -29,6 +33,9 @@ interface WorkspacePagesProps {
   trades: TradeItem[];
   onAddTrade: () => void;
   onNavigate: (page: string) => void;
+  onSelectTrade: (trade: TradeItem) => void;
+  onBackToJournal: () => void;
+  selectedTrade: TradeItem | null;
 }
 
 const money = (value: number) =>
@@ -1096,6 +1103,171 @@ function EmptyState({ text }: { text: string }) {
   return <div className="workspace-empty"><Activity size={20} /><span>{text}</span></div>;
 }
 
+function JournalCalendar({ trades }: { trades: TradeItem[] }) {
+  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const monthStart = month;
+  const mondayOffset = (monthStart.getDay() + 6) % 7;
+  const daysInMonth = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const calendarDays = Array.from({ length: Math.ceil((mondayOffset + daysInMonth) / 7) * 7 }, (_, index) => {
+    const day = index - mondayOffset + 1;
+    return day > 0 && day <= daysInMonth ? day : null;
+  });
+  const dailyResults = trades.reduce<Record<string, { pnl: number; count: number }>>((results, trade) => {
+    const date = new Date(trade.closedAt || trade.openedAt);
+    if (!Number.isFinite(date.getTime())) return results;
+    const key = `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+    const day = results[key] || { pnl: 0, count: 0 };
+    day.pnl += trade.netPnL;
+    day.count += 1;
+    results[key] = day;
+    return results;
+  }, {});
+  const monthLabel = month.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
+
+  return (
+    <div className="journal-calendar">
+      <div className="journal-calendar-heading">
+        <span className="journal-section-kicker">ACTIVITÉ DU MOIS</span>
+        <div>
+          <button aria-label="Mois précédent" onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() - 1, 1))} type="button"><ChevronLeft size={13} /></button>
+          <strong>{monthLabel}</strong>
+          <button aria-label="Mois suivant" onClick={() => setMonth((current) => new Date(current.getFullYear(), current.getMonth() + 1, 1))} type="button"><ChevronRight size={13} /></button>
+        </div>
+      </div>
+      <div className="journal-calendar-grid" role="grid" aria-label={`Résultats journaliers, ${monthLabel}`}>
+        {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((day, index) => (
+          <span className="journal-calendar-weekday" key={`${day}-${index}`} role="columnheader">{day}</span>
+        ))}
+        {calendarDays.map((day, index) => {
+          if (day === null) return <span aria-hidden="true" className="journal-calendar-empty" key={`empty-${index}`} />;
+          const result = dailyResults[`${month.getFullYear()}-${month.getMonth()}-${day}`];
+          const tone = !result ? 'quiet' : result.pnl > 0 ? 'gain' : result.pnl < 0 ? 'loss' : 'flat';
+          const label = result
+            ? `${day} ${monthLabel} · ${result.count} trade(s) · ${money(result.pnl)}`
+            : `${day} ${monthLabel} · aucun trade`;
+          return (
+            <span aria-label={label} className={`journal-calendar-day ${tone}`} key={day} role="gridcell" title={label}>
+              <span>{day}</span>
+              {result && <small>{money(result.pnl)}</small>}
+            </span>
+          );
+        })}
+      </div>
+      <div className="journal-calendar-legend"><span><i className="gain" />Profit</span><span><i className="loss" />Perte</span><span><i className="quiet" />Sans trade</span></div>
+      <p className="journal-calendar-note">Résultat net par jour de clôture</p>
+    </div>
+  );
+}
+
+function TradeDetailsPage({ trade, onBack }: { trade: TradeItem; onBack: () => void }) {
+  const openedAt = new Date(trade.openedAt);
+  const closedAt = trade.closedAt ? new Date(trade.closedAt) : null;
+  const isClosed = Boolean(trade.closedAt);
+  const sideLabel = trade.side === 'buy' ? 'Long' : 'Short';
+  const priceFormatter = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+  const durationMs = closedAt ? closedAt.getTime() - openedAt.getTime() : null;
+  const durationLabel = durationMs === null
+    ? 'En cours'
+    : durationMs < 0
+      ? '—'
+      : durationMs >= 86_400_000
+        ? `${Math.floor(durationMs / 86_400_000)} j ${Math.floor(durationMs % 86_400_000 / 3_600_000)} h`
+        : durationMs >= 3_600_000
+          ? `${Math.floor(durationMs / 3_600_000)} h ${Math.floor(durationMs % 3_600_000 / 60_000)} min`
+          : `${Math.max(1, Math.floor(durationMs / 60_000))} min`;
+  const prices = [trade.entryPrice, ...(trade.exitPrice === undefined ? [] : [trade.exitPrice])];
+  const minimum = Math.min(...prices);
+  const maximum = Math.max(...prices);
+  const padding = Math.max((maximum - minimum) * 0.3, Math.abs(maximum) * 0.002, 0.0001);
+  const chartMinimum = minimum - padding;
+  const chartRange = maximum - minimum + padding * 2;
+  const entryY = 30 + ((chartMinimum + chartRange - trade.entryPrice) / chartRange) * 240;
+  const exitY = trade.exitPrice === undefined
+    ? null
+    : 30 + ((chartMinimum + chartRange - trade.exitPrice) / chartRange) * 240;
+
+  return (
+    <div className="workspace-page trade-detail-page">
+      <button className="trade-detail-back" onClick={onBack} type="button"><ArrowLeft size={15} /> Retour au journal</button>
+      <div className="trade-detail-heading">
+        <div>
+          <p className="trade-detail-kicker"><span /> TRADECONNECT <i /> DÉTAIL D’EXÉCUTION</p>
+          <h1>{trade.symbol}<span className={`journal-side ${trade.side}`}>{sideLabel}</span></h1>
+          <p>{openedAt.toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })} · {trade.setup || 'Setup non renseigné'} · {trade.timeframe || 'Timeframe non renseigné'}</p>
+        </div>
+        <span className={`trade-detail-status ${isClosed ? 'closed' : 'open'}`}>{isClosed ? 'Clôturé' : 'Ouvert'}</span>
+      </div>
+
+      <div className="trade-detail-marketbar">
+        <div><span>ACTIF</span><strong>{trade.symbol}</strong></div>
+        <div><span>DIRECTION</span><strong className={trade.side === 'buy' ? 'positive' : 'text-red'}>{sideLabel}</strong></div>
+        <div><span>RÉSULTAT NET</span><strong className={trade.netPnL >= 0 ? 'positive' : 'text-red'}>{money(trade.netPnL)}</strong></div>
+        <div><span>TAILLE</span><strong>{trade.quantity}</strong></div>
+        <div><span>STATUT</span><strong>{isClosed ? 'Terminé' : 'En cours'}</strong></div>
+      </div>
+
+      <div className="trade-detail-main-grid">
+        <Panel title={`${trade.symbol} · ${trade.timeframe || 'Trade'}`} subtitle="Niveaux réellement enregistrés pour cette exécution" className="trade-detail-chart-panel">
+          <div className="trade-detail-chart-legend">
+            <span><i className="entry" /> Entrée <b>{priceFormatter.format(trade.entryPrice)}</b></span>
+            {trade.exitPrice !== undefined && <span><i className="exit" /> Sortie <b>{priceFormatter.format(trade.exitPrice)}</b></span>}
+          </div>
+          <div className="trade-detail-chart">
+            <div className="trade-detail-price-axis" aria-hidden="true">
+              <span>{priceFormatter.format(chartMinimum + chartRange)}</span>
+              <span>{priceFormatter.format(chartMinimum + chartRange * .66)}</span>
+              <span>{priceFormatter.format(chartMinimum + chartRange * .33)}</span>
+              <span>{priceFormatter.format(chartMinimum)}</span>
+            </div>
+            <svg viewBox="0 0 760 300" preserveAspectRatio="none" role="img" aria-label={`Niveaux du trade ${trade.symbol}, entrée ${priceFormatter.format(trade.entryPrice)}${trade.exitPrice === undefined ? '' : `, sortie ${priceFormatter.format(trade.exitPrice)}`}`}>
+              {[30, 110, 190, 270].map((y) => <line key={y} x1="0" x2="760" y1={y} y2={y} className="trade-chart-grid-line" />)}
+              <line x1="0" x2="760" y1={entryY} y2={entryY} className="trade-chart-entry-line" />
+              {exitY !== null && <line x1="0" x2="760" y1={exitY} y2={exitY} className="trade-chart-exit-line" />}
+              {exitY !== null && <path d={`M 34 ${entryY} L 720 ${exitY}`} className={`trade-chart-trajectory ${trade.netPnL >= 0 ? 'gain' : 'loss'}`} />}
+              <circle cx="34" cy={entryY} r="5" className="trade-chart-entry-point"><title>Entrée : {priceFormatter.format(trade.entryPrice)}</title></circle>
+              {exitY !== null && trade.exitPrice !== undefined && <circle cx="720" cy={exitY} r="5" className={`trade-chart-exit-point ${trade.netPnL >= 0 ? 'gain' : 'loss'}`}><title>Sortie : {priceFormatter.format(trade.exitPrice)}</title></circle>}
+            </svg>
+          </div>
+          <div className="trade-detail-chart-dates">
+            <span>{openedAt.toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</span>
+            <span>{closedAt ? closedAt.toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'Pas encore clôturé'}</span>
+          </div>
+          <p className="trade-detail-chart-note">Les cotations historiques ne sont pas connectées. Ce graphique relie uniquement les prix d’entrée et de sortie enregistrés ; il ne représente pas les cours du marché.</p>
+        </Panel>
+
+        <Panel title="Exécution" subtitle="Données issues de votre journal" className="trade-detail-order-panel">
+          <div className="trade-detail-order-summary"><span className={trade.side === 'buy' ? 'positive' : 'text-red'}>{sideLabel.toUpperCase()}</span><strong>{trade.symbol}</strong><small>{isClosed ? 'TRADE CLÔTURÉ' : 'POSITION OUVERTE'}</small></div>
+          <div className="trade-detail-fields">
+            <div><span>Prix d’entrée</span><strong>{priceFormatter.format(trade.entryPrice)}</strong></div>
+            <div><span>Prix de sortie</span><strong>{trade.exitPrice === undefined ? '—' : priceFormatter.format(trade.exitPrice)}</strong></div>
+            <div><span>Quantité</span><strong>{trade.quantity}</strong></div>
+            <div><span>Durée</span><strong>{durationLabel}</strong></div>
+            <div><span>Commission</span><strong>{trade.commission ? money(-trade.commission) : '$0.00'}</strong></div>
+            <div><span>Swap</span><strong>{trade.swap ? money(-trade.swap) : '$0.00'}</strong></div>
+            <div className="total"><span>P&amp;L net</span><strong className={trade.netPnL >= 0 ? 'positive' : 'text-red'}>{money(trade.netPnL)}</strong></div>
+          </div>
+          <div className="trade-detail-risk-note"><Shield size={15} /><span>Le résultat affiché est celui enregistré dans le journal. Aucun ordre réel n’est envoyé depuis cette page.</span></div>
+        </Panel>
+      </div>
+
+      <div className="trade-detail-bottom-grid">
+        <Panel title="Détails du trade" subtitle="Contexte enregistré lors de l’exécution">
+          <div className="trade-detail-context">
+            <div><span>Setup</span><strong>{trade.setup || 'Non renseigné'}</strong></div>
+            <div><span>Timeframe</span><strong>{trade.timeframe || 'Non renseigné'}</strong></div>
+            <div><span>Émotion</span><strong>{trade.emotion || 'Non renseignée'}</strong></div>
+            <div><span>Respect du plan</span><strong>{trade.followedPlan === undefined || trade.followedPlan === null ? 'Non renseigné' : trade.followedPlan ? 'Oui' : 'Non'}</strong></div>
+            <div><span>Source</span><strong>{trade.source}</strong></div>
+          </div>
+        </Panel>
+        <Panel title="Notes personnelles" subtitle="Observations consignées">
+          <p className="trade-detail-notes">{trade.notes?.trim() || 'Aucune note n’a été ajoutée à cette exécution.'}</p>
+        </Panel>
+      </div>
+    </div>
+  );
+}
+
 function NewsWorkspacePage({ trades, onNavigate }: Pick<WorkspacePagesProps, 'trades' | 'onNavigate'>) {
   const { rates, calendar, isLoading, error, fetchMacroOverview } = useMacroStore();
   useEffect(() => {
@@ -1259,16 +1431,42 @@ function NewsWorkspacePage({ trades, onNavigate }: Pick<WorkspacePagesProps, 'tr
   );
 }
 
-function SimpleWorkspacePage({ page, trades, onAddTrade, onNavigate }: WorkspacePagesProps) {
+function SimpleWorkspacePage({
+  page,
+  trades,
+  onAddTrade,
+  onNavigate,
+  onSelectTrade,
+  onBackToJournal,
+  selectedTrade,
+}: WorkspacePagesProps) {
   const [risk, setRisk] = useState('1');
   const [stopLoss, setStopLoss] = useState('20');
   const [account, setAccount] = useState('10000');
   const [query, setQuery] = useState('');
   const [journalSide, setJournalSide] = useState<'all' | 'buy' | 'sell'>('all');
   const [journalOutcome, setJournalOutcome] = useState<'all' | 'win' | 'loss'>('all');
+  const [journalPeriod, setJournalPeriod] = useState<'all' | 'day' | 'month' | 'year' | 'custom'>('all');
+  const [journalDay, setJournalDay] = useState(() => new Date().toLocaleDateString('sv-SE'));
+  const [journalMonth, setJournalMonth] = useState(() => new Date().toLocaleDateString('sv-SE', { year: 'numeric', month: '2-digit' }));
+  const [journalYear, setJournalYear] = useState(() => String(new Date().getFullYear()));
+  const [journalDateFrom, setJournalDateFrom] = useState('');
+  const [journalDateTo, setJournalDateTo] = useState('');
   const isDemo = trades.length === 0;
   const journalSourceTrades = isDemo ? demoTrades : trades;
-  const filteredTrades = journalSourceTrades.filter((trade) => trade.symbol.toLowerCase().includes(query.toLowerCase()));
+  const yearOptions = [...new Set([new Date().getFullYear(), ...journalSourceTrades.map((trade) => new Date(trade.openedAt).getFullYear()).filter(Number.isFinite)])]
+    .sort((a, b) => b - a);
+  const periodTrades = journalSourceTrades.filter((trade) => {
+    const date = new Date(trade.openedAt);
+    if (!Number.isFinite(date.getTime())) return false;
+    const dateKey = date.toLocaleDateString('sv-SE');
+    if (journalPeriod === 'day') return dateKey === journalDay;
+    if (journalPeriod === 'month') return dateKey.slice(0, 7) === journalMonth;
+    if (journalPeriod === 'year') return String(date.getFullYear()) === journalYear;
+    if (journalPeriod === 'custom') return (!journalDateFrom || dateKey >= journalDateFrom) && (!journalDateTo || dateKey <= journalDateTo);
+    return true;
+  });
+  const filteredTrades = periodTrades.filter((trade) => trade.symbol.toLowerCase().includes(query.toLowerCase()));
   const journalTrades = filteredTrades.filter((trade) =>
     (journalSide === 'all' || trade.side === journalSide)
     && (journalOutcome === 'all' || (journalOutcome === 'win' ? trade.netPnL > 0 : trade.netPnL < 0)),
@@ -1316,6 +1514,12 @@ function SimpleWorkspacePage({ page, trades, onAddTrade, onNavigate }: Workspace
   const balance = Number(account) || 0;
   const riskAmount = balance * (Number(risk) || 0) / 100;
   const lots = (Number(stopLoss) || 0) > 0 ? riskAmount / ((Number(stopLoss) || 1) * 10) : 0;
+  if (page === 'Détail du trade' && selectedTrade) {
+    return <TradeDetailsPage onBack={onBackToJournal} trade={selectedTrade} />;
+  }
+  if (page === 'Détail du trade') {
+    return <div className="workspace-page"><PageHeading title="Trade introuvable" subtitle="Cette exécution n’est plus disponible dans la sélection actuelle." /><button className="secondary-button trade-detail-back" onClick={onBackToJournal} type="button"><ArrowLeft size={15} /> Retour au journal</button></div>;
+  }
   if (page === 'Ajouter un trade') {
     return <div className="workspace-page"><PageHeading title="Ajouter un trade" subtitle="Enregistrez une exécution et documentez votre plan de trading." action={<button className="primary-button" type="button" onClick={onAddTrade}><Plus size={16} /> Nouveau trade</button>} />
       <Panel title="Journalisation rapide"><EmptyState text="Le formulaire complet permet d’enregistrer le symbole, l’entrée, la sortie, le résultat et votre émotion." /><div className="workspace-center-action"><button className="primary-button" type="button" onClick={onAddTrade}><Plus size={16} /> Ouvrir le formulaire de trade</button></div></Panel>
@@ -1323,7 +1527,36 @@ function SimpleWorkspacePage({ page, trades, onAddTrade, onNavigate }: Workspace
   }
   if (page === 'Liste de trade' || page === 'Journal de trades') {
     const wins = journalTrades.filter((trade) => trade.netPnL > 0).length;
+    const losses = journalTrades.filter((trade) => trade.netPnL < 0).length;
+    const breakeven = journalTrades.length - wins - losses;
     const journalPnl = journalTrades.reduce((sum, trade) => sum + trade.netPnL, 0);
+    const grossWins = journalTrades.reduce((sum, trade) => sum + Math.max(0, trade.netPnL), 0);
+    const grossLosses = Math.abs(journalTrades.reduce((sum, trade) => sum + Math.min(0, trade.netPnL), 0));
+    const averageWin = wins ? grossWins / wins : null;
+    const averageLoss = losses ? grossLosses / losses : null;
+    const expectancy = journalTrades.length ? journalPnl / journalTrades.length : null;
+    const orderedJournalTrades = [...journalTrades].sort((a, b) => tradeTimestamp(a) - tradeTimestamp(b));
+    let runningPnl = 0;
+    const equityPoints = orderedJournalTrades.map((trade, index) => {
+      runningPnl += trade.netPnL;
+      return {
+        label: tradeDateLabel(trade, index),
+        detail: `${trade.symbol} · ${money(runningPnl)}`,
+        value: runningPnl,
+      };
+    });
+    const sessionResults = ['Asie', 'Londres', 'New York', 'Hors session'].map((session) => {
+      const sessionTrades = journalTrades.filter((trade) => {
+        const hour = new Date(trade.openedAt).getUTCHours();
+        const tradeSession = hour < 7 ? 'Asie' : hour < 13 ? 'Londres' : hour < 21 ? 'New York' : 'Hors session';
+        return tradeSession === session;
+      });
+      return {
+        label: session,
+        count: sessionTrades.length,
+        pnl: sessionTrades.reduce((sum, trade) => sum + trade.netPnL, 0),
+      };
+    });
     const columns = [
       { label: 'N°', render: (_trade: TradeItem, index: number) => <span className="journal-row-number">{String(index + 1).padStart(2, '0')}</span> },
       { label: 'Date', render: (trade: TradeItem) => new Date(trade.openedAt).toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: '2-digit' }) },
@@ -1332,30 +1565,108 @@ function SimpleWorkspacePage({ page, trades, onAddTrade, onNavigate }: Workspace
         const hour = new Date(trade.openedAt).getUTCHours();
         return hour < 7 ? 'Asie' : hour < 13 ? 'Londres' : hour < 21 ? 'New York' : 'Hors session';
       } },
-      { label: 'Type', render: (trade: TradeItem) => <span className={`journal-side ${trade.side}`}>{trade.side === 'buy' ? 'Achat' : 'Vente'}</span> },
-      { label: 'Entrée', render: (trade: TradeItem) => trade.entryPrice.toLocaleString('fr-FR') },
-      { label: 'Sortie', render: (trade: TradeItem) => trade.exitPrice?.toLocaleString('fr-FR') || '—' },
+      { label: 'Sens', render: (trade: TradeItem) => <span className={`journal-side ${trade.side}`}>{trade.side === 'buy' ? 'Long' : 'Short'}</span> },
       { label: 'Volume', render: (trade: TradeItem) => trade.quantity },
       { label: 'P&L net', render: (trade: TradeItem) => <strong className={trade.netPnL >= 0 ? 'positive' : 'text-red'}>{money(trade.netPnL)}</strong> },
+      { label: 'Frais', render: (trade: TradeItem) => {
+        const fees = trade.commission + trade.swap;
+        return <span className="journal-fees">{fees ? money(-fees) : '$0.00'}</span>;
+      } },
+      { label: 'Durée', render: (trade: TradeItem) => {
+        if (!trade.closedAt) return 'Ouvert';
+        const duration = Date.parse(trade.closedAt) - Date.parse(trade.openedAt);
+        if (!Number.isFinite(duration) || duration < 0) return '—';
+        const hours = Math.floor(duration / 3_600_000);
+        return hours >= 24 ? `${Math.floor(hours / 24)}j ${hours % 24}h` : hours ? `${hours}h` : `${Math.max(1, Math.floor(duration / 60_000))}m`;
+      } },
       { label: 'Setup', render: (trade: TradeItem) => <span className="journal-setup">{trade.setup || '—'}</span> },
-      { label: 'Notes', render: (trade: TradeItem) => <span className="journal-notes">{trade.notes || '—'}</span> },
+      { label: 'Note', render: (trade: TradeItem) => <span className="journal-notes">{trade.notes || trade.emotion || '—'}</span> },
     ];
-    return <div className="workspace-page journal-page">
-      <PageHeading
-        title="Journal de trades"
-        subtitle="Historique détaillé de vos exécutions, résultats et configurations."
-        action={<div className="journal-header-actions">
-          <button className="secondary-button journal-export-button" type="button" onClick={() => exportTrades(journalTrades)} disabled={!journalTrades.length}><Download size={15} /> Exporter CSV</button>
-          <button className="primary-button" type="button" onClick={onAddTrade}><Plus size={16} /> Ajouter un trade</button>
-        </div>}
-      />
-      {isDemo && <DemoDataNotice />}
-      <div className="journal-metrics">
-        <article><span>Trades affichés</span><strong>{journalTrades.length}</strong><small>{isDemo ? 'Aperçu de démonstration' : `Sur ${trades.length} au total`}</small></article>
-        <article><span>Winrate</span><strong>{journalTrades.length ? `${Math.round(wins / journalTrades.length * 100)}%` : '—'}</strong><small>{wins} trade(s) gagnant(s)</small></article>
-        <article><span>P&amp;L net</span><strong className={journalPnl >= 0 ? 'positive' : 'text-red'}>{journalTrades.length ? money(journalPnl) : '—'}</strong><small>Après frais et swaps</small></article>
+    return <div className="workspace-page journal-page journal-terminal">
+      <div className="journal-terminal-heading">
+        <div>
+          <p className="journal-terminal-kicker"><span /> TRADECONNECT <i /> TRADING JOURNAL</p>
+          <h1>Journal de trades</h1>
+          <p className="journal-terminal-subtitle">Chaque exécution, chaque résultat, une seule vue.</p>
+        </div>
+        <div className="journal-header-actions">
+          <label className="journal-period"><CalendarDays size={13} />
+            <select aria-label="Période du journal" value={journalPeriod} onChange={(event) => setJournalPeriod(event.target.value as typeof journalPeriod)}>
+              <option value="all">Tout l’historique</option><option value="day">Par jour</option><option value="month">Par mois</option><option value="year">Par année</option><option value="custom">Période personnalisée</option>
+            </select>
+            <ChevronDown size={13} />
+          </label>
+          {journalPeriod === 'day' && <label className="journal-date-control"><span>Jour</span><input aria-label="Jour du journal" type="date" value={journalDay} onChange={(event) => setJournalDay(event.target.value)} /></label>}
+          {journalPeriod === 'month' && <label className="journal-date-control"><span>Mois</span><input aria-label="Mois du journal" type="month" value={journalMonth} onChange={(event) => setJournalMonth(event.target.value)} /></label>}
+          {journalPeriod === 'year' && <label className="journal-date-control"><span>Année</span><select aria-label="Année du journal" value={journalYear} onChange={(event) => setJournalYear(event.target.value)}>{yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>}
+          {journalPeriod === 'custom' && <>
+            <label className="journal-date-control"><span>Du</span><input aria-label="Date de début du journal" type="date" value={journalDateFrom} onChange={(event) => setJournalDateFrom(event.target.value)} /></label>
+            <label className="journal-date-control"><span>Au</span><input aria-label="Date de fin du journal" type="date" value={journalDateTo} onChange={(event) => setJournalDateTo(event.target.value)} /></label>
+          </>}
+          <button className="secondary-button journal-export-button" type="button" onClick={() => exportTrades(journalTrades)} disabled={!journalTrades.length}><Download size={14} /> Exporter</button>
+          <button className="primary-button" type="button" onClick={onAddTrade}><Plus size={15} /> Ajouter un trade</button>
+        </div>
       </div>
-      <Panel title="Toutes les exécutions" subtitle="Données personnelles · exportables en CSV">
+      {isDemo && <DemoDataNotice />}
+      <div aria-label="Indicateurs de performance" className="journal-metrics">
+        <article><span>Net après frais</span><strong className={journalPnl >= 0 ? 'positive' : 'text-red'}>{journalTrades.length ? money(journalPnl) : '—'}</strong><small>{journalTrades.length} exécution(s) · frais inclus</small></article>
+        <article><span>Taux de réussite</span><strong>{journalTrades.length ? `${(wins / journalTrades.length * 100).toFixed(1)}%` : '—'}</strong><small>{wins} gagnant(s) · {losses} perdant(s)</small></article>
+        <article><span>Facteur de profit</span><strong>{grossLosses ? (grossWins / grossLosses).toFixed(2) : grossWins ? '∞' : '—'}</strong><small>Gains bruts / pertes brutes</small></article>
+        <article><span>Gain / perte moyen</span><strong className="journal-average-value">{averageWin === null ? '—' : money(averageWin)}<i> / </i>{averageLoss === null ? '—' : money(-averageLoss)}</strong><small>Par trade clôturé</small></article>
+        <article><span>Espérance</span><strong className={expectancy === null ? '' : expectancy >= 0 ? 'positive' : 'text-red'}>{expectancy === null ? '—' : money(expectancy)}</strong><small>Résultat moyen par trade</small></article>
+      </div>
+      <div className="journal-overview-grid">
+        <Panel title="Courbe de capital" subtitle="P&amp;L net cumulé · frais déduits" className="journal-equity-panel">
+          <div className="journal-equity-summary">
+            <strong className={journalPnl >= 0 ? 'positive' : 'text-red'}>{journalTrades.length ? money(journalPnl) : '—'}</strong>
+            <span>{journalTrades.length} trades</span>
+          </div>
+          <AnimatedLineChart color={journalPnl >= 0 ? '#4ce0b1' : '#f05a83'} label="Évolution du P&L net cumulé" points={equityPoints} />
+        </Panel>
+        <Panel title="Calendrier" subtitle="Résultat net par jour de clôture" className="journal-calendar-panel">
+          <JournalCalendar trades={journalTrades} />
+        </Panel>
+      </div>
+      <div className="journal-breakdown-grid">
+        <Panel title="Résultats" subtitle={`${journalTrades.length} trade(s) analysé(s)`} className="journal-breakdown-panel">
+          <div className="journal-outcome-summary">
+            <strong>{journalTrades.length}</strong><span>TRADES</span>
+            <div className="journal-outcome-bar" aria-label={`${wins} gagnants, ${losses} perdants, ${breakeven} à l’équilibre`}>
+              {journalTrades.length > 0 && <>
+                <i className="gain" style={{ width: `${wins / journalTrades.length * 100}%` }} />
+                <i className="loss" style={{ width: `${losses / journalTrades.length * 100}%` }} />
+                <i className="flat" style={{ width: `${breakeven / journalTrades.length * 100}%` }} />
+              </>}
+            </div>
+            <div className="journal-outcome-legend">
+              <span><i className="gain" /> Gagnants <b>{wins}</b></span>
+              <span><i className="loss" /> Perdants <b>{losses}</b></span>
+              <span><i className="flat" /> Équilibre <b>{breakeven}</b></span>
+            </div>
+          </div>
+        </Panel>
+        <Panel title="Performance par session" subtitle="Basée sur l’heure UTC d’ouverture" className="journal-breakdown-panel">
+          <div className="journal-session-list">
+            {sessionResults.map((session) => (
+              <div className="journal-session-row" key={session.label}>
+                <span>{session.label}</span><small>{session.count} trade(s)</small>
+                <strong className={session.pnl >= 0 ? 'positive' : 'text-red'}>{session.count ? money(session.pnl) : '—'}</strong>
+              </div>
+            ))}
+          </div>
+        </Panel>
+        <Panel title="À revoir" subtitle="Trades clôturés en perte" className="journal-breakdown-panel journal-review-panel">
+          {losses ? <div className="journal-review-list">
+            {journalTrades.filter((trade) => trade.netPnL < 0).sort((a, b) => tradeTimestamp(b) - tradeTimestamp(a)).slice(0, 3).map((trade) => (
+              <div className="journal-review-row" key={trade.id}>
+                <span><strong>{trade.symbol}</strong><small>{trade.setup || 'Setup non renseigné'}</small></span>
+                <b className="text-red">{money(trade.netPnL)}</b>
+              </div>
+            ))}
+          </div> : <p className="journal-review-empty">{journalTrades.length ? 'Aucun trade perdant dans cette sélection.' : 'Ajoutez des trades pour commencer votre revue.'}</p>}
+        </Panel>
+      </div>
+      <Panel title="Historique des exécutions" subtitle="Vos trades · exportables en CSV">
         <div className="journal-toolbar">
           <label className="workspace-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un actif…" /></label>
           <label className="journal-filter"><span>Sens</span><select aria-label="Filtrer par direction" value={journalSide} onChange={(event) => setJournalSide(event.target.value as typeof journalSide)}>
@@ -1368,7 +1679,20 @@ function SimpleWorkspacePage({ page, trades, onAddTrade, onNavigate }: Workspace
         </div>
         {journalTrades.length ? <div className="workspace-table-wrap journal-table-wrap">
           <table className="workspace-table journal-table"><thead><tr>{columns.map((column) => <th key={column.label}>{column.label}</th>)}</tr></thead>
-            <tbody>{journalTrades.map((trade, index) => <tr key={trade.id}>
+            <tbody>{journalTrades.map((trade, index) => <tr
+              aria-label={`Afficher les détails du trade ${trade.symbol}`}
+              className={`journal-clickable-row ${trade.netPnL < 0 ? 'journal-loss-row' : ''}`}
+              key={trade.id}
+              onClick={() => onSelectTrade(trade)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  onSelectTrade(trade);
+                }
+              }}
+              role="button"
+              tabIndex={0}
+            >
               {columns.map((column) => <td key={column.label}>{column.render(trade, index)}</td>)}
             </tr>)}</tbody>
           </table>

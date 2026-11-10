@@ -93,6 +93,7 @@ export function AuthPage() {
               <SignUp
                 appearance={authAppearance}
                 fallbackRedirectUrl="/dashboard"
+                forceRedirectUrl="/dashboard"
                 path="/register"
                 routing="path"
                 signInUrl="/login"
@@ -101,6 +102,7 @@ export function AuthPage() {
               <SignIn
                 appearance={authAppearance}
                 fallbackRedirectUrl="/dashboard"
+                forceRedirectUrl="/dashboard"
                 path="/login"
                 routing="path"
                 signUpUrl="/register"
