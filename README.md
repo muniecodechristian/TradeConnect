@@ -6,14 +6,16 @@ TradeConnect is a trading journal with a React/Vite frontend, an Express API, an
 
 1. Create a Clerk application and copy its **Publishable key** and **Secret key** from the Clerk Dashboard.
 2. Set `VITE_CLERK_PUBLISHABLE_KEY` in `frontend/.env.local` and set `CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `WEBHOOK_ENCRYPTION_KEY`, and `FRONTEND_URL=http://localhost:5173` in `backend/.env`. Generate the webhook encryption key with `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`. Use the examples in each package as a template. Never put a server secret in a `VITE_` variable or commit it.
-3. Configure the Clerk application to allow your frontend origin. Enable the sign-in methods you want to offer (email verification, Google, GitHub, etc.) in Clerk; the UI reflects those dashboard settings.
+3. Configure the Clerk application to allow your frontend origin. In the Clerk Dashboard, enable email sign-in and Google, and disable phone sign-in to offer only email and Google. The available methods are controlled by these Clerk settings.
 4. Start MongoDB locally, then run `.\dev\start.ps1` from the project root to launch the API and frontend in separate PowerShell windows. This local workflow does not use Docker. Alternatively, run `npm run dev` separately from `backend/` and `frontend/`.
 
 For Docker Compose, copy the root `.env.example` to `.env`, provide the three Clerk keys, a generated `WEBHOOK_ENCRYPTION_KEY`, and the public frontend origin, then run `docker compose up --build`. The frontend publishable key is embedded in the static frontend bundle; server secrets are only passed to the backend container.
 
 ## Authentication and account data
 
+- The dashboard and trade journal can be previewed without signing in; preview rows are demo data and changes require an authenticated account.
 - Clerk owns sign-up, sign-in, email verification, and sessions. The frontend obtains a fresh Clerk session token for API requests; it does not persist a TradeConnect JWT in `localStorage`.
+- Successful sign-in and sign-up always redirect to `/dashboard`.
 - Express verifies session tokens with Clerk and restricts authorized parties to `FRONTEND_URL`. API routes use the validated Clerk identity, then map it to the internal MongoDB user ID used by existing trades.
 - Existing TradeConnect users are linked only when Clerk reports the matching primary email as verified. An email already linked to a different Clerk account is not merged automatically.
 - Credit purchases are not enabled. The API does not accept a client-supplied credit amount; enable a server-verified payment flow before offering paid packs.

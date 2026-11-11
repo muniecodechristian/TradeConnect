@@ -1,0 +1,111 @@
+import {
+  MarketCandle,
+  MarketCandleRange,
+  MarketDataProviderPort,
+  MarketTimeframe,
+} from '../../../application/ports/output/MarketDataProviderPort';
+
+const BINANCE_KLINES_URL = 'https://api.binance.com/api/v3/klines';
+const BINANCE_PAGE_LIMIT = 1000;
+const timeframeMilliseconds: Record<MarketTimeframe, number> = {
+  '1m': 60_000,
+  '5m': 5 * 60_000,
+  '15m': 15 * 60_000,
+  '1h': 60 * 60_000,
+  '4h': 4 * 60 * 60_000,
+  '1d': 24 * 60 * 60_000,
+};
+
+export class MarketDataProviderError extends Error {
+  constructor(message: string, public readonly status = 502) {
+    super(message);
+    this.name = 'MarketDataProviderError';
+  }
+}
+
+export class BinanceMarketDataAdapter implements MarketDataProviderPort {
+  constructor(private readonly request: typeof fetch = globalThis.fetch) {}
+
+  public async getCandles(range: MarketCandleRange): Promise<MarketCandle[]> {
+    const intervalMilliseconds = timeframeMilliseconds[range.timeframe];
+    const fromMilliseconds = range.from * 1000;
+    const toMilliseconds = range.to * 1000;
+    const candles = new Map<number, MarketCandle>();
+
+    for (
+      let pageStart = fromMilliseconds;
+      pageStart <= toMilliseconds;
+    ) {
+      const pageEnd = Math.min(
+        toMilliseconds,
+        pageStart + intervalMilliseconds * (BINANCE_PAGE_LIMIT - 1),
+      );
+      const url = new URL(BINANCE_KLINES_URL);
+      url.searchParams.set('symbol', range.symbol);
+      url.searchParams.set('interval', range.timeframe);
+      url.searchParams.set('startTime', String(pageStart));
+      url.searchParams.set('endTime', String(pageEnd));
+      url.searchParams.set('limit', String(BINANCE_PAGE_LIMIT));
+
+      let response: Response;
+      try {
+        response = await this.request(url, { signal: AbortSignal.timeout(15_000) });
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'Unknown network error.';
+        throw new MarketDataProviderError(`Binance request failed: ${detail}`);
+      }
+
+      if (!response.ok) {
+        throw new MarketDataProviderError(`Binance returned HTTP ${response.status}.`);
+      }
+
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch (error) {
+        const detail = error instanceof Error ? error.message : 'Invalid response body.';
+        throw new MarketDataProviderError(`Could not read the Binance response: ${detail}`);
+      }
+
+      if (!Array.isArray(payload)) {
+        throw new MarketDataProviderError('Binance returned an invalid candle response.');
+      }
+
+      for (const row of payload) {
+        if (!Array.isArray(row) || row.length < 6) {
+          throw new MarketDataProviderError('Binance returned a malformed candle.');
+        }
+
+        const timeMilliseconds = Number(row[0]);
+        const values = row.slice(1, 6).map(Number);
+        if (
+          !Number.isSafeInteger(timeMilliseconds)
+          || !values.every(Number.isFinite)
+          || values[4] < 0
+        ) {
+          throw new MarketDataProviderError('Binance returned non-numeric candle values.');
+        }
+
+        const [open, high, low, close, volume] = values;
+        const time = Math.floor(timeMilliseconds / 1000);
+        if (timeMilliseconds < fromMilliseconds || timeMilliseconds > toMilliseconds) continue;
+
+        candles.set(time, {
+          symbol: range.symbol,
+          timeframe: range.timeframe,
+          time,
+          open,
+          high,
+          low,
+          close,
+          volume,
+        });
+      }
+
+      if (pageEnd >= toMilliseconds) break;
+      pageStart = pageEnd + intervalMilliseconds;
+    }
+
+    return [...candles.values()].sort((left, right) => left.time - right.time);
+  }
+}

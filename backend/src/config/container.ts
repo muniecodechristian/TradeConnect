@@ -6,10 +6,23 @@ import { AnalyzeTradeUseCase } from '../application/use-cases/AnalyzeTradeUseCas
 import { RecordTradeUseCase } from '../application/use-cases/RecordTradeUseCase';
 import { RecordMetaTraderTradeUseCase } from '../application/use-cases/RecordMetaTraderTradeUseCase';
 import { GetMacroDataUseCase } from '../application/use-cases/GetMacroDataUseCase';
+import { TradeAssistantService } from '../application/services/TradeAssistantService';
+import { GetMarketCandlesUseCase } from '../application/use-cases/GetMarketCandlesUseCase';
+import { BinanceMarketDataAdapter } from '../infrastructure/adapters/external-apis/BinanceMarketDataAdapter';
+import { MongoCandleRepository } from '../infrastructure/adapters/persistence/MongoCandleRepository';
+import { MarketController } from '../infrastructure/web/controllers/MarketController';
 
 // Repositories & Adapters
 export const userRepository = new MongoUserRepository();
 export const tradeRepository = new MongoTradeRepository();
+export const tradeAssistantService = new TradeAssistantService(tradeRepository);
+export const candleRepository = new MongoCandleRepository();
+export const marketDataProvider = new BinanceMarketDataAdapter();
+export const getMarketCandlesUseCase = new GetMarketCandlesUseCase(
+  candleRepository,
+  marketDataProvider,
+);
+export const marketController = new MarketController(getMarketCandlesUseCase);
 export const aiCoachingAdapter = new GeminiAiAdapter();
 export const macroAdapter = new MacroAdapter();
 

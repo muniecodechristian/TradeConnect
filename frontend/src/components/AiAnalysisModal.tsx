@@ -9,6 +9,7 @@ interface AiAnalysisModalProps {
   trade: TradeItem | null;
   onOpenRecharge?: () => void;
 }
+//ai
 
 export function AiAnalysisModal({ isOpen, onClose, trade, onOpenRecharge }: AiAnalysisModalProps) {
   const { user } = useAuthStore();
