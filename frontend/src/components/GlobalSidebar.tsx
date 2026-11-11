@@ -88,7 +88,7 @@ export function GlobalSidebar() {
   };
 
   return (
-    <div className="min-h-screen bg-[#070b14] text-slate-100 font-sans flex overflow-hidden w-full">
+    <div className="tradeconnect-layout min-h-screen bg-[#070b14] text-slate-100 font-sans flex w-full">
       
       {/* Backdrop mobile */}
       {mobileOpen && (
@@ -100,9 +100,10 @@ export function GlobalSidebar() {
 
       {/* ================= SIDEBAR ================= */}
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-[#0a0f1d] border-r border-[#1e293b]/60 flex flex-col justify-between shrink-0 select-none transition-transform duration-300 ${
+        className={`tradeconnect-sidebar fixed inset-y-0 left-0 z-50 w-64 bg-[#0a0f1d] border-r border-[#1e293b]/60 flex flex-col justify-between shrink-0 select-none transition-transform duration-300 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${collapsed ? 'lg:w-20' : ''}`}
+        data-collapsed={collapsed}
       >
         <div className="flex flex-col h-full overflow-y-auto">
           

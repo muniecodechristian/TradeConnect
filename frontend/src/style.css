@@ -5642,3 +5642,21 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   .legacy-dashboard-page > .legacy-dashboard-metrics { gap: 8px; }
   .legacy-dashboard-page > .legacy-dashboard-quad-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.tradeconnect-layout { overflow-x: clip; }
+.tradeconnect-sidebar { width: min(288px, 86vw); }
+
+@media (min-width: 1024px) {
+  .tradeconnect-layout > .tradeconnect-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    width: 232px;
+    height: 100vh;
+    flex: 0 0 232px;
+  }
+  .tradeconnect-layout > .tradeconnect-sidebar[data-collapsed="true"] {
+    width: 72px;
+    flex-basis: 72px;
+  }
+}
