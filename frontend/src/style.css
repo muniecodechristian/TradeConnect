@@ -5610,51 +5610,35 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 }
 
 @media (max-width: 760px) {
-  .tc-app-shell {
-    width: 100%;
-    min-width: 0;
-    height: 100dvh;
-    min-height: 0;
-    overflow: hidden;
+  .legacy-dashboard-page {
+    padding: 12px;
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
   }
-  .tc-app-shell .main-content { min-width: 0; min-height: 0; height: 100%; }
-  .tc-app-shell .topbar {
-    min-height: calc(60px + env(safe-area-inset-top));
-    height: auto;
-    padding: calc(8px + env(safe-area-inset-top)) 14px 8px;
+  .legacy-dashboard-page > .legacy-dashboard-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
-  .tc-app-shell .tc-mobile-nav-toggle,
-  .tc-app-shell .tc-theme-button,
-  .tc-app-shell .tc-user-chip { min-width: 42px; min-height: 42px; }
-  .tc-app-shell .dashboard-page-title { flex: 1 1 auto; }
-  .tc-app-shell .dashboard-page-title p { max-width: min(220px, 52vw); }
-  .tc-app-shell .page-content {
-    width: 100%;
-    padding: 18px 14px calc(28px + env(safe-area-inset-bottom));
+  .legacy-dashboard-page > .legacy-dashboard-wide-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
   }
-  .tc-app-shell .tc-dashboard { gap: 14px; }
-  .tc-app-shell .tc-dashboard-intro { align-items: flex-start; }
-  .tc-app-shell .tc-dashboard-intro-actions { flex-wrap: wrap; gap: 8px; }
-  .tc-app-shell .tc-dashboard .tc-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .tc-app-shell .tc-dashboard .tc-kpi { min-height: 112px; padding: 14px 10px 12px 43px; }
-  .tc-app-shell .tc-dashboard .tc-kpi > strong { overflow: hidden; font-size: clamp(14px, 4vw, 18px); text-overflow: ellipsis; }
-  .tc-app-shell .tc-dashboard-primary,
-  .tc-app-shell .tc-dashboard-secondary { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .tc-app-shell .tc-dashboard-primary .tc-dashboard-chart-card,
-  .tc-app-shell .tc-dashboard-secondary .tc-dashboard-trades-card { grid-column: auto; }
-  .tc-app-shell .tc-dashboard .tc-card { min-height: 0; padding: 15px; }
-  .tc-app-shell .tc-dashboard .tc-dashboard-chart-card { min-height: 250px; }
-  .tc-app-shell .tc-dashboard-table-wrap { max-width: 100%; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
-  .tc-app-shell .tc-mobile-nav-backdrop { cursor: pointer; }
-  .tc-app-shell.mobile-nav-open .sidebar {
-    padding-top: calc(18px + env(safe-area-inset-top));
-    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  .legacy-dashboard-page > .legacy-dashboard-wide-grid > * { grid-column: 1 / -1; }
+  .legacy-dashboard-page > .legacy-dashboard-quad-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .legacy-dashboard-page > .legacy-dashboard-behavior-grid > .col-span-1 { grid-column: 1 / -1; }
+  .legacy-dashboard-page .grid-cols-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .legacy-dashboard-page > div > * { min-width: 0; }
+  .legacy-dashboard-page .overflow-x-auto {
+    max-width: 100%;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
-@media (max-width: 380px) {
-  .tc-app-shell .page-content { padding-right: 10px; padding-left: 10px; }
-  .tc-app-shell .topbar { padding-right: 10px; padding-left: 10px; }
-  .tc-app-shell .dashboard-page-title p { max-width: 44vw; }
-  .tc-app-shell .tc-dashboard .tc-kpi { padding-right: 7px; padding-left: 39px; }
+@media (max-width: 420px) {
+  .legacy-dashboard-page { padding-right: 9px; padding-left: 9px; }
+  .legacy-dashboard-page > .legacy-dashboard-metrics { gap: 8px; }
+  .legacy-dashboard-page > .legacy-dashboard-quad-grid { grid-template-columns: minmax(0, 1fr); }
 }

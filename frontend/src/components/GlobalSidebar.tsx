@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { motion } from 'framer-motion';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -100,13 +99,10 @@ export function GlobalSidebar() {
       )}
 
       {/* ================= SIDEBAR ================= */}
-      <motion.aside 
+      <aside
         className={`fixed lg:static inset-y-0 left-0 z-50 w-64 bg-[#0a0f1d] border-r border-[#1e293b]/60 flex flex-col justify-between shrink-0 select-none transition-transform duration-300 ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         } ${collapsed ? 'lg:w-20' : ''}`}
-        initial={{ opacity: 0, x: -18 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
       >
         <div className="flex flex-col h-full overflow-y-auto">
           
@@ -280,7 +276,7 @@ export function GlobalSidebar() {
           )}
 
         </div>
-      </motion.aside>
+      </aside>
 
       {/* ================= MAIN CONTENT CONTAINER ================= */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">

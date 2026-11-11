@@ -1,982 +1,702 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import {
-  Activity, ArrowUpRight, BarChart3, Bell, CalendarDays, ChevronDown, ChevronLeft,
-  ChevronRight, Download, FileText, LayoutDashboard, Moon, Plus, Shield,
-  SlidersHorizontal, Sun, Target, TrendingDown, TrendingUp, Wallet, Globe, Brain,
-  Newspaper, Calculator, Settings, Menu, MessageCircle, X, type LucideIcon,
-} from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { AiAssistantModal } from '../components/AiAssistantModal';
-import { RechargeCreditsModal } from '../components/RechargeCreditsModal';
-import { TradeModal } from '../components/TradeModal';
-import { type TradeItem, useTradesStore } from '../store/useTradesStore';
-import { useAuthStore } from '../store/useAuthStore';
 import { motion, useReducedMotion } from 'framer-motion';
-import type { ECharts } from 'echarts';
 
-const WorkspacePages = lazy(() =>
-  import('./WorkspacePages').then((module) => ({ default: module.WorkspacePages })),
-);
-
-const bestAssets = [
-  { name: 'XAUUSD', color: '#14d9a0' },
-  { name: 'EURUSD', color: '#2d8cff' },
-  { name: 'GBPUSD', color: '#a855f7' },
-  { name: 'USDJPY', color: '#ffa94d' },
-];
-
-const dashboardDemoSamples: Array<Pick<TradeItem, 'symbol' | 'side' | 'netPnL' | 'emotion' | 'followedPlan' | 'setup'>> = [
-  { symbol: 'EURUSD', side: 'buy', netPnL: 48, emotion: 'calm', followedPlan: true, setup: 'Order Block' },
-  { symbol: 'XAUUSD', side: 'sell', netPnL: 76, emotion: 'confident', followedPlan: true, setup: 'Breakout' },
-  { symbol: 'GBPUSD', side: 'buy', netPnL: -34, emotion: 'fomo', followedPlan: false, setup: 'FVG' },
-  { symbol: 'EURUSD', side: 'sell', netPnL: 52, emotion: 'calm', followedPlan: true, setup: 'Order Block' },
-  { symbol: 'USDJPY', side: 'buy', netPnL: -28, emotion: 'fear', followedPlan: true, setup: 'Range' },
-  { symbol: 'XAUUSD', side: 'buy', netPnL: 94, emotion: 'calm', followedPlan: true, setup: 'Breakout' },
-  { symbol: 'GBPUSD', side: 'sell', netPnL: 41, emotion: 'confident', followedPlan: true, setup: 'FVG' },
-  { symbol: 'EURUSD', side: 'buy', netPnL: -56, emotion: 'revenge', followedPlan: false, setup: 'Liquidity sweep' },
-  { symbol: 'USDJPY', side: 'sell', netPnL: 63, emotion: 'calm', followedPlan: true, setup: 'Order Block' },
-  { symbol: 'XAUUSD', side: 'sell', netPnL: -39, emotion: 'anxious', followedPlan: false, setup: 'Breakout' },
-  { symbol: 'EURUSD', side: 'sell', netPnL: 82, emotion: 'confident', followedPlan: true, setup: 'FVG' },
-  { symbol: 'GBPUSD', side: 'buy', netPnL: 57, emotion: 'calm', followedPlan: true, setup: 'Trend pullback' },
-];
-const dashboardDemoTrades: TradeItem[] = dashboardDemoSamples.map((sample, index) => ({
-  ...sample,
-  id: `dashboard-demo-${index + 1}`,
-  userId: 'demo-user',
-  entryPrice: 1,
-  quantity: 1,
-  profit: sample.netPnL,
-  commission: 0,
-  swap: 0,
-  openedAt: new Date(Date.now() - (dashboardDemoSamples.length - index) * 86_400_000).toISOString(),
-  source: 'manual',
-}));
-
-function DashboardCard({
-  title,
-  icon: Icon,
-  children,
-  className = '',
-}: {
-  title: string;
-  icon?: LucideIcon;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <article className={`tc-card ${className}`}>
-      <header className="tc-card-heading">
-        {Icon && <span className="tc-card-icon"><Icon size={14} /></span>}
-        <h2>{title}</h2>
-      </header>
-      {children}
-    </article>
-  );
-}
-
-function Donut({
-  values,
-  colors,
-  children,
-  className = '',
-}: {
-  values: number[];
-  colors: string[];
-  children: ReactNode;
-  className?: string;
-}) {
-  const shouldReduceMotion = useReducedMotion();
-  const total = values.reduce((sum, value) => sum + value, 0);
-  let offset = 0;
-  const stops = total > 0 ? values.map((value, index) => {
-    const start = offset;
-    offset += value / total * 100;
-    return `${colors[index]} ${start}% ${offset}%`;
-  }).join(', ') : '#203047 0% 100%';
-
-  return (
-    <motion.div
-      animate={{ opacity: 1, scale: 1 }}
-      className={`tc-donut ${className}`}
-      initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.88 }}
-      style={{ background: `conic-gradient(${stops})` }}
-      transition={{ duration: 0.55, ease: 'easeOut' }}
-    >
-      <div className="tc-donut-hole">{children}</div>
-    </motion.div>
-  );
-}
-
-function ProgressBar({ value, color, className = '' }: { value: number; color: string; className?: string }) {
+export default function DashboardPage() {
   const shouldReduceMotion = useReducedMotion();
   return (
-    <span className={`tc-progress ${className}`}>
-      <motion.span
-        animate={{ width: `${Math.min(100, Math.max(0, value))}%` }}
-        initial={shouldReduceMotion ? false : { width: 0 }}
-        style={{ '--bar-color': color } as CSSProperties}
-        transition={{ duration: 0.7, ease: 'easeOut' }}
-      />
-    </span>
-  );
-}
+    <div className="legacy-dashboard-page min-h-full bg-[#070b14] text-slate-100 font-sans p-3 space-y-3 overflow-y-auto">
 
-function WebGlPnlChart({ points, color }: {
-  points: Array<{ label: string; symbol: string; value: number }>;
-  color: string;
-}) {
-  const chartElement = useRef<HTMLDivElement>(null);
-  const [chartStatus, setChartStatus] = useState<'loading' | 'ready' | 'fallback'>('loading');
-  const shouldReduceMotion = useReducedMotion();
-  const values = points.map((point) => point.value);
-  let minimum = Math.min(0, ...values);
-  let maximum = Math.max(0, ...values);
-  if (minimum === maximum) {
-    minimum -= 1;
-    maximum += 1;
-  }
-  const normalizedPoints = useMemo(() => points.map((point, index) => [
-    index,
-    Math.sin(index / 2.7) * (maximum - minimum) * 0.008,
-    point.value,
-  ]), [points, maximum, minimum]);
-  const svgCoordinates = useMemo(() => points.map((point, index) => ({
-    x: 24 + index * (952 / Math.max(points.length - 1, 1)),
-    y: 18 + ((maximum - point.value) / (maximum - minimum)) * 168,
-  })), [points, maximum, minimum]);
-  const svgPath = useMemo(() => svgCoordinates.map((point, index) =>
-    `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`,
-  ).join(' '), [svgCoordinates]);
+      {/* ================= ROW 1: METRIC CARDS (6 items) ================= */}
+      <div className="legacy-dashboard-metrics grid grid-cols-6 gap-3">
 
-  useEffect(() => {
-    let chart: ECharts | undefined;
-    let resizeObserver: ResizeObserver | undefined;
-    let disposed = false;
+        {/* Card 1: Solde actuel */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.000, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium">Solde actuel</span>
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div className="text-xl font-bold tracking-tight text-white">$5,230.00</div>
+            <div className="flex items-center gap-1 text-[11px] text-emerald-400 font-medium mt-1">
+              <span>▲ +12.4%</span>
+              <span className="text-slate-500">vs période précédente</span>
+            </div>
+          </div>
+        </motion.div>
 
-    const showFallback = (error?: unknown) => {
-      if (disposed) return;
-      if (error) console.error('Le graphique WebGL n’a pas pu être initialisé.', error);
-      setChartStatus('fallback');
-    };
+        {/* Card 2: P&L Total */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.055, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium">P&L Total</span>
+            <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div className="text-xl font-bold tracking-tight text-emerald-400">+$1,248.50</div>
+            <div className="flex items-center gap-1 text-[11px] text-emerald-400 font-medium mt-1">
+              <span>▲ +12.4%</span>
+              <span className="text-slate-500">vs période précédente</span>
+            </div>
+          </div>
+        </motion.div>
 
-    const initializeChart = async () => {
-      const element = chartElement.current;
-      if (!element) return;
+        {/* Card 3: Taux de réussite */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.110, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium">Taux de réussite</span>
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              </svg>
+            </div>
+          </div>
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-xl font-bold tracking-tight text-white">62.5%</div>
+              <div className="text-[11px] text-slate-400 mt-1">25/40 trades</div>
+            </div>
+            <div className="relative w-10 h-10 flex items-center justify-center">
+              <svg className="w-10 h-10 transform -rotate-90">
+                <circle cx="20" cy="20" r="16" stroke="#1e293b" strokeWidth="4" fill="transparent" />
+                <circle cx="20" cy="20" r="16" stroke="#06b6d4" strokeWidth="4" fill="transparent" strokeDasharray="100" strokeDashoffset="37.5" strokeLinecap="round" />
+              </svg>
+            </div>
+          </div>
+        </motion.div>
 
-      const canvas = document.createElement('canvas');
-      if (!canvas.getContext('webgl2') && !canvas.getContext('webgl')) {
-        showFallback();
-        return;
-      }
+        {/* Card 4: Gain moyen */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.165, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium">Gain moyen</span>
+            <div className="w-7 h-7 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div className="text-xl font-bold tracking-tight text-emerald-400">+$49.94</div>
+            <div className="text-[11px] text-slate-400 mt-1">
+              vs perte moyenne <span className="text-red-400 font-medium">-$32.17</span>
+            </div>
+          </div>
+        </motion.div>
 
-      try {
-        const [echartsModule] = await Promise.all([
-          import('echarts'),
-          import('echarts-gl'),
-        ]);
-        if (disposed || !chartElement.current) return;
+        {/* Card 5: Ratio Risk/Reward */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.220, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium">Ratio Risk/Reward</span>
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+              </svg>
+            </div>
+          </div>
+          <div className="flex items-end justify-between">
+            <div className="text-xl font-bold tracking-tight text-white">1.83</div>
+            <span className="text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-medium">Moyen</span>
+          </div>
+        </motion.div>
 
-        chart = echartsModule.init(chartElement.current, undefined, { renderer: 'canvas' });
-        chart.setOption({
-          animation: !shouldReduceMotion,
-          animationDuration: shouldReduceMotion ? 0 : 1100,
-          backgroundColor: 'transparent',
-          tooltip: {
-            trigger: 'axis',
-            formatter: (items: unknown) => {
-              const item = Array.isArray(items) ? items[0] as { dataIndex?: number } : undefined;
-              const point = points[item?.dataIndex ?? 0];
-              return point ? `${point.label}<br/>${point.symbol} · $${point.value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : '';
-            },
-          },
-          grid3D: {
-            boxWidth: Math.max(320, points.length * 30),
-            boxHeight: 65,
-            boxDepth: 12,
-            top: 5,
-            bottom: 8,
-            left: 0,
-            right: 0,
-            environment: 'none',
-            viewControl: {
-              alpha: 8,
-              beta: 0,
-              projection: 'orthographic',
-              distance: 180,
-              rotateSensitivity: 0,
-              zoomSensitivity: 0,
-              panSensitivity: 0,
-            },
-            light: {
-              main: { intensity: 1.1, shadow: false },
-              ambient: { intensity: 0.8 },
-            },
-          },
-          xAxis3D: {
-            type: 'value',
-            name: '',
-            min: 0,
-            max: Math.max(points.length - 1, 1),
-            axisLine: { show: true, lineStyle: { opacity: 0 } },
-            axisLabel: { show: false },
-            axisTick: { show: false },
-            splitLine: { show: false },
-          },
-          yAxis3D: {
-            type: 'value',
-            name: '',
-            min: -(maximum - minimum) * 0.02,
-            max: (maximum - minimum) * 0.02,
-            axisLine: { show: true, lineStyle: { opacity: 0 } },
-            axisLabel: { show: false },
-            axisTick: { show: false },
-            splitLine: { show: false },
-          },
-          zAxis3D: {
-            type: 'value',
-            name: '',
-            min: minimum,
-            max: maximum,
-            axisLine: { show: true, lineStyle: { opacity: 0 } },
-            axisLabel: { show: false },
-            axisTick: { show: false },
-            splitLine: { show: false },
-          },
-          series: [{
-            type: 'line3D',
-            data: normalizedPoints,
-            lineStyle: { width: 4, color, opacity: 0.96 },
-            silent: false,
-          }],
-        });
+        {/* Card 6: Drawdown max */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.275, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-xs font-medium">Drawdown max</span>
+            <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              </svg>
+            </div>
+          </div>
+          <div>
+            <div className="text-xl font-bold tracking-tight text-white">8.7%</div>
+            <div className="flex items-center gap-1 text-[11px] text-emerald-400 font-medium mt-1">
+              <span>▲ +12.4%</span>
+              <span className="text-slate-500">vs période précédente</span>
+            </div>
+          </div>
+        </motion.div>
 
-        const resizeChart = () => chart?.resize({
-          width: element.clientWidth,
-          height: element.clientHeight,
-        });
-        resizeObserver = new ResizeObserver(resizeChart);
-        resizeObserver.observe(element);
-        window.addEventListener('resize', resizeChart);
-        setChartStatus('ready');
-        return () => window.removeEventListener('resize', resizeChart);
-      } catch (error) {
-        showFallback(error);
-      }
-    };
-
-    let removeResizeListener: (() => void) | undefined;
-    void initializeChart().then((cleanup) => {
-      removeResizeListener = cleanup;
-      if (disposed) cleanup?.();
-    });
-
-    return () => {
-      disposed = true;
-      removeResizeListener?.();
-      resizeObserver?.disconnect();
-      chart?.dispose();
-    };
-  }, [color, normalizedPoints, points, shouldReduceMotion, minimum, maximum]);
-
-  return (
-    <div className="tc-webgl-chart-wrap">
-      <div aria-label="Graphique de performance WebGL" className="tc-webgl-chart" ref={chartElement} role="img" />
-      {chartStatus === 'loading' && <span className="tc-chart-loading">Initialisation du graphique…</span>}
-      {chartStatus === 'fallback' && (
-        <svg aria-label="Graphique de performance" className="tc-chart-svg-fallback" preserveAspectRatio="none" role="img" viewBox="0 0 1000 220">
-          {[18, 102, 186].map((y) => <line key={y} x1="24" x2="976" y1={y} y2={y} stroke="#ffffff12" strokeDasharray="4 7" />)}
-          {svgCoordinates.length > 1 && <path d={`${svgPath} L ${svgCoordinates[svgCoordinates.length - 1].x} 204 L ${svgCoordinates[0].x} 204 Z`} fill={color} fillOpacity=".08" />}
-          {svgCoordinates.length > 1 && <path d={svgPath} fill="none" stroke={color} strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" vectorEffect="non-scaling-stroke" />}
-          {svgCoordinates.map((point, index) => <circle key={index} cx={point.x} cy={point.y} r={index === svgCoordinates.length - 1 ? 4 : 2.5} fill={color} />)}
-        </svg>
-      )}
-      {chartStatus === 'fallback' && <span className="tc-chart-fallback-label">WebGL indisponible · rendu standard</span>}
-    </div>
-  );
-}
-
-function DashboardOverview({ trades, isLoading, isDemo, onAddTrade }: {
-  trades: TradeItem[];
-  isLoading: boolean;
-  isDemo: boolean;
-  onAddTrade: () => void;
-}) {
-  const shouldReduceMotion = useReducedMotion();
-  const orderedTrades = useMemo(
-    () => [...trades].sort((a, b) => Date.parse(a.openedAt) - Date.parse(b.openedAt)),
-    [trades],
-  );
-  const wins = trades.filter((trade) => trade.netPnL > 0);
-  const losses = trades.filter((trade) => trade.netPnL < 0);
-  const breakeven = trades.length - wins.length - losses.length;
-  const netPnl = trades.reduce((sum, trade) => sum + trade.netPnL, 0);
-  const grossWins = wins.reduce((sum, trade) => sum + trade.netPnL, 0);
-  const grossLosses = Math.abs(losses.reduce((sum, trade) => sum + trade.netPnL, 0));
-  const averageWin = wins.length ? grossWins / wins.length : null;
-  const averageLoss = losses.length ? grossLosses / losses.length : null;
-  const winRate = trades.length ? wins.length / trades.length * 100 : null;
-  const rewardRisk = averageWin !== null && averageLoss ? averageWin / averageLoss : null;
-  const emotionCount = trades.filter((trade) => Boolean(trade.emotion)).length;
-  const plannedTrades = trades.filter((trade) => trade.followedPlan !== null && trade.followedPlan !== undefined);
-  const planRate = plannedTrades.length
-    ? plannedTrades.filter((trade) => trade.followedPlan).length / plannedTrades.length * 100
-    : null;
-
-  const { pnlPoints, maxDrawdown } = useMemo(() => {
-    let runningPnl = 0;
-    let peakPnl = 0;
-    let drawdown = 0;
-    const points = orderedTrades.map((trade) => {
-      runningPnl += trade.netPnL;
-      peakPnl = Math.max(peakPnl, runningPnl);
-      drawdown = Math.max(drawdown, peakPnl - runningPnl);
-      return { trade, value: runningPnl };
-    });
-    return { pnlPoints: points, maxDrawdown: drawdown };
-  }, [orderedTrades]);
-  const chartValues = pnlPoints.map((point) => point.value);
-  let chartMin = Math.min(0, ...chartValues);
-  let chartMax = Math.max(0, ...chartValues);
-  if (chartMin === chartMax) {
-    chartMin -= 1;
-    chartMax += 1;
-  }
-  const formatMoney = (value: number) => `${value < 0 ? '−' : ''}$${Math.abs(value).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-  const dateLabel = (value: string) => {
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? '—' : date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short' });
-  };
-  const webGlPoints = useMemo(() => pnlPoints.map(({ trade, value }) => ({
-    label: dateLabel(trade.openedAt),
-    symbol: trade.symbol,
-    value,
-  })), [pnlPoints]);
-  const axisValues = [chartMax, (chartMax + chartMin) / 2, chartMin];
-  const assets = useMemo(() => {
-    const groups = new Map<string, { count: number; wins: number; pnl: number }>();
-    trades.forEach((trade) => {
-      const current = groups.get(trade.symbol) || { count: 0, wins: 0, pnl: 0 };
-      groups.set(trade.symbol, {
-        count: current.count + 1,
-        wins: current.wins + Number(trade.netPnL > 0),
-        pnl: current.pnl + trade.netPnL,
-      });
-    });
-    return [...groups.entries()]
-      .map(([symbol, result]) => ({ symbol, ...result, winRate: result.wins / result.count * 100 }))
-      .sort((a, b) => b.pnl - a.pnl);
-  }, [trades]);
-  const setups = useMemo(() => {
-    const groups = new Map<string, { count: number; wins: number; pnl: number }>();
-    trades.forEach((trade) => {
-      if (!trade.setup?.trim()) return;
-      const current = groups.get(trade.setup.trim()) || { count: 0, wins: 0, pnl: 0 };
-      groups.set(trade.setup.trim(), {
-        count: current.count + 1,
-        wins: current.wins + Number(trade.netPnL > 0),
-        pnl: current.pnl + trade.netPnL,
-      });
-    });
-    return [...groups.entries()]
-      .map(([name, result]) => ({ name, ...result, winRate: result.wins / result.count * 100 }))
-      .sort((a, b) => b.pnl - a.pnl);
-  }, [trades]);
-  const emotionDistribution = useMemo(() => {
-    const labels: Record<string, string> = {
-      calm: 'Calme', confident: 'Confiance', fomo: 'FOMO', revenge: 'Revenge',
-      fear: 'Peur', greed: 'Appât du gain', anxious: 'Stress',
-    };
-    const groups = new Map<string, number>();
-    trades.forEach((trade) => {
-      if (trade.emotion) groups.set(trade.emotion, (groups.get(trade.emotion) || 0) + 1);
-    });
-    return [...groups.entries()].map(([key, count]) => ({ label: labels[key] || key, count }))
-      .sort((a, b) => b.count - a.count);
-  }, [trades]);
-  const latestTrades = [...trades].sort((a, b) => Date.parse(b.openedAt) - Date.parse(a.openedAt)).slice(0, 6);
-  const kpis = [
-    { label: 'P&L net', value: trades.length ? formatMoney(netPnl) : '—', note: isDemo ? 'Exemple de démonstration' : `${trades.length} trade(s) journalisé(s)`, icon: Wallet, color: 'teal', tone: netPnl < 0 ? 'tc-red' : 'tc-green' },
-    { label: 'Taux de réussite', value: winRate === null ? '—' : `${winRate.toFixed(1)}%`, note: `${wins.length} gagnant(s) sur ${trades.length}`, icon: Target, color: 'blue', tone: '' },
-    { label: 'Gain moyen', value: averageWin === null ? '—' : formatMoney(averageWin), note: `${wins.length} trade(s) positif(s)`, icon: TrendingUp, color: 'purple', tone: 'tc-green' },
-    { label: 'Perte moyenne', value: averageLoss === null ? '—' : formatMoney(-averageLoss), note: `${losses.length} trade(s) négatif(s)`, icon: TrendingDown, color: 'red', tone: 'tc-red' },
-    { label: 'Ratio gain / perte', value: rewardRisk === null ? '—' : rewardRisk.toFixed(2), note: 'Gain moyen ÷ perte moyenne', icon: SlidersHorizontal, color: 'cyan', tone: '' },
-    { label: 'Repli maximal', value: trades.length ? formatMoney(-maxDrawdown) : '—', note: 'Depuis le pic du P&L cumulé', icon: Shield, color: 'navy', tone: 'tc-red' },
-  ];
-
-  return (
-    <div className="tc-dashboard">
-      <div className="tc-dashboard-intro">
-        <div>
-          <p className="tc-dashboard-eyebrow"><span /> VOTRE ACTIVITÉ</p>
-          <h2>Vue d’ensemble</h2>
-          <p>{isDemo ? 'Explorez le dashboard grâce à un exemple interactif de journal.' : 'Une lecture claire de vos performances, basée sur les trades de votre journal.'}</p>
-        </div>
-        <div className="tc-dashboard-intro-actions">
-          {isDemo && <span className="tc-dashboard-demo-label">APERÇU · DONNÉES FICTIVES</span>}
-          <button className="tc-dashboard-add" type="button" onClick={onAddTrade}><Plus size={16} /> Nouveau trade</button>
-        </div>
       </div>
 
-      <section aria-label="Indicateurs clés" className="tc-kpi-grid">
-        {kpis.map(({ label, value, note, icon: Icon, color, tone }, index) => (
-          <motion.article
-            animate={{ opacity: 1, y: 0 }}
-            className="tc-kpi"
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-            key={label}
-            transition={{ duration: 0.35, delay: shouldReduceMotion ? 0 : index * 0.045 }}
-          >
-            <span className={`tc-kpi-icon ${color}`}><Icon size={16} /></span>
-            <span className="tc-kpi-label">{label}</span>
-            <strong className={tone}>{value}</strong>
-            <small>{note}</small>
-          </motion.article>
-        ))}
-      </section>
+      {/* ================= ROW 2: CHARTS & STATS (4 columns grid) ================= */}
+      <div className="legacy-dashboard-wide-grid grid grid-cols-12 gap-3">
 
-      <section aria-label="Performance et répartition" className="tc-grid tc-dashboard-primary">
-        <DashboardCard className="tc-dashboard-chart-card" icon={Activity} title="Évolution du P&L cumulé">
-          <div className="tc-dashboard-chart-summary">
-            <strong className={netPnl >= 0 ? 'tc-green' : 'tc-red'}>{trades.length ? formatMoney(netPnl) : '—'}</strong>
-            <span>{trades.length ? `${trades.length} trade(s) · ordre chronologique` : 'En attente de vos premiers trades'}</span>
+        {/* Évolution du capital (col-span-5) */}
+        <motion.div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.330, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-sm font-bold text-white tracking-wide">Évolution du capital</h3>
+            <span className="text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-md font-semibold">▲ +12.4%</span>
           </div>
-          {isLoading && !trades.length ? <div className="tc-dashboard-empty">Chargement de vos trades…</div>
-            : pnlPoints.length ? (
-              <div className="tc-real-chart">
-                <div className="tc-chart-y-axis">{axisValues.map((value, index) => <span key={index}>{formatMoney(value)}</span>)}</div>
-                <WebGlPnlChart points={webGlPoints} color={netPnl >= 0 ? '#21d4b0' : '#ff6582'} />
-                <div className="tc-chart-x-axis">
-                  <span>{dateLabel(orderedTrades[0].openedAt)}</span>
-                  <span>{dateLabel(orderedTrades[Math.floor((orderedTrades.length - 1) / 2)].openedAt)}</span>
-                  <span>{dateLabel(orderedTrades[orderedTrades.length - 1].openedAt)}</span>
-                </div>
+
+          <div className="relative h-44 w-full mt-2">
+            <div className="absolute inset-0 flex flex-col justify-between text-[10px] text-slate-500 pointer-events-none">
+              <div className="border-b border-slate-800/60 pb-0.5">$6,000</div>
+              <div className="border-b border-slate-800/60 pb-0.5">$5,500</div>
+              <div className="border-b border-slate-800/60 pb-0.5">$5,000</div>
+              <div className="border-b border-slate-800/60 pb-0.5">$4,500</div>
+              <div className="border-b border-slate-800/60 pb-0.5">$4,000</div>
+              <div className="pb-0.5">$3,500</div>
+            </div>
+
+            <svg className="absolute inset-0 w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 400 150">
+              <defs>
+                <linearGradient id="capitalGradient" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
+                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+                </linearGradient>
+              </defs>
+              <path d="M 0,110 Q 50,90 100,85 T 200,60 T 300,45 T 400,20 L 400,150 L 0,150 Z" fill="url(#capitalGradient)" />
+              <path d="M 0,110 Q 50,90 100,85 T 200,60 T 300,45 T 400,20" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+          </div>
+
+          <div className="flex justify-between text-[10px] text-slate-500 pt-2 border-t border-slate-800/60">
+            <span>01 sept.</span>
+            <span>08 sept.</span>
+            <span>15 sept.</span>
+            <span>22 sept.</span>
+            <span>29 sept.</span>
+            <span>06 oct.</span>
+            <span>13 oct.</span>
+            <span>20 oct.</span>
+            <span>27 oct.</span>
+            <span>31 oct.</span>
+          </div>
+        </motion.div>
+
+        {/* Répartition des trades (col-span-3) */}
+        <motion.div className="col-span-3 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.385, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition des trades</h3>
+          <div className="flex flex-col items-center justify-center my-auto relative">
+            <div className="relative w-32 h-32 flex items-center justify-center">
+              <svg className="w-32 h-32 transform -rotate-90">
+                <circle cx="64" cy="64" r="50" stroke="#f43f5e" strokeWidth="14" fill="transparent" />
+                <circle cx="64" cy="64" r="50" stroke="#06b6d4" strokeWidth="14" fill="transparent" strokeDasharray="314" strokeDashoffset="118" strokeLinecap="round" />
+              </svg>
+              <div className="absolute text-center">
+                <div className="text-xl font-bold text-white">40</div>
+                <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">Trades</div>
               </div>
-            ) : <div className="tc-dashboard-empty">Ajoutez des trades clôturés pour tracer votre performance réelle.</div>}
-        </DashboardCard>
-
-        <DashboardCard icon={Target} title="Résultats des trades">
-          <div className="tc-dashboard-donut-layout">
-            <Donut values={[wins.length, losses.length, breakeven]} colors={['#21d4b0', '#ff6582', '#478fff']}>
-              <strong>{trades.length}</strong><span>Trades</span>
-            </Donut>
-            <div className="tc-dashboard-legend">
-              <span><i className="tc-dot green" />Gagnants <b>{wins.length} · {winRate === null ? '—' : `${winRate.toFixed(1)}%`}</b></span>
-              <span><i className="tc-dot red" />Perdants <b>{losses.length} · {trades.length ? `${(losses.length / trades.length * 100).toFixed(1)}%` : '—'}</b></span>
-              <span><i className="tc-dot blue" />À l’équilibre <b>{breakeven}</b></span>
             </div>
           </div>
-        </DashboardCard>
 
-        <DashboardCard icon={Globe} title="Performance par actif">
-          {assets.length ? <div className="tc-dashboard-bars">
-            {assets.slice(0, 5).map((asset, index) => {
-              const color = bestAssets[index % bestAssets.length].color;
-              return <div className="tc-dashboard-bar-row" key={asset.symbol}>
-                <div><strong>{asset.symbol}</strong><span className={asset.pnl >= 0 ? 'tc-green' : 'tc-red'}>{formatMoney(asset.pnl)}</span></div>
-                <ProgressBar color={color} value={asset.winRate} />
-                <small>{asset.winRate.toFixed(0)}% gagnants · {asset.count} trade(s)</small>
-              </div>;
-            })}
-          </div> : <div className="tc-dashboard-empty">Les résultats par actif apparaîtront ici après vos premières exécutions.</div>}
-        </DashboardCard>
-      </section>
-
-      <section aria-label="Trades et discipline" className="tc-grid tc-dashboard-secondary">
-        <DashboardCard className="tc-dashboard-trades-card" icon={Activity} title="Trades récents">
-          {latestTrades.length ? <div className="tc-dashboard-table-wrap"><table className="tc-dashboard-table">
-            <thead><tr><th>Date</th><th>Actif</th><th>Direction</th><th>Setup</th><th>P&amp;L net</th></tr></thead>
-            <tbody>{latestTrades.map((trade) => <tr key={trade.id}>
-              <td>{dateLabel(trade.openedAt)}</td><td><strong>{trade.symbol}</strong></td>
-              <td><span className={`tc-dashboard-side ${trade.side}`}>{trade.side === 'buy' ? 'ACHAT' : 'VENTE'}</span></td>
-              <td>{trade.setup || '—'}</td>
-              <td className={trade.netPnL >= 0 ? 'tc-green' : 'tc-red'}>{formatMoney(trade.netPnL)}</td>
-            </tr>)}</tbody>
-          </table></div> : <div className="tc-dashboard-empty">{isLoading ? 'Chargement de vos trades…' : 'Votre journal apparaîtra ici après vos premières exécutions.'}</div>}
-        </DashboardCard>
-
-        <DashboardCard icon={SlidersHorizontal} title="Performance des setups">
-          {setups.length ? <div className="tc-dashboard-bars">
-            {setups.slice(0, 5).map((setup, index) => <div className="tc-dashboard-bar-row" key={setup.name}>
-              <div><strong>{setup.name}</strong><span className={setup.pnl >= 0 ? 'tc-green' : 'tc-red'}>{formatMoney(setup.pnl)}</span></div>
-              <ProgressBar color={bestAssets[index % bestAssets.length].color} value={setup.winRate} />
-              <small>{setup.winRate.toFixed(0)}% gagnants · {setup.count} trade(s)</small>
-            </div>)}
-          </div> : <div className="tc-dashboard-empty">Renseignez le setup de vos trades pour comparer vos stratégies.</div>}
-        </DashboardCard>
-
-        <DashboardCard icon={Brain} title="Discipline & journal">
-          <div className="tc-dashboard-discipline">
-            <div className="tc-dashboard-discipline-score">
-              <Donut values={[plannedTrades.filter((trade) => trade.followedPlan).length, plannedTrades.filter((trade) => !trade.followedPlan).length]} colors={['#21d4b0', '#ff6582']}>
-                <strong>{planRate === null ? '—' : `${planRate.toFixed(0)}%`}</strong><span>Plan suivi</span>
-              </Donut>
-              <div><strong>{plannedTrades.length} trade(s) documenté(s)</strong><span>Respect du plan parmi les trades annotés</span></div>
+          <div className="space-y-2 pt-3 border-t border-slate-800/60 text-xs">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-cyan-400"></span>
+                <span className="text-slate-300">Gagnants</span>
+              </div>
+              <span className="font-semibold text-white">25 (62.5%)</span>
             </div>
-            <div className="tc-dashboard-emotions">
-              <span>Journal émotionnel <strong>{trades.length ? `${emotionCount}/${trades.length}` : '—'}</strong></span>
-              {emotionDistribution.slice(0, 4).map((emotion, index) => (
-                <div key={emotion.label}><small>{emotion.label}</small><ProgressBar color={bestAssets[index % bestAssets.length].color} value={emotionCount ? emotion.count / emotionCount * 100 : 0} /><small>{emotion.count}</small></div>
-              ))}
-              {!emotionDistribution.length && <small className="tc-dashboard-muted">Aucune émotion renseignée pour le moment.</small>}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-rose-500"></span>
+                <span className="text-slate-300">Perdants</span>
+              </div>
+              <span className="font-semibold text-white">15 (37.5%)</span>
             </div>
           </div>
-        </DashboardCard>
-      </section>
-    </div>
-  );
-}
+        </motion.div>
 
-export function DashboardPage({ onSignOut }: { onSignOut?: () => Promise<void> }) {
-  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
-    localStorage.getItem('tc-theme') === 'light' ? 'light' : 'dark',
-  );
-  const [activeNav, setActiveNav] = useState('Dashboard');
-  const [collapsedNavGroups, setCollapsedNavGroups] = useState<string[]>([]);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() =>
-    localStorage.getItem('tc-sidebar-collapsed') === 'true',
-  );
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const [isAiAssistantOpen, setIsAiAssistantOpen] = useState(false);
-  const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
-  const [tradeToEdit, setTradeToEdit] = useState<TradeItem | null>(null);
-  const [selectedTrade, setSelectedTrade] = useState<TradeItem | null>(null);
-  const [isRechargeModalOpen, setIsRechargeModalOpen] = useState(false);
-  const [symbolFilter, setSymbolFilter] = useState('');
-
-  const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuthStore();
-  const { trades, total, stats, isLoading, fetchTrades, fetchStats } = useTradesStore();
-  useEffect(() => {
-    localStorage.setItem('tc-theme', theme);
-  }, [theme]);
-  useEffect(() => {
-    localStorage.setItem('tc-sidebar-collapsed', String(sidebarCollapsed));
-  }, [sidebarCollapsed]);
-
-  const availableAssets = useMemo(
-    () => [...new Set([
-      ...(trades.length ? trades : !isLoading && !symbolFilter ? dashboardDemoTrades : []).map((trade) => trade.symbol),
-      ...(symbolFilter ? [symbolFilter] : []),
-    ])].sort(),
-    [trades, symbolFilter, isLoading],
-  );
-
-  useEffect(() => {
-    if (isAuthenticated) {
-      fetchTrades({ symbol: symbolFilter || undefined, limit: 1000 });
-      fetchStats();
-    }
-  }, [isAuthenticated, symbolFilter, fetchTrades, fetchStats]);
-
-  const isDemoDashboard = !trades.length && !isLoading;
-  const navGroups = [
-    { title: '', items: [
-      { label: 'Dashboard', displayLabel: 'Dashboard', icon: LayoutDashboard },
-    ] },
-    { title: 'Analyse Avancée', items: [
-      { label: 'Analyse Technique', displayLabel: 'Technique', icon: BarChart3 },
-      { label: 'Analyse Psychologique', displayLabel: 'Psychologique', icon: Brain },
-    ] },
-    { title: 'Trades', items: [
-    { label: 'Journal de trades', displayLabel: 'Journal de trades', icon: Activity, count: total || (isDemoDashboard ? dashboardDemoTrades.length : 0) },
-      { label: 'Ajouter un trade', displayLabel: 'Ajouter un trade', icon: Plus },
-      { label: 'Télécharger les Trades', displayLabel: 'Exporter les trades', icon: Download },
-    ] },
-    { title: 'Outils', items: [
-      { label: 'Calendrier', displayLabel: 'Calendrier', icon: CalendarDays },
-      { label: 'News', displayLabel: 'News', icon: Newspaper },
-      { label: 'Calculateur (Lot x Swap)', displayLabel: 'Calculateur (Lot x Swap)', icon: Calculator },
-      { label: 'Prix et Comparaisons', displayLabel: 'Prix et Comparaisons', icon: Target },
-    ] },
-    { title: 'Rapports', items: [
-      { label: 'Hebdomadaire', displayLabel: 'Hebdomadaire', icon: FileText },
-      { label: 'Mensuel (Téléchargeable)', displayLabel: 'Mensuel (Téléchargeable)', icon: BarChart3 },
-    ] },
-    { title: '', items: [
-      { label: 'Paramètres', displayLabel: 'Paramètres', icon: Settings },
-    ] },
-  ];
-
-  const computedNetPnL = stats?.totalNetPnL ?? 0;
-  const computedWinRate = stats?.winRate ?? 0;
-  const dashboardTotalTrades = stats?.totalTrades ?? total;
-  const averageNetPnL = dashboardTotalTrades > 0
-    ? (stats?.totalNetPnL ?? computedNetPnL) / dashboardTotalTrades
-    : null;
-  const overviewTrades = isDemoDashboard
-    ? dashboardDemoTrades.filter((trade) => !symbolFilter || trade.symbol === symbolFilter)
-    : trades;
-  const openTradeForm = () => {
-    if (!isAuthenticated) {
-      navigate('/login');
-      return;
-    }
-    setTradeToEdit(null);
-    setIsTradeModalOpen(true);
-  };
-
-  return (
-    <div className={`app-shell tc-app-shell h-screen w-screen overflow-hidden flex bg-[#070b12] text-slate-100 antialiased selection:bg-teal-500/30 ${sidebarCollapsed ? 'sidebar-collapsed' : ''} ${mobileNavOpen ? 'mobile-nav-open' : ''}`} data-theme={theme}>
-      {mobileNavOpen && <button aria-label="Fermer le menu" className="tc-mobile-nav-backdrop" onClick={() => setMobileNavOpen(false)} type="button" />}
-      {/* Sidebar - Fixée et scrollable verticalement */}
-      <aside className="sidebar flex flex-col h-full w-64 border-r border-slate-800/80 bg-[#0b111a]/95 backdrop-blur-xl shrink-0 z-20">
-        <a className="brand flex items-center gap-3 px-6 py-5 border-b border-slate-800/60" href="/dashboard" aria-label="TradeConnect accueil">
-          <span className="brand-mark flex items-center justify-center w-8 h-8 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20">
-            <svg aria-hidden="true" viewBox="0 0 42 32" className="w-4 h-4 fill-current"><path d="M1 30 12 14l6 8L27 3l8 13 3-5 4 19H1Z" /><path d="m12 14 6 8 9-19 4 8-5-2-4 6-4-4-3 7Z" /></svg>
-          </span>
-          <span className="brand-copy flex flex-col">
-            <span className="font-bold text-sm tracking-wide text-slate-200">Trade <span className="text-teal-400">Connect</span></span>
-            <small className="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Journal Pro</small>
-          </span>
-        </a>
-        <button
-          aria-label={sidebarCollapsed ? 'Développer la barre latérale' : 'Réduire la barre latérale'}
-          aria-pressed={sidebarCollapsed}
-          className="tc-sidebar-toggle"
-          onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
-          title={sidebarCollapsed ? 'Développer la barre latérale' : 'Réduire la barre latérale'}
-          type="button"
-        >
-          {sidebarCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-        </button>
-        <button
-          aria-label="Ajouter un trade"
-          className="tc-sidebar-add-trade"
-          onClick={openTradeForm}
-          title="Ajouter un trade"
-          type="button"
-        >
-          <Plus aria-hidden="true" size={16} />
-          <span>Ajouter un trade</span>
-        </button>
-
-        <nav className="main-nav flex-1 overflow-y-auto px-3 py-4 space-y-6 custom-scrollbar" aria-label="Navigation principale">
-          {navGroups.map((group) => (
-            <div className="nav-group space-y-1" key={group.title || group.items[0].label}>
-              {group.title && (
-                <button
-                  aria-expanded={!collapsedNavGroups.includes(group.title)}
-                  className="nav-label w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold text-slate-400 uppercase tracking-wider hover:text-slate-200 transition-colors"
-                  onClick={() => setCollapsedNavGroups((collapsed) => collapsed.includes(group.title)
-                    ? collapsed.filter((title) => title !== group.title)
-                    : [...collapsed, group.title])}
-                  type="button"
-                >
-                  <span>{group.title}</span><ChevronDown size={12} className={`transition-transform duration-200 ${collapsedNavGroups.includes(group.title) ? '-rotate-90' : ''}`} />
-                </button>
-              )}
-              {!collapsedNavGroups.includes(group.title) && group.items.map(({ label, displayLabel, icon: Icon, count }) => (
-                <button
-                  aria-label={displayLabel}
-                  className={`nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-medium transition-all duration-150 group ${group.title ? 'nested' : ''} ${
-                    activeNav === label
-                      ? 'active bg-teal-500/12 text-teal-400 border border-teal-500/25 shadow-sm shadow-teal-500/5'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
-                  }`}
-                  key={label}
-                  onClick={() => {
-                    setMobileNavOpen(false);
-                    if (label === 'Connecter un broker') {
-                      navigate('/connect-broker');
-                      return;
-                    }
-                    if (label === 'Ajouter un trade' && !isAuthenticated) {
-                      navigate('/login');
-                      return;
-                    }
-                    if (label === 'Ajouter un trade') openTradeForm();
-                    setActiveNav(label);
-                  }}
-                  title={displayLabel}
-                  type="button"
-                >
-                  <Icon size={16} className={`transition-colors ${activeNav === label ? 'text-teal-400' : 'text-slate-400 group-hover:text-slate-200'}`} />
-                  <span className="truncate flex-1 text-left">{displayLabel}</span>
-                  {typeof count === 'number' && (
-                    <span className="nav-count px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-slate-300 border border-slate-700">
-                      {count}
-                    </span>
-                  )}
-                </button>
-              ))}
+        {/* Meilleurs actifs (col-span-2) */}
+        <motion.div className="col-span-2 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.440, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-4">Meilleurs actifs</h3>
+          <div className="space-y-4 text-xs">
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="font-semibold text-white flex items-center gap-1.5">🪙 XAUUSD</span>
+                <span className="text-slate-400">68%</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-full" style={{ width: '68%' }}></div>
+              </div>
             </div>
-          ))}
-        </nav>
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="font-semibold text-white flex items-center gap-1.5">🇪🇺 EURUSD</span>
+                <span className="text-slate-400">18%</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-gradient-to-r from-blue-500 to-blue-400 h-full rounded-full" style={{ width: '18%' }}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="font-semibold text-white flex items-center gap-1.5">🇬🇧 GBPUSD</span>
+                <span className="text-slate-400">8%</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-gradient-to-r from-red-500 to-rose-400 h-full rounded-full" style={{ width: '8%' }}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="font-semibold text-white flex items-center gap-1.5">🇯🇵 USDJPY</span>
+                <span className="text-slate-400">6%</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-gradient-to-r from-slate-400 to-slate-200 h-full rounded-full" style={{ width: '6%' }}></div>
+              </div>
+            </div>
+          </div>
+          <div></div>
+        </motion.div>
 
-        <div className="sidebar-bottom p-4 border-t border-slate-800/60 bg-[#080e17]/60">
-          <p className="tc-sidebar-quote text-[11px] italic text-slate-400 mb-3 leading-relaxed">« Chaque trade est une leçon, chaque erreur est une opportunité d'évolution. »</p>
-          <div aria-label="Trade Connect" className="tc-sidebar-brand flex items-center gap-2.5 pt-2 border-t border-slate-800/40">
-            <span className="w-5 h-5 flex items-center justify-center rounded bg-teal-500/10 text-teal-400">
-              <svg aria-hidden="true" viewBox="0 0 90 44" className="w-3 h-3 fill-current"><path d="M3 40 24 13l10 12L49 4l16 22 8-11 14 25H3Z" /><path d="m23 14 11 11 15-21 7 11-7-3-7 7-5-5-8 12Z" /></svg>
-            </span>
-            <div className="flex flex-col">
-              <strong className="text-xs font-semibold text-slate-200">Trade Connect</strong>
-              <span className="text-[10px] text-teal-400 font-medium">Smarter &amp; Faster</span>
+        {/* Performance par session (col-span-2) */}
+        <motion.div className="col-span-2 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.495, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-2">Performance par session</h3>
+          <div className="flex items-end justify-between h-36 px-2 pt-6 pb-2 border-b border-slate-800/60">
+            <div className="flex flex-col items-center gap-1">
+              <div className="w-8 bg-blue-500/40 rounded-t-md h-10 flex items-start justify-center pt-1 text-[10px] text-cyan-300 font-bold"></div>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <div className="w-8 bg-amber-500 rounded-t-md h-24 flex items-start justify-center pt-1 text-[10px] text-white font-bold"></div>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <div className="w-8 bg-purple-600 rounded-t-md h-32 flex items-start justify-center pt-1 text-[10px] text-white font-bold"></div>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 text-center text-[10px] text-slate-400 pt-3">
+            <div>
+              <div className="font-semibold text-white">Asie</div>
+              <div className="text-cyan-400 font-bold mt-0.5">12%</div>
+            </div>
+            <div>
+              <div className="font-semibold text-white">Londres</div>
+              <div className="text-amber-400 font-bold mt-0.5">34%</div>
+            </div>
+            <div>
+              <div className="font-semibold text-white">New York</div>
+              <div className="text-purple-400 font-bold mt-0.5">54%</div>
+            </div>
+          </div>
+        </motion.div>
+
+      </div>
+
+      {/* ================= ROW 3: TABLE, STATS & MOTIVATION BANNER ================= */}
+      <div className="legacy-dashboard-wide-grid grid grid-cols-12 gap-3">
+
+        {/* Derniers trades ($) (col-span-5) */}
+        <motion.div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-4">Derniers trades ($)</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="text-slate-400 border-b border-slate-800/80 pb-2">
+                  <th className="pb-2.5 font-medium">Date / Heure</th>
+                  <th className="pb-2.5 font-medium">Paire</th>
+                  <th className="pb-2.5 font-medium">Sens</th>
+                  <th className="pb-2.5 font-medium">Résultat</th>
+                  <th className="pb-2.5 font-medium">R/R</th>
+                  <th className="pb-2.5 font-medium text-right">P&L</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/40 text-slate-300">
+                <tr>
+                  <td className="py-2.5 text-[11px] text-slate-400">26 Sep 2025 14:23</td>
+                  <td className="py-2.5 font-semibold text-white">EURUSD</td>
+                  <td className="py-2.5"><span className="text-emerald-400 font-bold text-[11px]">BUY</span></td>
+                  <td className="py-2.5 text-emerald-400">+48.20$</td>
+                  <td className="py-2.5">1:2.1</td>
+                  <td className="py-2.5 text-right font-semibold text-emerald-400">+48.20$</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 text-[11px] text-slate-400">25 Sep 2025 10:12</td>
+                  <td className="py-2.5 font-semibold text-white">XAUUSD</td>
+                  <td className="py-2.5"><span className="text-rose-500 font-bold text-[11px]">SELL</span></td>
+                  <td className="py-2.5 text-rose-400">-22.50$</td>
+                  <td className="py-2.5">1:1.2</td>
+                  <td className="py-2.5 text-right font-semibold text-rose-400">-22.50$</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 text-[11px] text-slate-400">24 Sep 2025 16:45</td>
+                  <td className="py-2.5 font-semibold text-white">GBPUSD</td>
+                  <td className="py-2.5"><span className="text-emerald-400 font-bold text-[11px]">BUY</span></td>
+                  <td className="py-2.5 text-emerald-400">+64.30$</td>
+                  <td className="py-2.5">1:2.8</td>
+                  <td className="py-2.5 text-right font-semibold text-emerald-400">+64.30$</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 text-[11px] text-slate-400">23 Sep 2025 11:30</td>
+                  <td className="py-2.5 font-semibold text-white">XAUUSD</td>
+                  <td className="py-2.5"><span className="text-rose-500 font-bold text-[11px]">SELL</span></td>
+                  <td className="py-2.5 text-emerald-400">+37.10$</td>
+                  <td className="py-2.5">1:1.8</td>
+                  <td className="py-2.5 text-right font-semibold text-emerald-400">+37.10$</td>
+                </tr>
+                <tr>
+                  <td className="py-2.5 text-[11px] text-slate-400">22 Sep 2025 15:20</td>
+                  <td className="py-2.5 font-semibold text-white">EURUSD</td>
+                  <td className="py-2.5"><span className="text-emerald-400 font-bold text-[11px]">BUY</span></td>
+                  <td className="py-2.5 text-rose-400">-18.40$</td>
+                  <td className="py-2.5">1:1.3</td>
+                  <td className="py-2.5 text-right font-semibold text-rose-400">-18.40$</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </motion.div>
+
+        {/* Statistiques globales (col-span-4) */}
+        <motion.div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Statistiques globales</h3>
+          <div className="grid grid-cols-4 gap-3 text-xs">
+            <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
+              <div className="text-[11px] text-slate-400 mb-1">Total trades</div>
+              <div className="text-lg font-bold text-white">40</div>
+            </div>
+            <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
+              <div className="text-[11px] text-slate-400 mb-1">Gagnants</div>
+              <div className="text-lg font-bold text-emerald-400">25</div>
+            </div>
+            <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
+              <div className="text-[11px] text-slate-400 mb-1">Perdants</div>
+              <div className="text-lg font-bold text-rose-500">15</div>
+            </div>
+            <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
+              <div className="text-[11px] text-slate-400 mb-1">Winrate</div>
+              <div className="text-lg font-bold text-cyan-400">62.5%</div>
+            </div>
+            <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
+              <div className="text-[11px] text-slate-400 mb-1">R/R moyen</div>
+              <div className="text-lg font-bold text-white">1.83</div>
+            </div>
+            <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
+              <div className="text-[11px] text-slate-400 mb-1">P&L moyen</div>
+              <div className="text-base font-bold text-emerald-400">+$49.94</div>
+            </div>
+            <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
+              <div className="text-[11px] text-slate-400 mb-1">Perte moyenne</div>
+              <div className="text-base font-bold text-rose-400">-$32.17</div>
+            </div>
+            <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
+              <div className="text-[11px] text-slate-400 mb-1">Durée moyenne</div>
+              <div className="text-sm font-bold text-white">2h 14m</div>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Banner Motivation / Montagne (col-span-3) */}
+        <div className="col-span-3 bg-gradient-to-br from-blue-900/40 via-indigo-950/60 to-[#111827] border border-blue-500/30 p-5 rounded-2xl shadow-lg relative overflow-hidden flex flex-col justify-between">
+          <div className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at top right, rgba(59,130,246,0.4), transparent 50%)' }}></div>
+          <div className="relative z-10 space-y-3">
+            <span className="text-2xl">❝</span>
+            <h4 className="font-bold text-sm text-white leading-snug">
+              La discipline transforme un plan en résultats.
+            </h4>
+            <p className="text-xs text-slate-400">Continue, tu es sur la bonne voie !</p>
+          </div>
+          <div className="relative z-10 pt-4 flex items-center justify-between">
+            <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
+              ↗
+            </div>
+            <div className="w-24 h-12 bg-gradient-to-t from-slate-900 to-transparent flex items-end justify-center rounded-lg border border-slate-700/50 opacity-90 overflow-hidden">
+              <div className="text-[9px] text-slate-400 tracking-tighter pb-1">⛰️ ALPS PEAK</div>
             </div>
           </div>
         </div>
-      </aside>
 
-      {/* Main Content Area - Pleine largeur et hauteur, scrollable */}
-      <main className="main-content flex-1 flex flex-col h-full overflow-hidden bg-[#070b12]">
-        {/* Topbar fixe */}
-        <header className="topbar flex items-center justify-between px-8 py-4 border-b border-slate-800/80 bg-[#0b111a]/80 backdrop-blur-md shrink-0 z-10">
-          <button
-            aria-expanded={mobileNavOpen}
-            aria-label={mobileNavOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-            className="tc-mobile-nav-toggle"
-            onClick={() => setMobileNavOpen((open) => !open)}
-            type="button"
-          >
-            {mobileNavOpen ? <X size={19} /> : <Menu size={19} />}
-          </button>
-          <div className="dashboard-page-title">
-            <h1 className="text-lg font-bold text-slate-100 tracking-tight">
-              {activeNav === 'Analyse Psychologique'
-                ? 'Analyse psychologique avancée'
-                : activeNav === 'Analyse Technique'
-                  ? 'Analyse Avancée – Technique'
-                  : activeNav}
-            </h1>
-            <p className="text-xs text-slate-400">
-              {activeNav === 'Analyse Psychologique'
-                ? 'Repérez les émotions qui accompagnent vos trades et renforcez votre discipline.'
-                : activeNav === 'Analyse Technique'
-                ? 'Toutes vos statistiques et données techniques au même endroit.'
-                : activeNav === 'Détail du trade'
-                  ? 'Consultez les niveaux et les informations enregistrés pour cette exécution.'
-                : 'Vue d’ensemble de votre performance et de votre progression.'}
-            </p>
-          </div>
-          <div className="topbar-actions flex items-center gap-3">
-            <div className="tc-header-select tc-period-badge flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs text-slate-300" aria-label="Période : toute l’activité">
-              <CalendarDays size={13} className="text-teal-400" />
-              <span>Toute l’activité</span>
-            </div>
+      </div>
 
-            <label className="tc-header-select tc-asset-select flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 text-xs text-slate-300 cursor-pointer hover:border-slate-700 transition-colors">
-              <select
-                aria-label="Actif sélectionné"
-                value={symbolFilter || 'Tous les actifs'}
-                onChange={(event) => setSymbolFilter(event.target.value === 'Tous les actifs' ? '' : event.target.value)}
-                className="bg-transparent text-slate-200 outline-none cursor-pointer"
-              >
-                <option className="bg-slate-900">Tous les actifs</option>
-                {availableAssets.map((asset) => <option key={asset} className="bg-slate-900">{asset}</option>)}
-              </select>
-              <ChevronDown size={12} className="text-slate-400" />
-            </label>
+      {/* ================= ROW 4: P&L BREAKDOWN, SETUP & PAIRS ================= */}
+      <div className="legacy-dashboard-quad-grid grid grid-cols-4 gap-3">
 
-            <button
-              className="icon-button tc-theme-button p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-all"
-              aria-label={`Activer le thème ${theme === 'dark' ? 'clair' : 'sombre'}`}
-              onClick={() => setTheme((current) => current === 'dark' ? 'light' : 'dark')}
-              title={`Activer le thème ${theme === 'dark' ? 'clair' : 'sombre'}`}
-              type="button"
-            >
-              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
-            </button>
-
-            <button className="icon-button notification-button relative p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 transition-all" aria-label="Notifications" type="button">
-              <Bell size={15} />
-              <span className="tc-notification-count absolute -top-1 -right-1 w-4 h-4 rounded-full bg-teal-500 text-[9px] font-bold text-slate-950 flex items-center justify-center">1</span>
-            </button>
-
-            <button
-              className="tc-user-chip flex items-center gap-2.5 pl-2 pr-3 py-1.5 rounded-xl bg-slate-900/80 border border-slate-800 hover:border-slate-700 transition-all cursor-pointer"
-              type="button"
-              onClick={async () => {
-                if (isAuthenticated) {
-                  await onSignOut?.();
-                  navigate('/');
-                } else {
-                  navigate('/login');
-                }
-              }}
-            >
-              <span className="profile-avatar small flex items-center justify-center w-7 h-7 rounded-lg bg-teal-500/20 text-teal-400 font-bold text-xs border border-teal-500/30">{isAuthenticated ? user?.displayName.split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'LN' : 'VI'}</span>
-              <div className="flex flex-col text-left">
-                <strong className="text-xs font-semibold text-slate-200 leading-tight">{user?.displayName || (isAuthenticated ? 'Lesdy Ntima' : 'Visiteur')}</strong>
-                <small className="tc-account-plan text-[10px] text-slate-400">{!isAuthenticated ? 'Aperçu' : user?.plan === 'pro' ? 'Premium' : 'Gratuit'}</small>
+        {/* Répartition du P&L */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition du P&L</h3>
+          <div className="flex flex-col items-center justify-center my-auto relative">
+            <div className="relative w-28 h-28 flex items-center justify-center">
+              <svg className="w-28 h-28 transform -rotate-90">
+                <circle cx="56" cy="56" r="44" stroke="#f43f5e" strokeWidth="12" fill="transparent" />
+                <circle cx="56" cy="56" r="44" stroke="#00f59b" strokeWidth="12" fill="transparent" strokeDasharray="276" strokeDashoffset="48" strokeLinecap="round" />
+              </svg>
+              <div className="absolute text-center">
+                <div className="text-sm font-bold text-emerald-400">$1,248.50</div>
+                <div className="text-[9px] text-slate-400 uppercase tracking-wider">P&L total</div>
               </div>
-              <ChevronDown size={12} className="text-slate-400 ml-1" />
-            </button>
+            </div>
           </div>
-        </header>
 
-        {/* Contenu principal scrollable */}
-        <div className="page-content flex-1 overflow-y-auto p-8 custom-scrollbar">
-          {activeNav === 'Dashboard' && (
-            <DashboardOverview
-              trades={overviewTrades}
-              isLoading={isLoading}
-              isDemo={isDemoDashboard}
-              onAddTrade={openTradeForm}
-            />
-          )}
+          <div className="space-y-2 pt-3 border-t border-slate-800/60 text-xs">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span className="text-slate-300">Gains</span>
+              </div>
+              <div className="text-right">
+                <span className="font-semibold text-white">82.4%</span>
+                <div className="text-[10px] text-emerald-400">+1,027.60$</div>
+              </div>
+            </div>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span className="text-slate-300">Pertes</span>
+              </div>
+              <div className="text-right">
+                <span className="font-semibold text-white">17.6%</span>
+                <div className="text-[10px] text-rose-400">-220.10$</div>
+              </div>
+            </div>
+          </div>
+        </motion.div>
 
-          {activeNav === 'legacy dashboard' && (
-            <>
-              <section className="welcome-row flex items-center justify-between mb-8">
-                <div>
-                  <p className="eyebrow flex items-center gap-2 text-xs font-semibold text-teal-400 mb-1">
-                    <span className="status-dot w-2 h-2 rounded-full bg-teal-400 animate-pulse" /> SESSION EN COURS · FOREX &amp; INDICES
-                  </p>
-                  <h1 className="text-2xl font-bold text-slate-100 flex items-center gap-2">
-                    Bonjour {user?.displayName || 'Jean'} <span className="wave text-amber-400">✦</span>
-                  </h1>
-                  <p className="text-sm text-slate-400 mt-0.5">Voici la synthèse de votre activité et de votre discipline d'exécution.</p>
-                </div>
-                <button
-                  className="primary-button flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-semibold text-xs transition-all shadow-lg shadow-teal-500/20 cursor-pointer"
-                  type="button"
-                  onClick={openTradeForm}
-                >
-                  <Plus size={16} /> Nouveau trade
-                </button>
-              </section>
+        {/* Performance par type de setup */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-4">Performance par type de setup</h3>
+          <div className="space-y-3 text-xs">
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300">Order Block (OB)</span>
+                <span className="font-semibold text-white">72.4%</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-cyan-400 h-full rounded-full" style={{ width: '72.4%' }}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300">FVG</span>
+                <span className="font-semibold text-white">64.1%</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-blue-500 h-full rounded-full" style={{ width: '64.1%' }}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300">Breakout</span>
+                <span className="font-semibold text-white">58.7%</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-indigo-500 h-full rounded-full" style={{ width: '58.7%' }}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300">Rejet de prix</span>
+                <span className="font-semibold text-white">51.1%</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-amber-500 h-full rounded-full" style={{ width: '51.1%' }}></div>
+              </div>
+            </div>
+            <div>
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300">Autres</span>
+                <span className="font-semibold text-white">43.6%</span>
+              </div>
+              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                <div className="bg-rose-500 h-full rounded-full" style={{ width: '43.6%' }}></div>
+              </div>
+            </div>
+          </div>
+          <div></div>
+        </motion.div>
 
-              {/* Metrics Grid */}
-              <section className="metrics-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-8" aria-label="Indicateurs de performance">
-                <article className="metric-card bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between backdrop-blur-sm">
-                  <div className="metric-heading flex items-center justify-between text-slate-400 text-xs font-medium mb-3">
-                    <span>Trades enregistrés</span>
-                    <span className="metric-icon p-2 rounded-xl bg-slate-800 text-teal-400"><Wallet size={15} /></span>
-                  </div>
-                  <strong className="metric-value text-xl font-bold text-slate-100 mb-2">{dashboardTotalTrades}</strong>
-                  <div className="metric-foot text-[11px] text-slate-400">
-                    <span>Trades clôturés dans votre journal</span>
-                  </div>
-                </article>
+        {/* Répartition des paires */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition des paires</h3>
+          <div className="flex flex-col items-center justify-center my-auto relative">
+            <div className="relative w-28 h-28 flex items-center justify-center">
+              <svg className="w-28 h-28 transform -rotate-90">
+                <circle cx="56" cy="56" r="44" stroke="#3b82f6" strokeWidth="12" fill="transparent" />
+                <circle cx="56" cy="56" r="44" stroke="#06b6d4" strokeWidth="12" fill="transparent" strokeDasharray="276" strokeDashoffset="88" strokeLinecap="round" />
+              </svg>
+              <div className="absolute text-center">
+                <div className="text-lg font-bold text-white">40</div>
+                <div className="text-[9px] text-slate-400 uppercase tracking-wider">Trades</div>
+              </div>
+            </div>
+          </div>
 
-                <article className="metric-card bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between backdrop-blur-sm">
-                  <div className="metric-heading flex items-center justify-between text-slate-400 text-xs font-medium mb-3">
-                    <span>P&amp;L net total</span>
-                    <span className="metric-icon p-2 rounded-xl bg-slate-800 text-teal-400"><Activity size={15} /></span>
-                  </div>
-                  <strong className={`metric-value text-xl font-bold mb-2 ${computedNetPnL >= 0 ? 'text-teal-400' : 'text-rose-500'}`}>
-                    {computedNetPnL >= 0 ? `+$${computedNetPnL.toFixed(2)}` : `-$${Math.abs(computedNetPnL).toFixed(2)}`}
-                  </strong>
-                  <div className="metric-foot text-[11px] text-slate-400">
-                    <span className="neutral-hint">Profit + Comm + Swap</span>
-                  </div>
-                </article>
+          <div className="space-y-1.5 pt-3 border-t border-slate-800/60 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-1.5">🪙 XAUUSD</span>
+              <span className="font-semibold text-white">68%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-1.5">🇪🇺 EURUSD</span>
+              <span className="font-semibold text-white">18%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-1.5">🇬🇧 GBPUSD</span>
+              <span className="font-semibold text-white">8%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-1.5">🇯🇵 USDJPY</span>
+              <span className="font-semibold text-white">6%</span>
+            </div>
+          </div>
+        </motion.div>
 
-                <article className="metric-card bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between backdrop-blur-sm">
-                  <div className="metric-heading flex items-center justify-between text-slate-400 text-xs font-medium mb-3">
-                    <span>Taux de réussite</span>
-                    <span className="metric-icon p-2 rounded-xl bg-slate-800 text-blue-400"><BarChart3 size={15} /></span>
-                  </div>
-                  <strong className="metric-value text-xl font-bold text-slate-100 mb-2">{computedWinRate}<span className="percent text-sm font-normal text-slate-400">%</span></strong>
-                  <div className="metric-foot text-[11px] text-slate-400 flex items-center gap-1.5">
-                    <span className="trend up text-teal-400 flex items-center font-medium"><ArrowUpRight size={13} /> {stats?.winningTrades ?? 18} wins</span>
-                    <span>sur {stats?.totalTrades ?? 24} trades</span>
-                  </div>
-                </article>
+        {/* Graphique des résultats par type de trade */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-2">Graphique des résultats par type de trade</h3>
+          <div className="flex items-end justify-around h-28 px-4 pt-4 pb-2 border-b border-slate-800/60">
+            <div className="flex flex-col items-center gap-1">
+              <div className="w-12 bg-emerald-500 rounded-t-md h-20 flex items-start justify-center pt-1 text-[11px] text-slate-950 font-bold">52%</div>
+              <span className="text-[11px] text-slate-400">Acheteur</span>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <div className="w-12 bg-rose-500 rounded-t-md h-16 flex items-start justify-center pt-1 text-[11px] text-white font-bold">48%</div>
+              <span className="text-[11px] text-slate-400">Vendeur</span>
+            </div>
+          </div>
+          <div className="pt-3 space-y-1 text-xs">
+            <div className="text-[11px] font-semibold text-slate-400 mb-1">R/R par type</div>
+            <div className="flex justify-between items-center text-slate-300">
+              <span className="flex items-center gap-1 text-emerald-400">↗ Acheteur</span>
+              <span className="font-bold text-white">1.9</span>
+            </div>
+            <div className="flex justify-between items-center text-slate-300">
+              <span className="flex items-center gap-1 text-rose-400">↘ Vendeur</span>
+              <span className="font-bold text-white">1.7</span>
+            </div>
+          </div>
+        </motion.div>
 
-                <article className="metric-card bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between backdrop-blur-sm">
-                  <div className="metric-heading flex items-center justify-between text-slate-400 text-xs font-medium mb-3">
-                    <span>Gain net moyen / trade</span>
-                    <span className="metric-icon p-2 rounded-xl bg-slate-800 text-teal-400"><ArrowUpRight size={15} /></span>
-                  </div>
-                  <strong className={`metric-value text-xl font-bold mb-2 ${averageNetPnL === null ? '' : averageNetPnL >= 0 ? 'text-teal-400' : 'text-rose-500'}`}>
-                    {averageNetPnL === null ? '—' : `${averageNetPnL >= 0 ? '+' : '-'}$${Math.abs(averageNetPnL).toFixed(2)}`}
-                  </strong>
-                  <div className="metric-foot text-[11px] text-slate-400">
-                    <span>Calculé à partir du P&amp;L net total</span>
-                  </div>
-                </article>
+      </div>
 
-                <article className="metric-card bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between backdrop-blur-sm">
-                  <div className="metric-heading flex items-center justify-between text-slate-400 text-xs font-medium mb-3">
-                    <span>Profit factor</span>
-                    <span className="metric-icon p-2 rounded-xl bg-slate-800 text-purple-400"><Target size={15} /></span>
-                  </div>
-                  <strong className="metric-value text-xl font-bold text-slate-100 mb-2">
-                    {stats && Number.isFinite(stats.profitFactor) ? stats.profitFactor.toFixed(2) : '—'}
-                  </strong>
-                  <div className="metric-foot text-[11px] text-slate-400">
-                    <span>Basé sur vos trades clôturés</span>
-                  </div>
-                </article>
+      {/* ================= ROW 5: BEHAVIORAL ANALYSIS & GENERAL STATUS ================= */}
+      <div className="legacy-dashboard-quad-grid legacy-dashboard-behavior-grid grid grid-cols-4 gap-3">
 
-                <article className="metric-card bg-slate-900/60 border border-slate-800/80 rounded-2xl p-5 flex flex-col justify-between backdrop-blur-sm">
-                  <div className="metric-heading flex items-center justify-between text-slate-400 text-xs font-medium mb-3">
-                    <span>Crédits IA</span>
-                    <span className="metric-icon p-2 rounded-xl bg-slate-800 text-amber-400"><Brain size={15} /></span>
-                  </div>
-                  <strong className="metric-value text-xl font-bold text-amber-400 mb-2">
-                    {user?.credits ?? 3}
-                  </strong>
-                  <div className="metric-foot text-[11px]">
-                    <button
-                      type="button"
-                      className="text-button text-teal-400 hover:text-teal-300 font-medium cursor-pointer transition-colors"
-                      onClick={() => setIsRechargeModalOpen(true)}
-                    >
-                      Recharger des crédits →
-                    </button>
-                  </div>
-                </article>
-              </section>
-            </>
-          )}
-          {activeNav !== 'Dashboard' && activeNav !== 'legacy dashboard' && (
-            <Suspense fallback={<div className="workspace-empty">Chargement de votre analyse…</div>}>
-              <WorkspacePages
-                page={activeNav}
-                trades={trades}
-                onAddTrade={openTradeForm}
-                onNavigate={setActiveNav}
-                onSelectTrade={(trade) => {
-                  setSelectedTrade(trade);
-                  setActiveNav('Détail du trade');
-                }}
-                onBackToJournal={() => {
-                  setSelectedTrade(null);
-                  setActiveNav('Journal de trades');
-                }}
-                selectedTrade={selectedTrade}
-              />
-            </Suspense>
-          )}
-        </div>
-      </main>
+        {/* Analyse du comportement de trading (col-span-1) */}
+        <motion.div className="col-span-1 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Analyse du comportement de trading</h3>
+          <div className="grid grid-cols-5 gap-3">
+            <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
+              <div className="text-[11px] text-slate-400">Taux de respect du plan</div>
+              <div>
+                <div className="text-xl font-bold text-white">78%</div>
+                <div className="text-[10px] text-emerald-400 font-semibold mt-0.5">▲ 12%</div>
+              </div>
+              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1">
+                <div className="bg-emerald-400 h-full rounded-full" style={{ width: '78%' }}></div>
+              </div>
+            </div>
+            <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
+              <div className="text-[11px] text-slate-400">Taux de sur-trading</div>
+              <div>
+                <div className="text-xl font-bold text-white">18%</div>
+                <div className="text-[10px] text-rose-400 font-semibold mt-0.5">▼ -6%</div>
+              </div>
+              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1">
+                <div className="bg-rose-500 h-full rounded-full" style={{ width: '18%' }}></div>
+              </div>
+            </div>
+            <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
+              <div className="text-[11px] text-slate-400">Contrôle émotionnel</div>
+              <div>
+                <div className="text-xl font-bold text-white">71%</div>
+                <div className="text-[10px] text-emerald-400 font-semibold mt-0.5">▲ +9%</div>
+              </div>
+              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1">
+                <div className="bg-emerald-400 h-full rounded-full" style={{ width: '71%' }}></div>
+              </div>
+            </div>
+            <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
+              <div className="text-[11px] text-slate-400">Taux de FOMO</div>
+              <div>
+                <div className="text-xl font-bold text-white">22%</div>
+                <div className="text-[10px] text-rose-400 font-semibold mt-0.5">▼ -14%</div>
+              </div>
+              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1">
+                <div className="bg-amber-500 h-full rounded-full" style={{ width: '22%' }}></div>
+              </div>
+            </div>
+            <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
+              <div className="text-[11px] text-slate-400">Taux de revenge trading</div>
+              <div>
+                <div className="text-xl font-bold text-white">12%</div>
+                <div className="text-[10px] text-rose-400 font-semibold mt-0.5">▼ -8%</div>
+              </div>
+              <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-1">
+                <div className="bg-rose-500 h-full rounded-full" style={{ width: '12%' }}></div>
+              </div>
+            </div>
+          </div>
+          <div></div>
+        </motion.div>
 
-      {!isAiAssistantOpen && (
-        <button
-          aria-label="Ouvrir l’assistant TradeConnect"
-          className="tc-ai-launcher"
-          onClick={() => setIsAiAssistantOpen(true)}
-          title="Assistant TradeConnect"
-          type="button"
-        >
-          <MessageCircle aria-hidden="true" size={21} />
-          <span>Assistant</span>
-        </button>
-      )}
-      {isAiAssistantOpen && (
-        <AiAssistantModal
-          isAuthenticated={isAuthenticated}
-          onClose={() => setIsAiAssistantOpen(false)}
-          onSignIn={() => {
-            setIsAiAssistantOpen(false);
-            navigate('/login');
-          }}
-        />
-      )}
-      {/* Modales système */}
-      {isTradeModalOpen && (
-        <TradeModal
-          isOpen={isTradeModalOpen}
-          tradeToEdit={tradeToEdit}
-          onClose={() => {
-            setIsTradeModalOpen(false);
-            setTradeToEdit(null);
-          }}
-        />
-      )}
-      <RechargeCreditsModal isOpen={isRechargeModalOpen} onClose={() => setIsRechargeModalOpen(false)} />
+        {/* Principales forces */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Principales forces</h3>
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-2">✓ Discipline</span>
+              <span className="font-bold text-emerald-400">82%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-2">✓ Gestion du risque</span>
+              <span className="font-bold text-emerald-400">76%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-2">✓ Patience</span>
+              <span className="font-bold text-emerald-400">71%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-2">✓ Analyse technique</span>
+              <span className="font-bold text-emerald-400">68%</span>
+            </div>
+          </div>
+          <div></div>
+        </motion.div>
+
+        {/* Principales faiblesses */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Principales faiblesses</h3>
+          <div className="space-y-3 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-2">✕ FOMO</span>
+              <span className="font-bold text-rose-400">42%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-2">✕ Impulsivité</span>
+              <span className="font-bold text-rose-400">38%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-2">✕ Stress</span>
+              <span className="font-bold text-rose-400">34%</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-slate-300 flex items-center gap-2">✕ Sur-trading</span>
+              <span className="font-bold text-rose-400">22%</span>
+            </div>
+          </div>
+          <div></div>
+        </motion.div>
+
+        {/* État général */}
+        <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-2">État général</h3>
+          <div className="flex items-center justify-between my-auto">
+            <div>
+              <div className="text-lg font-bold text-emerald-400">Bon</div>
+              <div className="text-xs text-slate-400 font-semibold">71/100</div>
+            </div>
+            <div className="relative w-16 h-16 flex items-center justify-center">
+              <svg className="w-16 h-16 transform -rotate-90">
+                <circle cx="32" cy="32" r="26" stroke="#1e293b" strokeWidth="6" fill="transparent" />
+                <circle cx="32" cy="32" r="26" stroke="#10b981" strokeWidth="6" fill="transparent" strokeDasharray="163" strokeDashoffset="47" strokeLinecap="round" />
+              </svg>
+            </div>
+          </div>
+          <div className="pt-3 border-t border-slate-800/60 text-[11px] text-emerald-400 font-semibold">
+            ▲ +8% vs mois précédent
+          </div>
+        </motion.div>
+
+      </div>
+
     </div>
   );
 }
