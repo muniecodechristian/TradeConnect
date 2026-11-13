@@ -430,7 +430,6 @@ export function GlobalSidebar() {
             to="/dashboard"
           >
             <House className="w-5 h-5" />
-            <span>Accueil</span>
           </Link>
           <button
             aria-expanded={notificationsOpen}
@@ -440,7 +439,6 @@ export function GlobalSidebar() {
             type="button"
           >
             <Bell className="w-5 h-5" />
-            <span>Notifications</span>
             <span className="tradeconnect-notification-dot" aria-hidden="true" />
           </button>
           <Link
@@ -450,7 +448,6 @@ export function GlobalSidebar() {
             to="/settings"
           >
             <UserRound className="w-5 h-5" />
-            <span>Profil</span>
           </Link>
           {notificationsOpen && (
             <div className="tradeconnect-notification-popover tradeconnect-mobile-notification-popover" role="status">

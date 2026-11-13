@@ -6737,3 +6737,103 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   .trader-profile-private-label { font-size: 0; }
   .trader-profile-private-label svg { width: 14px; height: 14px; }
 }
+
+.tradeconnect-layout .tc-ai-chat-panel {
+  border-color: #263445;
+  border-radius: 18px;
+  background: #111820;
+}
+.tradeconnect-layout .tc-ai-chat-header {
+  min-height: 60px;
+  border-color: #ffffff10;
+  background: #111820;
+}
+.tradeconnect-layout .tc-ai-chat-brand,
+.tradeconnect-layout .tc-ai-message-avatar {
+  color: #b7c8db;
+  border-color: #344356;
+  background: #202b38;
+}
+.tradeconnect-layout .tc-ai-chat-brand { width: 33px; height: 33px; border-radius: 50%; }
+.tradeconnect-layout .tc-ai-chat-heading strong { color: #edf2f7; font-size: 11px; }
+.tradeconnect-layout .tc-ai-chat-heading > span { font-size: 8px; }
+.tradeconnect-layout .tc-ai-chat-icon-button { width: 31px; height: 31px; color: #a7b3c0; }
+.tradeconnect-layout .tc-ai-chat-icon-button:hover:not(:disabled) { color: #f4f6f8; border-color: #ffffff12; background: #ffffff0b; }
+.tradeconnect-layout .tc-ai-chat-messages { gap: 18px; padding: 20px; }
+.tradeconnect-layout .tc-ai-chat-welcome-icon { color: #c4d2e0; border-color: #344356; border-radius: 50%; background: #202b38; }
+.tradeconnect-layout .tc-ai-chat-welcome h2 { color: #edf2f7; font-size: 17px; }
+.tradeconnect-layout .tc-ai-chat-welcome > p { color: #98a5b3; font-size: 10px; }
+.tradeconnect-layout .tc-ai-chat-suggestions { max-width: 340px; }
+.tradeconnect-layout .tc-ai-chat-suggestions button { color: #c3ceda; border-color: #ffffff16; border-radius: 12px; background: #ffffff08; }
+.tradeconnect-layout .tc-ai-chat-suggestions button:hover { border-color: #657587; background: #ffffff0e; }
+.tradeconnect-layout .tc-ai-chat-message.assistant { gap: 10px; }
+.tradeconnect-layout .tc-ai-chat-message.assistant .tc-ai-message-avatar { width: 25px; height: 25px; border-radius: 50%; }
+.tradeconnect-layout .tc-ai-message-bubble { border-color: transparent; border-radius: 12px; background: transparent; }
+.tradeconnect-layout .tc-ai-chat-message.assistant .tc-ai-message-bubble { max-width: calc(100% - 34px); padding: 3px 0; }
+.tradeconnect-layout .tc-ai-chat-message.user .tc-ai-message-bubble { color: #edf2f7; border-color: #293644; border-radius: 16px; background: #222e3b; }
+.tradeconnect-layout .tc-ai-message-bubble p { color: inherit; font-size: 12px; line-height: 1.7; }
+.tradeconnect-layout .tc-ai-chat-footer { padding: 10px 15px 13px; border-color: #ffffff10; background: #111820; }
+.tradeconnect-layout .tc-ai-chat-footer > p { display: none; }
+.tradeconnect-layout .tc-ai-chat-composer { align-items: flex-end; gap: 8px; padding: 9px 10px 9px 14px; border-color: #3a4653; border-radius: 24px; background: #1b2530; }
+.tradeconnect-layout .tc-ai-chat-composer:focus-within { border-color: #8290a0; box-shadow: none; }
+.tradeconnect-layout .tc-ai-chat-composer textarea { min-height: 27px; max-height: 160px; resize: none; color: #edf2f7; font-size: 12px; }
+.tradeconnect-layout .tc-ai-chat-composer textarea::placeholder { color: #93a0ad; }
+.tradeconnect-layout .tc-ai-chat-send { width: 30px; height: 30px; border: 0; border-radius: 50%; color: #111820; background: #e8edf2; }
+.tradeconnect-layout .tc-ai-chat-send:disabled { color: #929eaa; background: #485461; opacity: 1; }
+.tradeconnect-layout .tc-ai-chat-disclaimer { margin-top: 8px; color: #84919e; font-size: 8px; }
+.tradeconnect-layout .tc-ai-chat-panel.is-expanded {
+  inset: 0;
+  z-index: 50;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  animation: tc-ai-fullscreen-in .18s ease-out both;
+}
+.tradeconnect-layout .tc-ai-chat-panel.is-expanded .tc-ai-chat-header { min-height: 64px; padding-inline: max(20px, env(safe-area-inset-left)); padding-top: max(11px, env(safe-area-inset-top)); }
+.tradeconnect-layout .tc-ai-chat-panel.is-expanded .tc-ai-chat-messages { width: min(100%, 820px); align-self: center; padding: 28px clamp(18px, 5vw, 42px); }
+.tradeconnect-layout .tc-ai-chat-panel.is-expanded .tc-ai-chat-footer { width: 100%; padding: 12px max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+.tradeconnect-layout .tc-ai-chat-panel.is-expanded .tc-ai-chat-composer { width: min(100%, 760px); margin: 0 auto; padding: 11px 12px 11px 16px; }
+.tradeconnect-layout .tc-ai-chat-panel.is-expanded .tc-ai-chat-disclaimer { margin-top: 9px; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-panel { color: #28313c; border-color: #dde3e8; background: #fff; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-header,
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-footer { border-color: #e7ebef; background: #fff; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-heading strong,
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-welcome h2 { color: #202832; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-heading > span,
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-welcome > p { color: #707c89; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-brand,
+.tradeconnect-layout[data-theme="light"] .tc-ai-message-avatar { color: #335b4d; border-color: #dce8e2; background: #eef7f2; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-icon-button { color: #667381; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-icon-button:hover:not(:disabled) { color: #202832; border-color: #e2e7ec; background: #f1f3f5; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-welcome-icon { color: #335b4d; border-color: #dce8e2; background: #eef7f2; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-suggestions button { color: #3c4855; border-color: #e1e6eb; background: #fff; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-suggestions button:hover { border-color: #b7c5cf; background: #f7f9fa; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-message-bubble { color: #273443; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-message.user .tc-ai-message-bubble { color: #263545; border-color: #e7eaee; background: #f1f3f5; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-composer { border-color: #d8dee5; background: #f6f7f8; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-composer:focus-within { border-color: #a7b2bc; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-composer textarea { color: #28313c; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-composer textarea::placeholder { color: #788491; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-send { color: #fff; background: #242a31; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-send:disabled { color: #8b949e; background: #e1e5e9; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-chat-disclaimer { color: #7d8791; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-auth-gate { color: #596777; border-color: #e1e6eb; background: #f8fafb; }
+.tradeconnect-layout[data-theme="light"] .tc-ai-auth-gate strong { color: #273443; }
+@keyframes tc-ai-fullscreen-in {
+  from { opacity: .8; transform: scale(.99); }
+  to { opacity: 1; transform: scale(1); }
+}
+@media (max-width: 760px) {
+  .tradeconnect-mobile-tabbar { gap: 12px; }
+  .tradeconnect-mobile-tab { flex: 0 0 48px; width: 48px; padding: 0; }
+  .tradeconnect-mobile-tab > span:not(.tradeconnect-notification-dot) { display: none; }
+  .tradeconnect-mobile-tab .tradeconnect-notification-dot { top: 8px; right: 8px; }
+  .tradeconnect-layout .tc-ai-chat-panel.is-expanded .tc-ai-chat-header { min-height: 58px; padding-right: max(10px, env(safe-area-inset-right)); padding-left: max(10px, env(safe-area-inset-left)); }
+  .tradeconnect-layout .tc-ai-chat-panel.is-expanded .tc-ai-chat-footer { padding-right: max(12px, env(safe-area-inset-right)); padding-left: max(12px, env(safe-area-inset-left)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tradeconnect-layout .tc-ai-chat-panel.is-expanded { animation-duration: .01ms; }
+}

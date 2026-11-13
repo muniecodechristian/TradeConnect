@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { ArrowUp, Brain, LoaderCircle, MessageCircle, Plus, Sparkles, X } from 'lucide-react';
+import { ArrowUp, Brain, LoaderCircle, Maximize2, MessageCircle, Minimize2, Plus, Sparkles, X } from 'lucide-react';
 import { streamAssistantChat, type AssistantHistoryMessage } from '../lib/assistantApi';
 
 type AiAssistantModalProps = {
@@ -29,6 +29,7 @@ export function AiAssistantModal({ isAuthenticated, onClose, onSignIn }: AiAssis
   const [prompt, setPrompt] = useState('');
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isSending, setIsSending] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const panelRef = useRef<HTMLElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -144,8 +145,8 @@ export function AiAssistantModal({ isAuthenticated, onClose, onSignIn }: AiAssis
   return (
     <section
       aria-labelledby="tc-ai-title"
-      aria-modal="false"
-      className="tc-ai-chat-panel"
+      aria-modal={isExpanded}
+      className={`tc-ai-chat-panel${isExpanded ? ' is-expanded' : ''}`}
       onKeyDown={handlePanelKeyDown}
       ref={panelRef}
       role="dialog"
@@ -153,7 +154,7 @@ export function AiAssistantModal({ isAuthenticated, onClose, onSignIn }: AiAssis
       <header className="tc-ai-chat-header">
         <span className="tc-ai-chat-brand"><Brain aria-hidden="true" size={17} /></span>
         <div className="tc-ai-chat-heading">
-          <strong id="tc-ai-title">Assistant TradeConnect</strong>
+          <strong id="tc-ai-title">TradeConnect AI</strong>
           <span><i /> {isGuestTestMode ? 'Aperçu invité · test local' : 'Consultation privée'}</span>
         </div>
         <button
@@ -165,6 +166,16 @@ export function AiAssistantModal({ isAuthenticated, onClose, onSignIn }: AiAssis
           type="button"
         >
           <Plus size={17} />
+        </button>
+        <button
+          aria-expanded={isExpanded}
+          aria-label={isExpanded ? 'Réduire la fenêtre de discussion' : 'Agrandir en plein écran'}
+          className="tc-ai-chat-icon-button"
+          onClick={() => setIsExpanded((expanded) => !expanded)}
+          title={isExpanded ? 'Réduire la fenêtre' : 'Plein écran'}
+          type="button"
+        >
+          {isExpanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
         </button>
         <button
           aria-label="Fermer l’assistant"
