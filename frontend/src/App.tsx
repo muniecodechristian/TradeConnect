@@ -17,7 +17,7 @@ const CalculatorPage = lazy(() => import('./pages/CalculatorPage'));
 const PricesPage = lazy(() => import('./pages/PricesPage'));
 const WeeklyReportPage = lazy(() => import('./pages/WeeklyReportPage'));
 const MonthlyReportPage = lazy(() => import('./pages/MonthlyReportPage'));
-const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 
 const OnboardingPage = lazy(() =>
   import('./pages/OnboardingPage').then((module) => ({ default: module.OnboardingPage })),
@@ -46,7 +46,7 @@ export default function App() {
           <Route element={<PricesPage />} path="/tools/prices" />
           <Route element={<WeeklyReportPage />} path="/reports/weekly" />
           <Route element={<MonthlyReportPage />} path="/reports/monthly" />
-          <Route element={<SettingsPage />} path="/settings" />
+          <Route element={<ProfilePage />} path="/settings" />
           <Route element={<OnboardingPage />} path="/onboarding" />
           <Route element={<ProtectedBrokerPage />} path="/connect-broker" />
           <Route element={<ProtectedBrokerPage />} path="/login-broker" />

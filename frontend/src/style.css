@@ -6575,3 +6575,165 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
     animation-iteration-count: 1;
   }
 }
+
+.trader-profile-page {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  padding: 14px clamp(12px, 1.5vw, 22px) 28px;
+  overflow-x: clip;
+  color: #e7edf5;
+  background: #070b14;
+}
+.trader-profile-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.trader-profile-heading > div:first-child > p:last-child { margin: 6px 0 0; color: #8995a4; font-size: 11px; }
+.trader-profile-eyebrow { display: flex; align-items: center; gap: 7px; margin: 0 0 7px; color: #87a0bb; font-size: 9px; font-weight: 700; letter-spacing: .14em; }
+.trader-profile-eyebrow span { width: 7px; height: 7px; border-radius: 50%; background: #47d6aa; box-shadow: 0 0 0 3px #47d6aa1b; }
+.trader-profile-heading h1 { margin: 0; color: #f2f5f8; font-size: clamp(22px, 2.4vw, 28px); letter-spacing: -.035em; }
+.trader-profile-heading-actions { display: flex; gap: 8px; }
+.trader-profile-primary-button,
+.trader-profile-secondary-button { display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 7px; padding: 0 12px; border: 1px solid #264463; border-radius: 8px; color: #dce8f4; background: #10233a; font-size: 10px; font-weight: 650; cursor: pointer; transition: background 160ms ease, border-color 160ms ease, transform 160ms ease; }
+.trader-profile-primary-button { border-color: #1d7e69; color: #081b19; background: #48d1ac; }
+.trader-profile-primary-button:hover { border-color: #54e6bd; background: #60e1bc; transform: translateY(-1px); }
+.trader-profile-secondary-button:hover { border-color: #56718c; background: #182b42; }
+.trader-profile-feedback { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid #26785f; border-radius: 8px; color: #93e8c8; background: #10251f; font-size: 10px; }
+.trader-profile-feedback.is-error { border-color: #8d4651; color: #ffb6bf; background: #2a171c; }
+.trader-profile-hero { position: relative; display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 18px; overflow: hidden; padding: 20px; border: 1px solid #1c3856; border-radius: 14px; background: radial-gradient(ellipse at 12% 0%, #163659 0, transparent 56%), linear-gradient(110deg, #0b1c31, #0b1524 65%); box-shadow: 0 12px 32px #02091635; }
+.trader-profile-hero::after { position: absolute; top: -60px; right: 24%; width: 180px; height: 180px; border: 1px solid #6e9ac51c; border-radius: 50%; box-shadow: 0 0 0 24px #6e9ac509, 0 0 0 48px #6e9ac506; content: ""; pointer-events: none; }
+.trader-profile-hero-main { z-index: 1; display: flex; min-width: 0; align-items: center; gap: 16px; }
+.trader-profile-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 68px; height: 68px; border: 1px solid #77dfc4; border-radius: 20px; color: #b6f3df; background: #153b3a; box-shadow: 0 8px 24px #01081155; font-size: 22px; font-weight: 750; letter-spacing: -.05em; }
+.trader-profile-identity { min-width: 0; }
+.trader-profile-name-row { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.trader-profile-name-row h2 { margin: 0; overflow-wrap: anywhere; color: #f4f7fa; font-size: 21px; letter-spacing: -.03em; }
+.trader-profile-identity > p { margin: 5px 0 11px; overflow-wrap: anywhere; color: #94a8bc; font-size: 10px; }
+.trader-profile-verified { display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px; border: 1px solid #2d735d; border-radius: 999px; color: #90e2c2; background: #1a3b35; font-size: 8px; font-weight: 650; }
+.trader-profile-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.trader-profile-tags > span { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid #263d56; border-radius: 6px; color: #bbcad8; background: #12243a; font-size: 9px; }
+.trader-profile-tags svg { color: #7ed7b8; }
+.trader-profile-plan { z-index: 1; display: flex; flex: 0 0 auto; align-items: center; gap: 9px; padding: 10px 12px; border: 1px solid #29415b; border-radius: 9px; color: #88a1b9; background: #0c1c2e9c; }
+.trader-profile-plan-icon { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; color: #8cdbc0; background: #173a38; }
+.trader-profile-plan div { display: grid; gap: 3px; }
+.trader-profile-plan small { color: #8497aa; font-size: 8px; letter-spacing: .1em; }
+.trader-profile-plan strong { color: #e1eaf2; font-size: 10px; }
+.trader-profile-main-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(280px, .75fr); gap: 14px; }
+.trader-profile-card { min-width: 0; padding: 16px; border: 1px solid #1c2e42; border-radius: 12px; background: #0d1724; box-shadow: 0 8px 24px #02091626; }
+.trader-profile-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 15px; }
+.trader-profile-card-heading > div:first-child { display: flex; min-width: 0; align-items: flex-start; gap: 9px; }
+.trader-profile-heading-icon { display: grid; flex: 0 0 auto; place-items: center; width: 30px; height: 30px; border: 1px solid #28435c; border-radius: 8px; color: #85d9bd; background: #14283a; }
+.trader-profile-card-heading h2 { margin: 1px 0 4px; color: #e8eef5; font-size: 12px; font-weight: 700; }
+.trader-profile-card-heading p { margin: 0; color: #8492a1; font-size: 9px; line-height: 1.5; }
+.trader-profile-private-label { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; padding: 5px 7px; border-radius: 6px; color: #9cabb9; background: #16212e; font-size: 8px; }
+.trader-profile-detail-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 18px; }
+.trader-profile-detail-list > div { display: grid; gap: 6px; padding: 11px 0; border-top: 1px solid #1e2b39; }
+.trader-profile-detail-list > div > span { color: #8392a2; font-size: 9px; }
+.trader-profile-detail-list > div > strong { color: #e0e8ef; font-size: 10px; font-weight: 600; overflow-wrap: anywhere; }
+.trader-profile-detail-list .trader-profile-bio { grid-column: 1 / -1; }
+.trader-profile-bio p { margin: 0; color: #a7b3bf; font-size: 10px; line-height: 1.65; }
+.trader-profile-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.trader-profile-form label { display: grid; min-width: 0; gap: 6px; color: #9aa8b6; font-size: 9px; font-weight: 600; }
+.trader-profile-form input,
+.trader-profile-form select,
+.trader-profile-form textarea { width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid #2a3948; border-radius: 7px; outline: none; color: #e5ecf2; background: #09121d; font: inherit; font-size: 10px; }
+.trader-profile-form :is(input, select, textarea):focus { border-color: #4bc8a7; box-shadow: 0 0 0 3px #4bc8a71c; }
+.trader-profile-form select option { color: #e5ecf2; background: #09121d; }
+.trader-profile-form .trader-profile-bio-field { grid-column: 1 / -1; }
+.trader-profile-form textarea { resize: vertical; line-height: 1.5; }
+.trader-profile-bio-field small { justify-self: end; color: #8290a0; font-size: 8px; font-weight: 400; }
+.trader-profile-security-status { padding: 11px; border: 1px solid #244036; border-radius: 8px; background: #10201d; }
+.trader-profile-security-status > span { display: inline-flex; align-items: center; gap: 7px; color: #83dfb9; font-size: 10px; font-weight: 700; }
+.trader-profile-security-status > span > span { width: 7px; height: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 3px #83dfb926; }
+.trader-profile-security-status > span.is-preview { color: #efc980; }
+.trader-profile-security-status p { margin: 6px 0 0 14px; color: #a0adab; font-size: 9px; line-height: 1.55; }
+.trader-profile-security-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #1e2b39; }
+.trader-profile-security-row > span { display: inline-flex; align-items: center; gap: 7px; color: #8b9aaa; font-size: 9px; }
+.trader-profile-security-row > span svg { color: #86cdb3; }
+.trader-profile-security-row strong { overflow-wrap: anywhere; color: #dce5ed; font-size: 9px; font-weight: 600; text-align: right; }
+.trader-profile-security-note { display: flex; align-items: flex-start; gap: 7px; margin-top: 12px; color: #8f9eaa; font-size: 9px; line-height: 1.6; }
+.trader-profile-security-note svg { flex: 0 0 auto; color: #78cdb0; }
+.trader-profile-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; }
+.trader-profile-stat-card { display: grid; min-width: 0; gap: 9px; padding: 13px; border: 1px solid #1c2e42; border-radius: 10px; background: #0d1724; }
+.trader-profile-stat-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #8998a8; font-size: 9px; }
+.trader-profile-stat-top svg { flex: 0 0 auto; color: #80cdb1; }
+.trader-profile-stat-card > strong { overflow-wrap: anywhere; color: #e9f0f5; font-size: clamp(16px, 1.8vw, 21px); letter-spacing: -.03em; }
+.trader-profile-stat-card > strong.is-positive { color: #70deb0; }
+.trader-profile-stat-card > strong.is-negative { color: #ff9097; }
+.trader-profile-stat-card > small { color: #748393; font-size: 8px; line-height: 1.4; }
+.trader-profile-progress-card { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border: 1px solid #1d3b39; border-radius: 10px; background: #0d1b1e; }
+.trader-profile-progress-icon { display: grid; flex: 0 0 auto; place-items: center; width: 35px; height: 35px; border-radius: 9px; color: #71d7b4; background: #173a35; }
+.trader-profile-progress-copy { min-width: 0; flex: 1; }
+.trader-profile-progress-copy strong { color: #d8e9e3; font-size: 10px; }
+.trader-profile-progress-copy p { margin: 4px 0 0; color: #8c9f9e; font-size: 9px; line-height: 1.55; }
+.trader-profile-progress-badge { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; padding: 6px 8px; border: 1px solid #2e5149; border-radius: 6px; color: #9bdbc3; font-size: 8px; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-page { color: #24292f; background: #f7f8f8; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-heading h1,
+.tradeconnect-layout[data-theme="light"] .trader-profile-name-row h2 { color: #202124; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-heading > div:first-child > p:last-child { color: #687386; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-hero { border-color: #dce4e7; background: radial-gradient(ellipse at 12% 0%, #e1f4ec 0, transparent 56%), linear-gradient(110deg, #fff, #f3f8f7 65%); box-shadow: 0 8px 22px #2021240a; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-name-row h2 { color: #202124; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-identity > p { color: #687386; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-tags > span { border-color: #dce5e4; color: #485968; background: #f5faf8; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-plan { border-color: #dbe5e1; color: #657587; background: #ffffffc9; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-plan strong { color: #263648; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-card,
+.tradeconnect-layout[data-theme="light"] .trader-profile-stat-card { border-color: #e3e7e9; background: #fff; box-shadow: 0 3px 12px #20212408; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-card-heading h2,
+.tradeconnect-layout[data-theme="light"] .trader-profile-detail-list > div > strong,
+.tradeconnect-layout[data-theme="light"] .trader-profile-security-row strong,
+.tradeconnect-layout[data-theme="light"] .trader-profile-stat-card > strong { color: #26313c; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-card-heading p,
+.tradeconnect-layout[data-theme="light"] .trader-profile-detail-list > div > span,
+.tradeconnect-layout[data-theme="light"] .trader-profile-private-label,
+.tradeconnect-layout[data-theme="light"] .trader-profile-stat-top { color: #718092; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-detail-list > div,
+.tradeconnect-layout[data-theme="light"] .trader-profile-security-row { border-color: #e8ecee; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-bio p { color: #5e6b79; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-form label { color: #536274; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-form :is(input, select, textarea) { border-color: #dce3e8; color: #263648; background: #fbfcfd; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-form select option { color: #263648; background: #fff; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-security-status { border-color: #d3e8de; background: #f0faf5; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-security-status p,
+.tradeconnect-layout[data-theme="light"] .trader-profile-security-row > span,
+.tradeconnect-layout[data-theme="light"] .trader-profile-security-note { color: #647587; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-progress-card { border-color: #d3e8de; background: #f3faf6; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-progress-copy strong { color: #28443a; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-progress-copy p { color: #61796e; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-stat-card > small { color: #778596; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-secondary-button { border-color: #d7dfe5; color: #425266; background: #f5f7f9; }
+.tradeconnect-layout[data-theme="light"] .trader-profile-secondary-button:hover { border-color: #9bb9ad; background: #edf5f1; }
+@media (max-width: 900px) {
+  .trader-profile-main-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .trader-profile-page { gap: 10px; padding: 12px 10px max(24px, env(safe-area-inset-bottom)); }
+  .trader-profile-heading { align-items: flex-start; }
+  .trader-profile-heading > .trader-profile-primary-button,
+  .trader-profile-heading-actions { flex: 0 0 auto; }
+  .trader-profile-heading h1 { font-size: 22px; }
+  .trader-profile-heading > div:first-child > p:last-child { max-width: 230px; font-size: 10px; line-height: 1.5; }
+  .trader-profile-heading-actions { flex-direction: column-reverse; gap: 5px; }
+  .trader-profile-primary-button,
+  .trader-profile-secondary-button { min-height: 34px; padding: 0 9px; font-size: 9px; }
+  .trader-profile-hero { align-items: flex-start; flex-direction: column; gap: 13px; padding: 14px; }
+  .trader-profile-hero-main { align-items: flex-start; gap: 11px; }
+  .trader-profile-avatar { width: 54px; height: 54px; border-radius: 15px; font-size: 18px; }
+  .trader-profile-name-row h2 { font-size: 17px; }
+  .trader-profile-verified { font-size: 7px; }
+  .trader-profile-identity > p { margin-bottom: 8px; font-size: 9px; }
+  .trader-profile-tags { gap: 5px; }
+  .trader-profile-tags > span { padding: 4px 6px; font-size: 8px; }
+  .trader-profile-plan { align-self: stretch; }
+  .trader-profile-plan > svg:last-child { margin-left: auto; }
+  .trader-profile-card { padding: 13px; }
+  .trader-profile-detail-list { gap: 0 12px; }
+  .trader-profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .trader-profile-stat-card { gap: 7px; padding: 11px; }
+  .trader-profile-stat-card > strong { font-size: 17px; }
+  .trader-profile-progress-card { align-items: flex-start; padding: 11px; }
+  .trader-profile-progress-badge { display: none; }
+}
+@media (max-width: 390px) {
+  .trader-profile-form { grid-template-columns: minmax(0, 1fr); }
+  .trader-profile-form .trader-profile-bio-field { grid-column: auto; }
+  .trader-profile-private-label { font-size: 0; }
+  .trader-profile-private-label svg { width: 14px; height: 14px; }
+}

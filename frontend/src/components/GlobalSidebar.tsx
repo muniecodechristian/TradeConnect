@@ -7,7 +7,6 @@ import {
   DollarSign,
   Wrench,
   FileText,
-  Settings,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -44,7 +43,7 @@ const pageDetails: Record<string, { title: string; subtitle: string }> = {
   '/tools/prices': { title: 'Prix et Comparaisons', subtitle: 'Prix et comparaisons des marchés.' },
   '/reports/weekly': { title: 'Hebdomadaire', subtitle: 'Consultez votre rapport hebdomadaire.' },
   '/reports/monthly': { title: 'Mensuel (Téléchargeable)', subtitle: 'Consultez et téléchargez votre rapport mensuel.' },
-  '/settings': { title: 'Paramètres', subtitle: 'Paramètres de votre compte.' },
+  '/settings': { title: 'Profil', subtitle: 'Votre identité de trader et un aperçu de votre journal.' },
 };
 
 function BrandMark() {
@@ -281,7 +280,7 @@ export function GlobalSidebar() {
               )}
             </div>
 
-            {/* Paramètres */}
+            {/* Profil */}
             <div>
               <NavLink 
                 to="/settings"
@@ -290,8 +289,8 @@ export function GlobalSidebar() {
                   isActive ? 'bg-slate-800/80 text-white' : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/30'
                 }`}
               >
-                <Settings className="w-5 h-5 shrink-0" />
-                {!collapsed && <span>Paramètres</span>}
+                <UserRound className="w-5 h-5 shrink-0" />
+                {!collapsed && <span>Profil</span>}
               </NavLink>
             </div>
 
