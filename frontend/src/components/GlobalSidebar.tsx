@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -99,6 +99,19 @@ export function GlobalSidebar() {
     tools: true,
     reports: true,
   });
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+
+    const pageContent = document.querySelector<HTMLElement>('.tradeconnect-page-content');
+    pageContent?.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    pageContent?.querySelectorAll<HTMLElement>('*').forEach((element) => {
+      const { overflowY } = window.getComputedStyle(element);
+      if ((overflowY === 'auto' || overflowY === 'scroll') && element.scrollTop > 0) {
+        element.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      }
+    });
+  }, [pathname]);
 
   const page = pageDetails[pathname] ?? pageDetails['/dashboard'];
   const formattedDate = new Intl.DateTimeFormat('fr-FR', {
