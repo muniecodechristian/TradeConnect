@@ -1,7 +1,72 @@
 import { motion, useReducedMotion } from 'framer-motion';
+import { Link, useOutletContext } from 'react-router-dom';
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { AssetIllustration } from '../components/AssetIllustration';
+
+const capitalHistory = [
+  { date: '2026-09-01', balance: 4120, equity: 4080 },
+  { date: '2026-09-08', balance: 4380, equity: 4325 },
+  { date: '2026-09-15', balance: 4260, equity: 4310 },
+  { date: '2026-09-22', balance: 4710, equity: 4630 },
+  { date: '2026-09-29', balance: 4890, equity: 4860 },
+  { date: '2026-10-06', balance: 5120, equity: 5055 },
+  { date: '2026-10-13', balance: 4980, equity: 5010 },
+  { date: '2026-10-20', balance: 5480, equity: 5380 },
+  { date: '2026-10-27', balance: 5230, equity: 5195 },
+];
+type DashboardFilters = { selectedDate: string; selectedAsset: string };
+const assetSymbols = ['XAUUSD', 'EURUSD', 'GBPUSD', 'USDJPY'];
+
+const chartTooltipStyle = {
+  backgroundColor: 'var(--chart-tooltip-bg)',
+  border: '1px solid var(--chart-tooltip-border)',
+  borderRadius: '8px',
+  color: 'var(--chart-tooltip-text)',
+  fontSize: '11px',
+};
+
+const tradeDistribution = [
+  { name: 'Gagnants', value: 25, color: '#06b6d4' },
+  { name: 'Perdants', value: 15, color: '#f43f5e' },
+];
+
+const assetDistribution = [
+  { name: 'XAUUSD', value: 68, color: '#f59e0b' },
+  { name: 'EURUSD', value: 18, color: '#3b82f6' },
+  { name: 'GBPUSD', value: 8, color: '#ef4444' },
+  { name: 'USDJPY', value: 6, color: '#a1a1aa' },
+];
+const pnlDistribution = [
+  { name: 'Gains', value: 82.4, color: '#34d399' },
+  { name: 'Pertes', value: 17.6, color: '#f43f5e' },
+];
 
 export default function DashboardPage() {
   const shouldReduceMotion = useReducedMotion();
+  const { selectedDate, selectedAsset } = useOutletContext<DashboardFilters>();
+  const visibleCapitalHistory = capitalHistory.filter((entry) => entry.date <= selectedDate);
+  const visibleAssetDistribution = selectedAsset === 'ALL'
+    ? assetDistribution
+    : assetDistribution.filter((entry) => entry.name === selectedAsset);
+  const selectedAssets = selectedAsset === 'ALL' ? assetSymbols : [selectedAsset];
+  const formatChartDate = (date: string) => new Intl.DateTimeFormat('fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00Z`));
   return (
     <div className="legacy-dashboard-page min-h-full bg-[#070b14] text-slate-100 font-sans p-3 space-y-3 overflow-y-auto">
 
@@ -145,45 +210,47 @@ export default function DashboardPage() {
               <div className="pb-0.5">$3,500</div>
             </div>
 
-            <svg className="absolute inset-0 w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 400 150">
-              <defs>
-                <linearGradient id="capitalGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M 0,110 Q 50,90 100,85 T 200,60 T 300,45 T 400,20 L 400,150 L 0,150 Z" fill="url(#capitalGradient)" />
-              <path d="M 0,110 Q 50,90 100,85 T 200,60 T 300,45 T 400,20" fill="none" stroke="#10b981" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={visibleCapitalHistory} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="capitalGradient" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.28} />
+                    <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                <XAxis dataKey="date" hide />
+                <YAxis domain={[3500, 6000]} hide />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`$${Number(value).toLocaleString()}`, '']} />
+                {visibleCapitalHistory.length > 0 && <>
+                  <Area type="monotone" data={visibleCapitalHistory} dataKey="balance" name="Solde" stroke="#10b981" strokeWidth={2.5} fill="url(#capitalGradient)" />
+                  <Area type="monotone" data={visibleCapitalHistory} dataKey="equity" name="Équité" stroke="#06b6d4" strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
+                </>}
+              </AreaChart>
+            </ResponsiveContainer>
+            {visibleCapitalHistory.length === 0 && <div className="dashboard-chart-empty">Aucune donnée avant cette date.</div>}
           </div>
 
           <div className="flex justify-between text-[10px] text-slate-500 pt-2 border-t border-slate-800/60">
-            <span>01 sept.</span>
-            <span>08 sept.</span>
-            <span>15 sept.</span>
-            <span>22 sept.</span>
-            <span>29 sept.</span>
-            <span>06 oct.</span>
-            <span>13 oct.</span>
-            <span>20 oct.</span>
-            <span>27 oct.</span>
-            <span>31 oct.</span>
+            {visibleCapitalHistory.map((entry) => <span key={entry.date}>{formatChartDate(entry.date)}</span>)}
           </div>
         </motion.div>
 
         {/* Répartition des trades (col-span-3) */}
         <motion.div className="col-span-3 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.385, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition des trades</h3>
-          <div className="flex flex-col items-center justify-center my-auto relative">
-            <div className="relative w-32 h-32 flex items-center justify-center">
-              <svg className="w-32 h-32 transform -rotate-90">
-                <circle cx="64" cy="64" r="50" stroke="#f43f5e" strokeWidth="14" fill="transparent" />
-                <circle cx="64" cy="64" r="50" stroke="#06b6d4" strokeWidth="14" fill="transparent" strokeDasharray="314" strokeDashoffset="118" strokeLinecap="round" />
-              </svg>
-              <div className="absolute text-center">
-                <div className="text-xl font-bold text-white">40</div>
-                <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">Trades</div>
-              </div>
+          <div className="relative h-36">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={tradeDistribution} dataKey="value" nameKey="name" innerRadius={42} outerRadius={58} paddingAngle={3}>
+                  {tradeDistribution.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
+                </Pie>
+                <Tooltip contentStyle={chartTooltipStyle} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="absolute inset-0 grid place-content-center text-center pointer-events-none">
+              <div className="text-xl font-bold text-white">40</div>
+              <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">Trades</div>
             </div>
           </div>
 
@@ -207,44 +274,19 @@ export default function DashboardPage() {
 
         {/* Meilleurs actifs (col-span-2) */}
         <motion.div className="col-span-2 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.440, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-4">Meilleurs actifs</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-4">{selectedAsset === 'ALL' ? 'Meilleurs actifs' : `Actif sélectionné · ${selectedAsset}`}</h3>
           <div className="space-y-4 text-xs">
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="font-semibold text-white flex items-center gap-1.5">🪙 XAUUSD</span>
-                <span className="text-slate-400">68%</span>
+            {assetDistribution.filter((asset) => selectedAssets.includes(asset.name)).map((asset) => (
+              <div key={asset.name}>
+                <div className="flex justify-between mb-1">
+                  <span className="font-semibold text-white flex items-center gap-1.5"><AssetIllustration symbol={asset.name} />{asset.name}</span>
+                  <span className="text-slate-400">{asset.value}%</span>
+                </div>
+                <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                  <div className="h-full rounded-full" style={{ width: `${asset.value}%`, backgroundColor: asset.color }}></div>
+                </div>
               </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div className="bg-gradient-to-r from-amber-500 to-amber-400 h-full rounded-full" style={{ width: '68%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="font-semibold text-white flex items-center gap-1.5">🇪🇺 EURUSD</span>
-                <span className="text-slate-400">18%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div className="bg-gradient-to-r from-blue-500 to-blue-400 h-full rounded-full" style={{ width: '18%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="font-semibold text-white flex items-center gap-1.5">🇬🇧 GBPUSD</span>
-                <span className="text-slate-400">8%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div className="bg-gradient-to-r from-red-500 to-rose-400 h-full rounded-full" style={{ width: '8%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="font-semibold text-white flex items-center gap-1.5">🇯🇵 USDJPY</span>
-                <span className="text-slate-400">6%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div className="bg-gradient-to-r from-slate-400 to-slate-200 h-full rounded-full" style={{ width: '6%' }}></div>
-              </div>
-            </div>
+            ))}
           </div>
           <div></div>
         </motion.div>
@@ -252,16 +294,20 @@ export default function DashboardPage() {
         {/* Performance par session (col-span-2) */}
         <motion.div className="col-span-2 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.495, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-2">Performance par session</h3>
-          <div className="flex items-end justify-between h-36 px-2 pt-6 pb-2 border-b border-slate-800/60">
-            <div className="flex flex-col items-center gap-1">
-              <div className="w-8 bg-blue-500/40 rounded-t-md h-10 flex items-start justify-center pt-1 text-[10px] text-cyan-300 font-bold"></div>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <div className="w-8 bg-amber-500 rounded-t-md h-24 flex items-start justify-center pt-1 text-[10px] text-white font-bold"></div>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <div className="w-8 bg-purple-600 rounded-t-md h-32 flex items-start justify-center pt-1 text-[10px] text-white font-bold"></div>
-            </div>
+          <div className="h-36 border-b border-slate-800/60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={[{ session: 'Asie', winrate: 12 }, { session: 'Londres', winrate: 34 }, { session: 'New York', winrate: 54 }]} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+                <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                <XAxis dataKey="session" tick={{ fill: 'var(--chart-axis-color)', fontSize: 9 }} axisLine={false} tickLine={false} />
+                <YAxis hide domain={[0, 60]} />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, 'Winrate']} />
+                <Bar dataKey="winrate" radius={[5, 5, 0, 0]}>
+                  <Cell fill="#38bdf8" />
+                  <Cell fill="#f59e0b" />
+                  <Cell fill="#a855f7" />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
           <div className="grid grid-cols-3 text-center text-[10px] text-slate-400 pt-3">
             <div>
@@ -302,7 +348,7 @@ export default function DashboardPage() {
               <tbody className="divide-y divide-slate-800/40 text-slate-300">
                 <tr>
                   <td className="py-2.5 text-[11px] text-slate-400">26 Sep 2025 14:23</td>
-                  <td className="py-2.5 font-semibold text-white">EURUSD</td>
+                  <td className="py-2.5 font-semibold text-white"><span className="inline-flex items-center gap-1.5"><AssetIllustration symbol="EURUSD" />EURUSD</span></td>
                   <td className="py-2.5"><span className="text-emerald-400 font-bold text-[11px]">BUY</span></td>
                   <td className="py-2.5 text-emerald-400">+48.20$</td>
                   <td className="py-2.5">1:2.1</td>
@@ -310,7 +356,7 @@ export default function DashboardPage() {
                 </tr>
                 <tr>
                   <td className="py-2.5 text-[11px] text-slate-400">25 Sep 2025 10:12</td>
-                  <td className="py-2.5 font-semibold text-white">XAUUSD</td>
+                  <td className="py-2.5 font-semibold text-white"><span className="inline-flex items-center gap-1.5"><AssetIllustration symbol="XAUUSD" />XAUUSD</span></td>
                   <td className="py-2.5"><span className="text-rose-500 font-bold text-[11px]">SELL</span></td>
                   <td className="py-2.5 text-rose-400">-22.50$</td>
                   <td className="py-2.5">1:1.2</td>
@@ -318,7 +364,7 @@ export default function DashboardPage() {
                 </tr>
                 <tr>
                   <td className="py-2.5 text-[11px] text-slate-400">24 Sep 2025 16:45</td>
-                  <td className="py-2.5 font-semibold text-white">GBPUSD</td>
+                  <td className="py-2.5 font-semibold text-white"><span className="inline-flex items-center gap-1.5"><AssetIllustration symbol="GBPUSD" />GBPUSD</span></td>
                   <td className="py-2.5"><span className="text-emerald-400 font-bold text-[11px]">BUY</span></td>
                   <td className="py-2.5 text-emerald-400">+64.30$</td>
                   <td className="py-2.5">1:2.8</td>
@@ -326,7 +372,7 @@ export default function DashboardPage() {
                 </tr>
                 <tr>
                   <td className="py-2.5 text-[11px] text-slate-400">23 Sep 2025 11:30</td>
-                  <td className="py-2.5 font-semibold text-white">XAUUSD</td>
+                  <td className="py-2.5 font-semibold text-white"><span className="inline-flex items-center gap-1.5"><AssetIllustration symbol="XAUUSD" />XAUUSD</span></td>
                   <td className="py-2.5"><span className="text-rose-500 font-bold text-[11px]">SELL</span></td>
                   <td className="py-2.5 text-emerald-400">+37.10$</td>
                   <td className="py-2.5">1:1.8</td>
@@ -334,7 +380,7 @@ export default function DashboardPage() {
                 </tr>
                 <tr>
                   <td className="py-2.5 text-[11px] text-slate-400">22 Sep 2025 15:20</td>
-                  <td className="py-2.5 font-semibold text-white">EURUSD</td>
+                  <td className="py-2.5 font-semibold text-white"><span className="inline-flex items-center gap-1.5"><AssetIllustration symbol="EURUSD" />EURUSD</span></td>
                   <td className="py-2.5"><span className="text-emerald-400 font-bold text-[11px]">BUY</span></td>
                   <td className="py-2.5 text-rose-400">-18.40$</td>
                   <td className="py-2.5">1:1.3</td>
@@ -351,7 +397,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-4 gap-3 text-xs">
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
               <div className="text-[11px] text-slate-400 mb-1">Total trades</div>
-              <div className="text-lg font-bold text-white">40</div>
+              <div className="text-lg font-bold text-white">{visibleAssetDistribution.length === 1 ? `${visibleAssetDistribution[0].value}%` : '40'}</div>
             </div>
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
               <div className="text-[11px] text-slate-400 mb-1">Gagnants</div>
@@ -385,22 +431,20 @@ export default function DashboardPage() {
         </motion.div>
 
         {/* Banner Motivation / Montagne (col-span-3) */}
-        <div className="col-span-3 bg-gradient-to-br from-blue-900/40 via-indigo-950/60 to-[#111827] border border-blue-500/30 p-5 rounded-2xl shadow-lg relative overflow-hidden flex flex-col justify-between">
-          <div className="absolute inset-0 opacity-20 bg-cover bg-center pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at top right, rgba(59,130,246,0.4), transparent 50%)' }}></div>
-          <div className="relative z-10 space-y-3">
+        <div className="dashboard-promo-card col-span-3 bg-[#08172b] border border-[#17385f] p-5 rounded-2xl shadow-lg relative overflow-hidden flex flex-col justify-between">
+          <div className="dashboard-promo-art" aria-hidden="true" />
+          <div className="dashboard-promo-copy relative z-10 space-y-3">
+            <span className="dashboard-promo-eyebrow">TRADECONNECT · TRADING EDGE</span>
             <span className="text-2xl">❝</span>
             <h4 className="font-bold text-sm text-white leading-snug">
               La discipline transforme un plan en résultats.
             </h4>
             <p className="text-xs text-slate-400">Continue, tu es sur la bonne voie !</p>
+            <p className="dashboard-promo-message">Analyse mieux. Décide avec méthode. Progresse à chaque trade.</p>
+            <Link className="dashboard-promo-link" to="/analysis/technical">Découvrir mon analyse <span aria-hidden="true">→</span></Link>
           </div>
           <div className="relative z-10 pt-4 flex items-center justify-between">
-            <div className="w-8 h-8 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold">
-              ↗
-            </div>
-            <div className="w-24 h-12 bg-gradient-to-t from-slate-900 to-transparent flex items-end justify-center rounded-lg border border-slate-700/50 opacity-90 overflow-hidden">
-              <div className="text-[9px] text-slate-400 tracking-tighter pb-1">⛰️ ALPS PEAK</div>
-            </div>
+            <span className="dashboard-promo-footnote">JOURNAL · ANALYSE · DISCIPLINE</span>
           </div>
         </div>
 
@@ -412,16 +456,18 @@ export default function DashboardPage() {
         {/* Répartition du P&L */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition du P&L</h3>
-          <div className="flex flex-col items-center justify-center my-auto relative">
-            <div className="relative w-28 h-28 flex items-center justify-center">
-              <svg className="w-28 h-28 transform -rotate-90">
-                <circle cx="56" cy="56" r="44" stroke="#f43f5e" strokeWidth="12" fill="transparent" />
-                <circle cx="56" cy="56" r="44" stroke="#00f59b" strokeWidth="12" fill="transparent" strokeDasharray="276" strokeDashoffset="48" strokeLinecap="round" />
-              </svg>
-              <div className="absolute text-center">
-                <div className="text-sm font-bold text-emerald-400">$1,248.50</div>
-                <div className="text-[9px] text-slate-400 uppercase tracking-wider">P&L total</div>
-              </div>
+          <div className="relative h-28">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={pnlDistribution} dataKey="value" nameKey="name" innerRadius={34} outerRadius={48} paddingAngle={3}>
+                  {pnlDistribution.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
+                </Pie>
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, '']} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="absolute inset-0 grid place-content-center text-center pointer-events-none">
+              <div className="text-sm font-bold text-emerald-400">$1,248.50</div>
+              <div className="text-[9px] text-slate-400 uppercase tracking-wider">P&L total</div>
             </div>
           </div>
 
@@ -505,51 +551,46 @@ export default function DashboardPage() {
         {/* Répartition des paires */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition des paires</h3>
-          <div className="flex flex-col items-center justify-center my-auto relative">
-            <div className="relative w-28 h-28 flex items-center justify-center">
-              <svg className="w-28 h-28 transform -rotate-90">
-                <circle cx="56" cy="56" r="44" stroke="#3b82f6" strokeWidth="12" fill="transparent" />
-                <circle cx="56" cy="56" r="44" stroke="#06b6d4" strokeWidth="12" fill="transparent" strokeDasharray="276" strokeDashoffset="88" strokeLinecap="round" />
-              </svg>
-              <div className="absolute text-center">
-                <div className="text-lg font-bold text-white">40</div>
-                <div className="text-[9px] text-slate-400 uppercase tracking-wider">Trades</div>
-              </div>
+          <div className="relative h-32">
+            <ResponsiveContainer width="100%" height="100%">
+              <PieChart>
+                <Pie data={visibleAssetDistribution} dataKey="value" nameKey="name" innerRadius={34} outerRadius={50} paddingAngle={2}>
+                  {visibleAssetDistribution.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
+                </Pie>
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, 'Trades']} />
+              </PieChart>
+            </ResponsiveContainer>
+            <div className="absolute inset-0 grid place-content-center text-center pointer-events-none">
+              <div className="text-lg font-bold text-white">{visibleAssetDistribution.length === 1 ? `${visibleAssetDistribution[0].value}%` : '40'}</div>
+              <div className="text-[9px] text-slate-400 uppercase tracking-wider">{visibleAssetDistribution.length === 1 ? 'du journal' : 'Trades'}</div>
             </div>
           </div>
 
           <div className="space-y-1.5 pt-3 border-t border-slate-800/60 text-xs">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-1.5">🪙 XAUUSD</span>
-              <span className="font-semibold text-white">68%</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-1.5">🇪🇺 EURUSD</span>
-              <span className="font-semibold text-white">18%</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-1.5">🇬🇧 GBPUSD</span>
-              <span className="font-semibold text-white">8%</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-1.5">🇯🇵 USDJPY</span>
-              <span className="font-semibold text-white">6%</span>
-            </div>
+            {visibleAssetDistribution.map((asset) => (
+              <div className="flex items-center justify-between" key={asset.name}>
+                <span className="text-slate-300 flex items-center gap-1.5"><AssetIllustration symbol={asset.name} />{asset.name}</span>
+                <span className="font-semibold text-white">{asset.value}%</span>
+              </div>
+            ))}
           </div>
         </motion.div>
 
         {/* Graphique des résultats par type de trade */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-2">Graphique des résultats par type de trade</h3>
-          <div className="flex items-end justify-around h-28 px-4 pt-4 pb-2 border-b border-slate-800/60">
-            <div className="flex flex-col items-center gap-1">
-              <div className="w-12 bg-emerald-500 rounded-t-md h-20 flex items-start justify-center pt-1 text-[11px] text-slate-950 font-bold">52%</div>
-              <span className="text-[11px] text-slate-400">Acheteur</span>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <div className="w-12 bg-rose-500 rounded-t-md h-16 flex items-start justify-center pt-1 text-[11px] text-white font-bold">48%</div>
-              <span className="text-[11px] text-slate-400">Vendeur</span>
-            </div>
+          <div className="h-28 border-b border-slate-800/60">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={[{ side: 'Acheteur', winrate: 52 }, { side: 'Vendeur', winrate: 48 }]} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+                <XAxis dataKey="side" tick={{ fill: 'var(--chart-axis-color)', fontSize: 10 }} axisLine={false} tickLine={false} />
+                <YAxis hide domain={[0, 60]} />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, 'Winrate']} />
+                <Bar dataKey="winrate" radius={[5, 5, 0, 0]}>
+                  <Cell fill="#10b981" />
+                  <Cell fill="#f43f5e" />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
           <div className="pt-3 space-y-1 text-xs">
             <div className="text-[11px] font-semibold text-slate-400 mb-1">R/R par type</div>

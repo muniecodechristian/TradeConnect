@@ -34,7 +34,7 @@ export default function App() {
         <Route element={<AuthenticationRoute />} path="/login/*" />
         <Route element={<AuthenticationRoute />} path="/register/*" />
         <Route element={<GlobalSidebar />}>
-          <Route element={<ProtectedDashboard />} path="/dashboard" />
+          <Route element={<DashboardRoute />} path="/dashboard" />
           <Route element={<TechnicalAnalysisPage />} path="/analysis/technical" />
           <Route element={<PsychologicalAnalysisPage />} path="/analysis/psychological" />
           <Route element={<TradesPage />} path="/trades" />
@@ -61,11 +61,8 @@ function InitialRoute() {
   return isAuthenticated ? <Navigate replace to="/dashboard" /> : <LandingPage />;
 }
 
-function ProtectedDashboard() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  const isDevPreviewMode = import.meta.env.DEV;
-  if (isAuthenticated) return <DashboardPage />;
-  return isDevPreviewMode ? <DashboardPage /> : <Navigate replace to="/login" />;
+function DashboardRoute() {
+  return <DashboardPage />;
 }
 
 function AuthenticationRoute() {

@@ -1,3 +1,4 @@
+import axios from 'axios';
 import { create } from 'zustand';
 import { api } from '../lib/api';
 
@@ -47,11 +48,20 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         set({ user: res.data.user, isLoading: false });
       }
     } catch (err) {
+      const message = axios.isAxiosError<{ message?: unknown }>(err)
+        ? [
+          err.response?.status ? `API ${err.response.status}` : 'API indisponible',
+          `${err.config?.method?.toUpperCase() ?? 'GET'} ${err.config ? api.getUri(err.config) : '/api/auth/me'}`,
+          typeof err.response?.data?.message === 'string'
+            ? err.response.data.message
+            : err.message,
+        ].join(' — ')
+        : err instanceof Error ? err.message : 'Impossible de synchroniser votre compte.';
+
       if (requestGeneration === sessionGeneration) {
-        const message = err instanceof Error ? err.message : 'Impossible de synchroniser votre compte.';
         set({ user: null, isLoading: false, error: message });
       }
-      throw err;
+      throw new Error(message);
     }
   },
 

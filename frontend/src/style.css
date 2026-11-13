@@ -5637,6 +5637,220 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   }
 }
 
+.technical-analysis-page [id] { scroll-margin-top: 78px; }
+.technical-analysis-tabs > button[aria-pressed="true"] { box-shadow: 0 4px 14px rgb(37 99 235 / 28%); }
+.dashboard-promo-card {
+  min-height: 224px;
+  background-color: #08172b;
+  border-color: #17385f;
+}
+.dashboard-promo-art {
+  position: absolute;
+  inset: 0;
+  background: url("/ads/trading-edge.svg") right center / cover no-repeat;
+  opacity: .7;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 48%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 48%);
+}
+.dashboard-promo-copy { max-width: 290px; }
+.dashboard-promo-eyebrow {
+  display: block;
+  color: #7eb8ff;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .12em;
+}
+.dashboard-promo-message {
+  max-width: 245px;
+  margin: 0;
+  color: #b6c7df;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.dashboard-promo-link {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 11px;
+  color: #dcecff;
+  border: 1px solid #4b8fd566;
+  border-radius: 8px;
+  background: #12355b99;
+  font-size: 10px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+}
+.dashboard-promo-link:hover {
+  transform: translateY(-1px);
+  border-color: #71b3ff;
+  background: #174777;
+}
+.dashboard-promo-footnote {
+  color: #8196b2;
+  font-size: 8px;
+  font-weight: 650;
+  letter-spacing: .11em;
+}
+.tradeconnect-layout[data-theme="light"] .dashboard-promo-card {
+  border-color: #e2e7ed;
+  background-color: #fff;
+}
+.tradeconnect-layout[data-theme="light"] .dashboard-promo-art { opacity: .22; }
+.tradeconnect-layout[data-theme="light"] .dashboard-promo-eyebrow { color: #2764a5; }
+.tradeconnect-layout[data-theme="light"] .dashboard-promo-message,
+.tradeconnect-layout[data-theme="light"] .dashboard-promo-footnote { color: #5f6b7a; }
+.tradeconnect-layout[data-theme="light"] .dashboard-promo-link {
+  color: #174e82;
+  border-color: #bed4ea;
+  background: #edf5fd;
+}
+.tradeconnect-layout[data-theme="light"] .dashboard-promo-link:hover { background: #e1eefb; }
+
+.tradeconnect-sidebar-create {
+  display: flex;
+  min-height: 36px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 10px 12px 0;
+  padding: 0 10px;
+  color: #f8fbff;
+  border: 1px solid #4898fa66;
+  border-radius: 9px;
+  background: #1769d2;
+  box-shadow: 0 5px 16px #1769d233;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background .16s ease, transform .16s ease;
+}
+.tradeconnect-sidebar-create:hover { transform: translateY(-1px); background: #2379e8; }
+.tradeconnect-sidebar[data-collapsed="true"] .tradeconnect-sidebar-create { margin-right: 8px; margin-left: 8px; padding: 0; }
+.tradeconnect-sidebar[data-collapsed="true"] .tradeconnect-sidebar-create span { display: none; }
+.tradeconnect-filter-control {
+  position: relative;
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 9px;
+  color: #cbd5e1;
+  border: 1px solid #17385f;
+  border-radius: 8px;
+  background: #081a31;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.tradeconnect-filter-control input[type="date"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.tradeconnect-filter-date-label { pointer-events: none; }
+.tradeconnect-asset-filter select {
+  max-width: 136px;
+  padding: 0 15px 0 0;
+  color: inherit;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.tradeconnect-asset-filter option { color: #e7edf5; background: #0c1726; }
+.tradeconnect-create-trade-top {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 11px;
+  color: #f8fbff;
+  border: 1px solid #4898fa66;
+  border-radius: 9px;
+  background: #1769d2;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.tradeconnect-create-trade-top:hover { background: #2379e8; }
+.tradeconnect-ai-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 27;
+  display: grid;
+  width: 62px;
+  height: 62px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid #78b9fa66;
+  border-radius: 50%;
+  background: #102b4b;
+  box-shadow: 0 10px 30px #02091680, 0 0 20px #2b88e733;
+  cursor: pointer;
+  animation: tradeconnect-robot-float 3.2s ease-in-out infinite;
+}
+.tradeconnect-ai-fab img { display: block; width: 54px; height: 54px; }
+.tradeconnect-ai-tooltip,
+.tradeconnect-create-trade-tooltip {
+  position: absolute;
+  right: calc(100% + 10px);
+  width: max-content;
+  max-width: min(230px, calc(100vw - 120px));
+  padding: 8px 10px;
+  color: #edf5ff;
+  border: 1px solid #34516e;
+  border-radius: 9px;
+  background: #0c1726;
+  box-shadow: 0 8px 25px #0007;
+  font-size: 10px;
+  font-weight: 650;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(4px);
+  transition: opacity .16s ease, transform .16s ease;
+}
+.tradeconnect-ai-fab:hover .tradeconnect-ai-tooltip,
+.tradeconnect-ai-fab:focus-visible .tradeconnect-ai-tooltip,
+.tradeconnect-create-trade-fab:hover .tradeconnect-create-trade-tooltip,
+.tradeconnect-create-trade-fab:focus-visible .tradeconnect-create-trade-tooltip {
+  opacity: 1;
+  transform: translateX(0);
+}
+.tradeconnect-create-trade-fab { display: none; }
+@keyframes tradeconnect-robot-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-filter-control {
+  color: #3e4651;
+  border-color: #e4e6e9;
+  background: #f7f8f8;
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-create-trade-top,
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar-create { color: #fff; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-ai-fab {
+  border-color: #b6d2f3;
+  background: #edf5ff;
+  box-shadow: 0 10px 28px #24466b30;
+}
+
+.tradeconnect-layout[data-theme="dark"] .legacy-dashboard-page [class~="bg-[#111827]"] {
+  border-color: #17385f;
+  background-color: #08172b;
+}
+.tradeconnect-layout[data-theme="dark"] .legacy-dashboard-page [class~="bg-[#0b101c]"] {
+  border-color: #17314f;
+  background-color: #061326;
+}
+
 @media (max-width: 420px) {
   .legacy-dashboard-page { padding-right: 9px; padding-left: 9px; }
   .legacy-dashboard-page > .legacy-dashboard-metrics { gap: 8px; }
@@ -5644,7 +5858,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 }
 
 .tradeconnect-layout { overflow-x: clip; }
-.tradeconnect-sidebar { width: min(288px, 86vw); }
+.tradeconnect-sidebar { width: min(264px, 82vw); }
 
 .workspace-page-scaffold {
   display: grid;
@@ -5701,12 +5915,663 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
     position: sticky;
     top: 0;
     align-self: flex-start;
-    width: 232px;
+    width: 208px;
     height: 100vh;
-    flex: 0 0 232px;
+    flex: 0 0 208px;
   }
   .tradeconnect-layout > .tradeconnect-sidebar[data-collapsed="true"] {
-    width: 72px;
-    flex-basis: 72px;
+    width: 64px;
+    flex-basis: 64px;
+  }
+}
+
+.tradeconnect-sidebar-content {
+  scrollbar-color: #24466b transparent;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.tradeconnect-sidebar-content::-webkit-scrollbar { width: 4px; }
+.tradeconnect-sidebar-content::-webkit-scrollbar-track { background: transparent; }
+.tradeconnect-sidebar-content::-webkit-scrollbar-thumb { border-radius: 999px; background: #24466b; }
+.tradeconnect-sidebar-content::-webkit-scrollbar-thumb:hover { background: #397bb9; }
+.tradeconnect-sidebar .tradeconnect-brand-title { font-size: 12px; line-height: 1.2; white-space: nowrap; }
+
+.tradeconnect-topbar {
+  gap: 12px;
+  border-color: #17385f;
+  background: rgb(5 13 31 / 88%);
+  box-shadow: 0 8px 24px #02091628;
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  backdrop-filter: blur(18px) saturate(145%);
+}
+.tradeconnect-topbar-actions { flex: 0 0 auto; }
+.tradeconnect-layout > .tradeconnect-main-column { overflow: visible; }
+.tradeconnect-topbar > div:first-child { flex: 1 1 auto; }
+
+.tradeconnect-glass-actions {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+  border: 1px solid rgb(117 174 255 / 24%);
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgb(31 65 108 / 52%), rgb(9 26 49 / 58%));
+  box-shadow: inset 0 1px rgb(255 255 255 / 12%), 0 5px 16px #02091655;
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
+}
+.tradeconnect-glass-action {
+  position: relative;
+  display: flex;
+  min-width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 9px;
+  color: #d7e8ff;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+}
+.tradeconnect-glass-action:hover,
+.tradeconnect-glass-action[aria-expanded="true"] {
+  transform: translateY(-1px);
+  border-color: rgb(135 190 255 / 28%);
+  background: linear-gradient(145deg, rgb(117 174 255 / 22%), rgb(34 95 158 / 15%));
+}
+.tradeconnect-glass-action:focus-visible {
+  outline: 2px solid #78c8ff;
+  outline-offset: 2px;
+}
+.tradeconnect-notification-wrap { position: relative; }
+.tradeconnect-notification-dot {
+  position: absolute;
+  top: 5px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #0b1b31;
+  border-radius: 50%;
+  background: #fb7185;
+  box-shadow: 0 0 9px rgb(251 113 133 / 65%);
+}
+.tradeconnect-profile-action { padding-right: 12px; }
+.tradeconnect-profile-avatar {
+  display: grid;
+  width: 25px;
+  height: 25px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgb(120 200 255 / 45%);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #267ac5, #39489b);
+  color: #eff8ff;
+}
+.tradeconnect-profile-copy { display: grid; gap: 2px; text-align: left; }
+.tradeconnect-profile-copy strong { color: #f0f6ff; font-size: 9px; font-weight: 650; line-height: 1; }
+.tradeconnect-profile-copy small { color: #a4bad7; font-size: 8px; line-height: 1; }
+.tradeconnect-notification-popover {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -44px;
+  z-index: 40;
+  width: min(260px, calc(100vw - 24px));
+  padding: 14px;
+  border: 1px solid rgb(117 174 255 / 28%);
+  border-radius: 13px;
+  background: rgb(7 23 43 / 94%);
+  box-shadow: 0 18px 48px #0008, inset 0 1px rgb(255 255 255 / 8%);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  animation: glass-pop-in 180ms ease-out both;
+}
+.tradeconnect-notification-popover strong { color: #eff6ff; font-size: 12px; }
+.tradeconnect-notification-popover p { margin: 7px 0 0; color: #a7bbd5; font-size: 10px; line-height: 1.5; }
+
+@keyframes glass-pop-in {
+  from { opacity: 0; transform: translateY(-5px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .tradeconnect-layout > .tradeconnect-sidebar {
+    width: 192px;
+    flex-basis: 192px;
+  }
+}
+
+@media (max-width: 760px) {
+  .tradeconnect-topbar { min-height: 58px; padding: 8px 12px; }
+  .tradeconnect-topbar > div:first-child { min-width: 0; gap: 8px; }
+  .tradeconnect-topbar > div:first-child > div { min-width: 0; }
+  .tradeconnect-topbar h2 { overflow: hidden; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+  .tradeconnect-topbar p { overflow: hidden; max-width: 58vw; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+  .tradeconnect-topbar-actions { gap: 6px; }
+  .tradeconnect-glass-actions { gap: 2px; padding: 3px; }
+  .tradeconnect-glass-action { min-width: 32px; height: 32px; padding-right: 7px; padding-left: 7px; }
+  .tradeconnect-profile-action { padding: 3px; }
+  .tradeconnect-notification-popover { right: -38px; }
+}
+
+.asset-illustration {
+  display: inline-flex;
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgb(148 163 184 / 25%);
+  border-radius: 50%;
+  background: #101827;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+}
+.asset-illustration img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.asset-illustration-pair { width: 29px; flex-basis: 29px; overflow: visible; border: 0; background: transparent; }
+.asset-illustration-pair img {
+  width: 18px;
+  height: 18px;
+  border: 1px solid #526075;
+  border-radius: 50%;
+}
+.asset-illustration-pair img + img { margin-left: -7px; }
+
+.tradeconnect-mobile-tabbar { display: none; }
+.tradeconnect-layout[data-theme="dark"] {
+  --chart-grid: #243244;
+  --chart-axis-color: #9aa8bb;
+  --chart-tooltip-bg: #08172b;
+  --chart-tooltip-border: #24466b;
+  --chart-tooltip-text: #eaf2ff;
+}
+.tradeconnect-layout[data-theme="light"] {
+  --chart-grid: #e8ebef;
+  --chart-axis-color: #687386;
+  --chart-tooltip-bg: #fff;
+  --chart-tooltip-border: #dfe3e8;
+  --chart-tooltip-text: #24292f;
+  --app-icon-ink: #17191c;
+  color-scheme: light;
+  color: #202124;
+  background: #f7f8f8;
+}
+.tradeconnect-layout[data-theme="dark"] { --app-icon-ink: #f4f6f8; color-scheme: dark; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar {
+  color: #24292f;
+  border-color: #e8eaed;
+  background: #fff;
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar .tradeconnect-brand-title,
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar .text-white { color: #202124 !important; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar .text-slate-400,
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar .text-slate-500,
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar .text-slate-300 { color: #687386 !important; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar [class*="border-slate-"],
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar [class*="border-[#1e293b]"] { border-color: #e8eaed !important; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar [class*="bg-[#0a0f1d]"],
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar [class*="bg-[#111827]"],
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar [class*="bg-[#111827]/80"] { background: #f7f8f8 !important; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar .hover\:bg-slate-800\/50:hover,
+.tradeconnect-layout[data-theme="light"] .tradeconnect-sidebar .hover\:bg-slate-800\/30:hover { background: #f0f1f2; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-topbar {
+  border-color: #e8eaed;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 4px 16px #2021240a;
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-topbar h2,
+.tradeconnect-layout[data-theme="light"] .tradeconnect-topbar .text-white { color: #202124 !important; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-topbar .text-slate-300,
+.tradeconnect-layout[data-theme="light"] .tradeconnect-topbar .text-slate-400 { color: #687386 !important; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-topbar [class*="bg-[#081a31]"] {
+  color: #3e4651;
+  border-color: #e4e6e9;
+  background: #f7f8f8;
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-page-content { background: #f7f8f8; }
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page {
+  color: #202124;
+  background: #f7f8f8;
+}
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page {
+  color: #202124;
+  background: #f7f8f8;
+}
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page {
+  color: #202124;
+  background: #f7f8f8;
+}
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page [class~="bg-[#111827]"],
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page [class~="bg-[#111827]"],
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page [class~="bg-[#111827]"] {
+  border-color: #e6e8eb !important;
+  background: #fff !important;
+  box-shadow: 0 2px 8px #20212408;
+}
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page [class~="bg-[#0b101c]"],
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page [class~="bg-[#070b14]"] {
+  border-color: #e8eaed !important;
+  background: #f7f8f8 !important;
+}
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page [class~="bg-slate-800"],
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page [class~="bg-slate-800"],
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page [class~="bg-slate-800"] {
+  background: #e9ebee !important;
+}
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page [class*="border-slate-800"],
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page [class*="border-slate-800"],
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page [class*="border-slate-800"] {
+  border-color: #e6e8eb !important;
+}
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page .text-white,
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page .text-white,
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page .text-white {
+  color: #202124 !important;
+}
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page .text-slate-100,
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page .text-slate-100,
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page .text-slate-100 { color: #24292f !important; }
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page .text-slate-200,
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page .text-slate-200,
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page .text-slate-200,
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page .text-slate-300,
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page .text-slate-300,
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page .text-slate-300 { color: #49515d !important; }
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page .text-slate-400,
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page .text-slate-400,
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page .text-slate-400,
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page .text-slate-500,
+.tradeconnect-layout[data-theme="light"] .technical-analysis-page .text-slate-500,
+.tradeconnect-layout[data-theme="light"] .psychological-analysis-page .text-slate-500 { color: #687386 !important; }
+.tradeconnect-layout[data-theme="light"] svg.lucide,
+.tradeconnect-layout[data-theme="dark"] svg.lucide { color: var(--app-icon-ink); }
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page .w-7.h-7 > svg,
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page .w-4.h-4,
+.tradeconnect-layout[data-theme="light"] .legacy-dashboard-page .w-5.h-5,
+.tradeconnect-layout[data-theme="dark"] .legacy-dashboard-page .w-7.h-7 > svg,
+.tradeconnect-layout[data-theme="dark"] .legacy-dashboard-page .w-4.h-4,
+.tradeconnect-layout[data-theme="dark"] .legacy-dashboard-page .w-5.h-5 { color: var(--app-icon-ink) !important; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-brand-mark,
+.tradeconnect-layout[data-theme="light"] .tradeconnect-footer-mark {
+  color: #202124;
+  border-color: #dfe3e8;
+  background: #f7f8f8;
+}
+.tradeconnect-layout[data-theme="dark"] .tradeconnect-brand-mark,
+.tradeconnect-layout[data-theme="dark"] .tradeconnect-footer-mark {
+  color: #f4f6f8;
+  border-color: #34445a;
+  background: #111827;
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-glass-actions {
+  border-color: #e1e4e8;
+  background: rgb(255 255 255 / 90%);
+  box-shadow: 0 3px 12px #2021240d;
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-glass-action { color: #313842; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-profile-avatar {
+  color: #202124;
+  border-color: #dfe3e8;
+  background: #f0f1f2;
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-profile-copy strong { color: #202124; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-profile-copy small { color: #687386; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-notification-popover {
+  border-color: #e1e4e8;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 16px 40px #2021241a;
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-notification-popover strong { color: #202124; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-notification-popover p { color: #687386; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-mobile-tabbar {
+  border-color: #e1e4e8;
+  background: rgb(255 255 255 / 90%);
+  box-shadow: 0 8px 30px #20212414;
+}
+.tradeconnect-layout[data-theme="light"] .tradeconnect-mobile-tab { color: #687386; }
+.tradeconnect-layout[data-theme="light"] .tradeconnect-mobile-tab.is-active { color: #202124; }
+
+@media (max-width: 760px) {
+  .tradeconnect-topbar { flex-wrap: wrap; }
+  .tradeconnect-topbar > div:first-child { flex: 1 1 100%; }
+  .tradeconnect-topbar-actions {
+    display: grid;
+    width: 100%;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+    gap: 6px;
+  }
+  .tradeconnect-filter-control { min-width: 0; justify-content: center; padding: 0 6px; }
+  .tradeconnect-filter-date-label { overflow: hidden; text-overflow: ellipsis; }
+  .tradeconnect-asset-filter select { width: 100%; max-width: 100%; }
+  .tradeconnect-create-trade-top { display: none; }
+  .tradeconnect-theme-toggle { grid-column: 3; grid-row: 1; }
+  .tradeconnect-topbar .tradeconnect-glass-actions { display: none; }
+  .tradeconnect-layout > .tradeconnect-main-column { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .tradeconnect-layout .legacy-dashboard-page,
+  .tradeconnect-layout .technical-analysis-page,
+  .tradeconnect-layout .psychological-analysis-page {
+    padding-bottom: max(100px, calc(76px + env(safe-area-inset-bottom)));
+  }
+  .tradeconnect-mobile-tabbar {
+    position: fixed;
+    z-index: 35;
+    right: 16px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    left: 16px;
+    display: flex;
+    min-height: 58px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px;
+    border: 1px solid rgb(117 174 255 / 25%);
+    border-radius: 20px;
+    background: rgb(8 23 43 / 88%);
+    box-shadow: 0 12px 32px #0005, inset 0 1px rgb(255 255 255 / 10%);
+    -webkit-backdrop-filter: blur(20px) saturate(155%);
+    backdrop-filter: blur(20px) saturate(155%);
+  }
+  .tradeconnect-ai-fab { right: 17px; bottom: calc(154px + env(safe-area-inset-bottom)); width: 54px; height: 54px; }
+  .tradeconnect-ai-fab img { width: 48px; height: 48px; }
+  .tradeconnect-ai-tooltip { right: calc(100% + 8px); }
+  .tradeconnect-create-trade-fab {
+    position: fixed;
+    right: 17px;
+    bottom: calc(86px + env(safe-area-inset-bottom));
+    z-index: 27;
+    display: grid;
+    width: 54px;
+    height: 54px;
+    place-items: center;
+    color: #fff;
+    border: 1px solid #87c2ff;
+    border-radius: 50%;
+    background: #1769d2;
+    box-shadow: 0 8px 24px #1769d266, inset 0 1px #ffffff55;
+    text-decoration: none;
+    transition: transform .16s ease, background .16s ease;
+  }
+  .tradeconnect-create-trade-fab:hover,
+  .tradeconnect-create-trade-fab:focus-visible { transform: scale(1.06); background: #2379e8; }
+  .tradeconnect-create-trade-tooltip { right: calc(100% + 8px); }
+  .tradeconnect-layout[data-theme="light"] .tradeconnect-create-trade-fab { color: #fff; }
+  .tc-ai-chat-panel { right: 10px; bottom: calc(224px + env(safe-area-inset-bottom)); width: calc(100vw - 20px); height: min(600px, calc(100dvh - 244px)); min-height: 280px; }
+  .tradeconnect-mobile-tab {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    flex: 1 1 50%;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 0 12px;
+    color: #a7bbd5;
+    border: 1px solid transparent;
+    border-radius: 15px;
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+    text-decoration: none;
+    cursor: pointer;
+    transition: color 160ms ease, background 160ms ease, border-color 160ms ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .tradeconnect-ai-fab { animation: none; }
+  }
+  .tradeconnect-mobile-tab.is-active {
+    color: #f4f6f8;
+    border-color: rgb(148 163 184 / 18%);
+    background: rgb(148 163 184 / 12%);
+  }
+  .tradeconnect-mobile-tab .tradeconnect-notification-dot { top: 8px; right: calc(50% - 23px); }
+  .tradeconnect-mobile-notification-popover {
+    position: absolute;
+    top: auto;
+    right: 0;
+    bottom: calc(100% + 10px);
+  }
+  .tradeconnect-layout[data-theme="light"] .tradeconnect-mobile-tabbar {
+    border-color: #e1e4e8;
+    background: rgb(255 255 255 / 91%);
+  }
+}
+
+.technical-analysis-page {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 12px clamp(10px, 1.25vw, 18px) 24px;
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse at 82% 0%, #0c2b5a30 0, transparent 42%),
+    #070b14;
+}
+.technical-analysis-page > * { min-width: 0; margin: 0 !important; }
+.technical-analysis-tabs {
+  min-width: 0;
+  scrollbar-color: #24466b transparent;
+  scrollbar-width: thin;
+  overscroll-behavior-x: contain;
+}
+.technical-analysis-tabs::-webkit-scrollbar { height: 3px; }
+.technical-analysis-tabs::-webkit-scrollbar-thumb { border-radius: 999px; background: #24466b; }
+.technical-analysis-tabs > button { flex: 0 0 auto; min-height: 36px; }
+.technical-analysis-page > .technical-analysis-metrics,
+.technical-analysis-page > .technical-analysis-charts,
+.technical-analysis-page > .technical-analysis-setups,
+.technical-analysis-page > .technical-analysis-sessions {
+  min-width: 0;
+  gap: 12px;
+}
+.technical-analysis-page > .technical-analysis-metrics > div,
+.technical-analysis-page > .technical-analysis-charts > div,
+.technical-analysis-page > .technical-analysis-setups > div,
+.technical-analysis-page > .technical-analysis-sessions > div,
+.technical-analysis-page > .technical-analysis-insights {
+  min-width: 0;
+  border-color: #17385f;
+  border-radius: 12px;
+  background-color: #08172b;
+  box-shadow: 0 8px 24px #02091655;
+  animation: technical-card-enter 520ms cubic-bezier(.2, .75, .25, 1) both;
+}
+.technical-analysis-page > .technical-analysis-metrics > div { padding: 14px; }
+.technical-analysis-page :is(.technical-analysis-charts, .technical-analysis-setups, .technical-analysis-sessions) > div {
+  padding: 14px;
+}
+.technical-analysis-page :is(.technical-analysis-charts, .technical-analysis-setups, .technical-analysis-sessions) > div > * { min-width: 0; }
+.technical-analysis-page .overflow-x-auto {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.technical-analysis-page table { min-width: 460px; }
+.technical-analysis-page svg { max-width: 100%; }
+.technical-analysis-page > .technical-analysis-metrics > :nth-child(1),
+.technical-analysis-page > .technical-analysis-charts > :nth-child(1),
+.technical-analysis-page > .technical-analysis-setups > :nth-child(1),
+.technical-analysis-page > .technical-analysis-sessions > :nth-child(1) { animation-delay: 40ms; }
+.technical-analysis-page > .technical-analysis-metrics > :nth-child(2),
+.technical-analysis-page > .technical-analysis-charts > :nth-child(2),
+.technical-analysis-page > .technical-analysis-setups > :nth-child(2),
+.technical-analysis-page > .technical-analysis-sessions > :nth-child(2) { animation-delay: 100ms; }
+.technical-analysis-page > .technical-analysis-metrics > :nth-child(3),
+.technical-analysis-page > .technical-analysis-sessions > :nth-child(3) { animation-delay: 160ms; }
+.technical-analysis-page > .technical-analysis-metrics > :nth-child(4) { animation-delay: 220ms; }
+.technical-analysis-page > .technical-analysis-metrics > :nth-child(5) { animation-delay: 280ms; }
+.technical-analysis-page > .technical-analysis-metrics > :nth-child(6) { animation-delay: 340ms; }
+.technical-analysis-page > .technical-analysis-insights { animation-delay: 400ms; }
+
+@keyframes technical-card-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 1100px) {
+  .technical-analysis-page > .technical-analysis-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .technical-analysis-page > .technical-analysis-charts,
+  .technical-analysis-page > .technical-analysis-setups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .technical-analysis-page > .technical-analysis-charts > *,
+  .technical-analysis-page > .technical-analysis-setups > * { grid-column: 1 / -1; }
+  .technical-analysis-page > .technical-analysis-sessions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .technical-analysis-page > .technical-analysis-sessions > :last-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 600px) {
+  .technical-analysis-page { gap: 10px; padding: 10px 9px max(20px, env(safe-area-inset-bottom)); }
+  .technical-analysis-page > .technical-analysis-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .technical-analysis-page > .technical-analysis-metrics > div { padding: 11px; border-radius: 10px; }
+  .technical-analysis-page > .technical-analysis-metrics > div > div:first-child { gap: 5px; }
+  .technical-analysis-page > .technical-analysis-metrics > div > div:first-child > span { font-size: 10px; }
+  .technical-analysis-page > .technical-analysis-metrics .text-xl { font-size: 18px; }
+  .technical-analysis-page > .technical-analysis-metrics .text-\[11px\] { flex-wrap: wrap; font-size: 9px; }
+  .technical-analysis-page > .technical-analysis-charts,
+  .technical-analysis-page > .technical-analysis-setups,
+  .technical-analysis-page > .technical-analysis-sessions { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .technical-analysis-page > .technical-analysis-sessions > * { grid-column: 1 / -1; }
+  .technical-analysis-page :is(.technical-analysis-charts, .technical-analysis-setups, .technical-analysis-sessions) > div { padding: 12px; border-radius: 10px; }
+  .technical-analysis-page h3 { font-size: 12px; line-height: 1.5; }
+  .technical-analysis-page .technical-analysis-insights { align-items: flex-start; flex-direction: column; gap: 12px; padding: 13px; }
+  .technical-analysis-page .technical-analysis-insights > button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .technical-analysis-page > .technical-analysis-metrics > div,
+  .technical-analysis-page > .technical-analysis-charts > div,
+  .technical-analysis-page > .technical-analysis-setups > div,
+  .technical-analysis-page > .technical-analysis-sessions > div,
+  .technical-analysis-page > .technical-analysis-insights {
+    animation-duration: .01ms;
+    animation-iteration-count: 1;
+  }
+}
+
+.psychological-analysis-page {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  padding: 12px clamp(10px, 1.25vw, 18px) 24px;
+  overflow-x: clip;
+  background:
+    radial-gradient(ellipse at 82% 0%, #0c2b5a30 0, transparent 42%),
+    #070b14;
+}
+.psychological-analysis-page > * { min-width: 0; margin: 0 !important; }
+.psychological-analysis-page > .psychological-analysis-metrics,
+.psychological-analysis-page > .psychological-analysis-trends,
+.psychological-analysis-page > .psychological-analysis-journal,
+.psychological-analysis-page > .psychological-analysis-insights {
+  min-width: 0;
+  gap: 12px;
+}
+.psychological-analysis-page > .psychological-analysis-metrics > div,
+.psychological-analysis-page > .psychological-analysis-trends > div,
+.psychological-analysis-page > .psychological-analysis-journal > div,
+.psychological-analysis-page > .psychological-analysis-insights > div {
+  min-width: 0;
+  border-color: #17385f;
+  border-radius: 12px;
+  background-color: #08172b;
+  box-shadow: 0 8px 24px #02091655;
+  animation: technical-card-enter 520ms cubic-bezier(.2, .75, .25, 1) both;
+}
+.psychological-analysis-page > .psychological-analysis-metrics > div { padding: 14px; }
+.psychological-analysis-page :is(.psychological-analysis-trends, .psychological-analysis-journal, .psychological-analysis-insights) > div { padding: 14px; }
+.psychological-analysis-page :is(.psychological-analysis-trends, .psychological-analysis-journal, .psychological-analysis-insights) > div > * { min-width: 0; }
+.psychological-chart { width: 100%; min-width: 0; height: 190px; }
+.psychological-emotion-chart { height: 190px; }
+.psychological-discipline-chart { height: 144px; }
+.psychological-radar-chart { height: 190px; }
+.psychological-confidence-chart { height: 150px; }
+.psychological-analysis-page .overflow-x-auto {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.psychological-analysis-page table { min-width: 420px; }
+.psychological-analysis-page > .psychological-analysis-metrics > :nth-child(1),
+.psychological-analysis-page > .psychological-analysis-trends > :nth-child(1),
+.psychological-analysis-page > .psychological-analysis-journal > :nth-child(1),
+.psychological-analysis-page > .psychological-analysis-insights > :nth-child(1) { animation-delay: 40ms; }
+.psychological-analysis-page > .psychological-analysis-metrics > :nth-child(2),
+.psychological-analysis-page > .psychological-analysis-trends > :nth-child(2),
+.psychological-analysis-page > .psychological-analysis-journal > :nth-child(2),
+.psychological-analysis-page > .psychological-analysis-insights > :nth-child(2) { animation-delay: 100ms; }
+.psychological-analysis-page > .psychological-analysis-metrics > :nth-child(3),
+.psychological-analysis-page > .psychological-analysis-trends > :nth-child(3),
+.psychological-analysis-page > .psychological-analysis-journal > :nth-child(3),
+.psychological-analysis-page > .psychological-analysis-insights > :nth-child(3) { animation-delay: 160ms; }
+.psychological-analysis-page > .psychological-analysis-metrics > :nth-child(4) { animation-delay: 220ms; }
+.psychological-analysis-page > .psychological-analysis-metrics > :nth-child(5) { animation-delay: 280ms; }
+.psychological-analysis-page > .psychological-analysis-metrics > :nth-child(6) { animation-delay: 340ms; }
+
+@media (max-width: 1100px) {
+  .psychological-analysis-page > .psychological-analysis-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .psychological-analysis-page > .psychological-analysis-trends { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .psychological-analysis-page > .psychological-analysis-trends > :first-child,
+  .psychological-analysis-page > .psychological-analysis-trends > :last-child { grid-column: 1 / -1; }
+  .psychological-analysis-page > .psychological-analysis-journal,
+  .psychological-analysis-page > .psychological-analysis-insights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .psychological-analysis-page > .psychological-analysis-journal > :first-child,
+  .psychological-analysis-page > .psychological-analysis-insights > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+  .psychological-analysis-page { gap: 10px; padding: 10px 9px max(20px, env(safe-area-inset-bottom)); }
+  .psychological-analysis-page > .psychological-analysis-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .psychological-analysis-page > .psychological-analysis-metrics > div { padding: 11px; border-radius: 10px; }
+  .psychological-analysis-page > .psychological-analysis-metrics > div > div:first-child > span { font-size: 10px; }
+  .psychological-analysis-page > .psychological-analysis-metrics .text-xl { font-size: 18px; }
+  .psychological-analysis-page > .psychological-analysis-metrics .text-\[11px\] { flex-wrap: wrap; font-size: 9px; }
+  .psychological-analysis-page > .psychological-analysis-trends,
+  .psychological-analysis-page > .psychological-analysis-journal,
+  .psychological-analysis-page > .psychological-analysis-insights { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .psychological-analysis-page > .psychological-analysis-trends > *,
+  .psychological-analysis-page > .psychological-analysis-journal > *,
+  .psychological-analysis-page > .psychological-analysis-insights > * { grid-column: 1 / -1; }
+  .psychological-analysis-page :is(.psychological-analysis-trends, .psychological-analysis-journal, .psychological-analysis-insights) > div { padding: 12px; border-radius: 10px; }
+  .psychological-analysis-trends > :first-child > div:first-child { flex-wrap: wrap; gap: 8px; }
+  .psychological-analysis-page > .psychological-analysis-metrics > div,
+  .psychological-analysis-page > .psychological-analysis-trends > div,
+  .psychological-analysis-page > .psychological-analysis-journal > div,
+  .psychological-analysis-page > .psychological-analysis-insights > div { animation-name: psych-card-mobile-left; }
+  .psychological-analysis-page > .psychological-analysis-metrics > :nth-child(even),
+  .psychological-analysis-page > .psychological-analysis-trends > :nth-child(even),
+  .psychological-analysis-page > .psychological-analysis-journal > :nth-child(even),
+  .psychological-analysis-page > .psychological-analysis-insights > :nth-child(even) { animation-name: psych-card-mobile-right; }
+  .psychological-analysis-page h3 { font-size: 12px; line-height: 1.5; }
+  .psychological-emotion-chart { height: 174px; }
+  .psychological-discipline-chart { height: 140px; }
+  .psychological-radar-chart { height: 200px; }
+  .psychological-confidence-chart { height: 145px; }
+}
+@keyframes psych-card-mobile-left {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes psych-card-mobile-right {
+  from { opacity: 0; transform: translateX(10px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .psychological-analysis-page > .psychological-analysis-metrics > div,
+  .psychological-analysis-page > .psychological-analysis-trends > div,
+  .psychological-analysis-page > .psychological-analysis-journal > div,
+  .psychological-analysis-page > .psychological-analysis-insights > div {
+    animation-duration: .01ms;
+    animation-iteration-count: 1;
   }
 }

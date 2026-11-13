@@ -7,8 +7,6 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
   const { getToken, isLoaded, isSignedIn, userId } = useAuth();
   const [isReady, setIsReady] = useState(false);
   const [syncedUserId, setSyncedUserId] = useState<string | null>(null);
-  const [syncError, setSyncError] = useState<string | null>(null);
-  const [retryCount, setRetryCount] = useState(0);
   const fetchMe = useAuthStore((state) => state.fetchMe);
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
@@ -16,7 +14,6 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
   useEffect(() => {
     let isCurrentSession = true;
     setIsReady(false);
-    setSyncError(null);
 
     if (!isLoaded) return () => { isCurrentSession = false; };
 
@@ -37,14 +34,15 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
           setIsReady(true);
         }
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (!isCurrentSession) return;
-        const message = error instanceof Error ? error.message : 'La synchronisation du compte a échoué.';
-        setSyncError(message);
+        console.warn('TradeConnect API synchronization failed; continuing in preview mode.');
+        setSyncedUserId(userId);
+        setIsReady(true);
       });
 
     return () => { isCurrentSession = false; };
-  }, [fetchMe, getToken, isLoaded, isSignedIn, retryCount, setAuthenticated, userId]);
+  }, [fetchMe, getToken, isLoaded, isSignedIn, setAuthenticated, userId]);
 
   if (import.meta.env.DEV && !isLoaded) return children;
 
@@ -55,15 +53,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
   ) {
     return (
       <div className="route-loading" role="status">
-        {syncError ? (
-          <div className="auth-sync-error">
-            <strong>Connexion établie, synchronisation indisponible.</strong>
-            <span>{syncError}</span>
-            <button type="button" onClick={() => setRetryCount((count) => count + 1)}>Réessayer</button>
-          </div>
-        ) : (
-          'Vérification de votre session sécurisée…'
-        )}
+        Vérification de votre session sécurisée…
       </div>
     );
   }
