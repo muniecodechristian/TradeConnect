@@ -28,6 +28,8 @@ const BrokerConnectionPage = lazy(() =>
   import('./pages/BrokerConnectionPage').then((module) => ({ default: module.BrokerConnectionPage })),
 );
 
+const allowGuestMode = import.meta.env.VITE_ENABLE_GUEST_MODE === 'true' || !import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+
 export default function App() {
   return (
     <Suspense fallback={<AuthLoadingScreen />}>
@@ -63,6 +65,9 @@ export default function App() {
 
 function InitialRoute() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  if (allowGuestMode) {
+    return <Navigate replace to="/backtest" />;
+  }
   return isAuthenticated ? <Navigate replace to="/dashboard" /> : <LandingPage />;
 }
 
@@ -93,5 +98,8 @@ function AuthenticationRoute() {
 
 function ProtectedBrokerPage() {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  if (allowGuestMode) {
+    return <BrokerConnectionPage />;
+  }
   return isAuthenticated ? <BrokerConnectionPage /> : <Navigate replace to="/login" />;
 }
