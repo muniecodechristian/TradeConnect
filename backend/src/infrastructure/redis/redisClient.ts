@@ -9,7 +9,8 @@ class RedisManager {
   private readonly disabled: boolean;
 
   private constructor() {
-    this.disabled = !env.redisEnabled || !env.redisUrl;
+    this.disabled = true;
+    logger.warn('[REDIS] Redis support is disabled for this deployment. Running in memory-only mode.');
   }
 
   public static getInstance(): RedisManager {
@@ -28,7 +29,7 @@ class RedisManager {
   }
 
   public isReady(): boolean {
-    return !this.disabled && this.isConnected && this.client?.status === 'ready';
+    return false;
   }
 
   private initClient(): void {
@@ -90,25 +91,11 @@ class RedisManager {
   }
 
   public async ping(): Promise<boolean> {
-    if (!this.client) return false;
-    try {
-      const pong = await this.client.ping();
-      return pong === 'PONG';
-    } catch {
-      return false;
-    }
+    return false;
   }
 
   public async shutdown(): Promise<void> {
-    if (this.client) {
-      try {
-        await this.client.quit();
-        logger.info('[REDIS] Gracefully disconnected.');
-      } catch (err) {
-        logger.warn('[REDIS] Forcing disconnect after error:', err);
-        this.client.disconnect();
-      }
-    }
+    return;
   }
 }
 

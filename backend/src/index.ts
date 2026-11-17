@@ -1,7 +1,6 @@
 import app from './app';
 import { connectToDatabase } from './config/database';
 import { env, hasClerkConfiguration } from './config/env';
-import { redisManager } from './infrastructure/redis/redisClient';
 import { rabbitMQClient } from './infrastructure/messaging/RabbitMQClient';
 import { tradeIngestionConsumer } from './infrastructure/messaging/consumers/TradeIngestionConsumer';
 import { aiAnalysisConsumer } from './infrastructure/messaging/consumers/AiAnalysisConsumer';
@@ -13,13 +12,8 @@ async function startServer(): Promise<void> {
     await connectToDatabase();
   }
 
-  // 2. Redis Connection Check
-  const redisHealthy = await redisManager.ping();
-  if (redisHealthy) {
-    logger.info('[INIT] Redis distributed cache & rate-limiter connected successfully.');
-  } else {
-    logger.warn('[INIT] Redis is offline. Running in degraded cache mode (in-memory rate limiting).');
-  }
+  // 2. Redis deliberately disabled for this deploy test.
+  logger.warn('[INIT] Redis is intentionally disabled. Running in memory-only mode.');
 
   // 3. RabbitMQ Event Bus & Consumer Workers
   try {
@@ -45,7 +39,6 @@ async function startServer(): Promise<void> {
     server.close(async () => {
       logger.info('[SHUTDOWN] HTTP server closed.');
       await rabbitMQClient.shutdown();
-      await redisManager.shutdown();
       process.exit(0);
     });
 

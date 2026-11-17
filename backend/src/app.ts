@@ -7,7 +7,6 @@ import routes from './infrastructure/web/routes';
 import { errorHandler } from './infrastructure/web/middlewares/errorHandler';
 import { requestLogger } from './infrastructure/web/middlewares/logger';
 import { apiLimiter } from './infrastructure/web/middlewares/rateLimiter';
-import { redisManager } from './infrastructure/redis/redisClient';
 import { rabbitMQClient } from './infrastructure/messaging/RabbitMQClient';
 
 const app = express();
@@ -41,16 +40,15 @@ app.use('/api', apiLimiter);
 
 // Health check endpoint
 app.get('/api/health', async (_req, res) => {
-  const redisHealthy = await redisManager.ping();
   const rabbitHealthy = rabbitMQClient.isReady();
 
   res.status(200).json({
     status: 'ok',
     service: 'TradeConnect API',
     version: '1.0.0',
-    architecture: 'Hexagonal / DDD with Redis & RabbitMQ',
+    architecture: 'Hexagonal / DDD without Redis, with local fallback mode',
     services: {
-      redis: redisHealthy ? 'connected' : 'disconnected',
+      redis: 'disabled',
       rabbitmq: rabbitHealthy ? 'connected' : 'disconnected',
     },
     timestamp: new Date().toISOString(),
