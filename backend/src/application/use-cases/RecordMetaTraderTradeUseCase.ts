@@ -1,11 +1,15 @@
 import { MetaTraderWebhookPayload, RecordMetaTraderTradeInputPort } from '../ports/input/RecordMetaTraderTradeInputPort';
 import { TradeRepositoryPort } from '../ports/output/TradeRepositoryPort';
+import { EventBusPort } from '../ports/output/EventBusPort';
 import { TradeAggregate, TradeSide } from '../../domain/aggregates/TradeAggregate';
 import { NetPnL } from '../../domain/value-objects/NetPnL';
 import { UserNotes } from '../../domain/value-objects/UserNotes';
 
 export class RecordMetaTraderTradeUseCase implements RecordMetaTraderTradeInputPort {
-  constructor(private readonly tradeRepository: TradeRepositoryPort) {}
+  constructor(
+    private readonly tradeRepository: TradeRepositoryPort,
+    private readonly eventBus?: EventBusPort,
+  ) {}
 
   public async execute(payload: MetaTraderWebhookPayload): Promise<TradeAggregate | null> {
     // Only process position closing events as per PRD specifications (entry: "OUT")
@@ -59,6 +63,19 @@ export class RecordMetaTraderTradeUseCase implements RecordMetaTraderTradeInputP
       source: 'webhook',
     });
 
-    return await this.tradeRepository.save(trade);
+    const savedTrade = await this.tradeRepository.save(trade);
+
+    if (this.eventBus) {
+      void this.eventBus.publish('trade.webhook', {
+        tradeId: savedTrade.id,
+        userId: savedTrade.userId,
+        symbol: savedTrade.symbol,
+        source: savedTrade.source,
+        netPnL: savedTrade.netPnL.value,
+        recordedAt: new Date().toISOString(),
+      });
+    }
+
+    return savedTrade;
   }
 }

@@ -4,6 +4,8 @@ import {
   MarketDataProviderPort,
   MarketTimeframe,
 } from '../../../application/ports/output/MarketDataProviderPort';
+import { redisCacheService } from '../../redis/RedisCacheService';
+import { retryWithLog } from '../../../utils/retryWithLog';
 
 const BINANCE_KLINES_URL = 'https://api.binance.com/api/v3/klines';
 const BINANCE_PAGE_LIMIT = 1000;
@@ -27,6 +29,14 @@ export class BinanceMarketDataAdapter implements MarketDataProviderPort {
   constructor(private readonly request: typeof fetch = globalThis.fetch) {}
 
   public async getCandles(range: MarketCandleRange): Promise<MarketCandle[]> {
+    const cacheKey = `candles:${range.symbol}:${range.timeframe}:${range.from}:${range.to}`;
+
+    // 1. Check Redis Cache First (5 minutes TTL for real-time market data)
+    const cachedCandles = await redisCacheService.get<MarketCandle[]>(cacheKey);
+    if (cachedCandles && Array.isArray(cachedCandles)) {
+      return cachedCandles;
+    }
+
     const intervalMilliseconds = timeframeMilliseconds[range.timeframe];
     const fromMilliseconds = range.from * 1000;
     const toMilliseconds = range.to * 1000;
@@ -47,24 +57,27 @@ export class BinanceMarketDataAdapter implements MarketDataProviderPort {
       url.searchParams.set('endTime', String(pageEnd));
       url.searchParams.set('limit', String(BINANCE_PAGE_LIMIT));
 
-      let response: Response;
+      let payload: unknown;
+
       try {
-        response = await this.request(url, { signal: AbortSignal.timeout(15_000) });
+        payload = await retryWithLog(
+          async () => {
+            const response = await this.request(url, { signal: AbortSignal.timeout(15_000) });
+            if (!response.ok) {
+              throw new MarketDataProviderError(`Binance returned HTTP ${response.status}.`, response.status);
+            }
+            return await response.json();
+          },
+          {
+            taskName: `Binance:fetchKlines:${range.symbol}:${range.timeframe}`,
+            maxAttempts: 3,
+            initialDelayMs: 300,
+            context: { symbol: range.symbol, timeframe: range.timeframe, pageStart },
+          },
+        );
       } catch (error) {
         const detail = error instanceof Error ? error.message : 'Unknown network error.';
         throw new MarketDataProviderError(`Binance request failed: ${detail}`);
-      }
-
-      if (!response.ok) {
-        throw new MarketDataProviderError(`Binance returned HTTP ${response.status}.`);
-      }
-
-      let payload: unknown;
-      try {
-        payload = await response.json();
-      } catch (error) {
-        const detail = error instanceof Error ? error.message : 'Invalid response body.';
-        throw new MarketDataProviderError(`Could not read the Binance response: ${detail}`);
       }
 
       if (!Array.isArray(payload)) {
@@ -106,6 +119,13 @@ export class BinanceMarketDataAdapter implements MarketDataProviderPort {
       pageStart = pageEnd + intervalMilliseconds;
     }
 
-    return [...candles.values()].sort((left, right) => left.time - right.time);
+    const result = [...candles.values()].sort((left, right) => left.time - right.time);
+
+    // Cache in Redis (5 minutes = 300s)
+    if (result.length > 0) {
+      await redisCacheService.set(cacheKey, result, 300);
+    }
+
+    return result;
   }
 }

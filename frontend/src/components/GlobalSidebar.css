@@ -1,348 +1,589 @@
-.global-app-shell {
-  --global-sidebar-width: 176px;
-  min-height: 100vh;
-  color: #edf4ff;
-  background:
-    radial-gradient(ellipse at 86% 0%, #0c2b5a55 0, transparent 38%),
-    #050d1f;
+/* ============================================================
+   TradeConnect — GlobalSidebar CSS
+   Architecture shadcn/ui :
+     SidebarProvider > Sidebar > SidebarHeader/Content/Footer
+     + SidebarRail + SidebarTrigger + SidebarInset
+   ============================================================ */
+
+/* ── PROVIDER WRAPPER ──────────────────────────────────────── */
+.tc-sidebar-provider {
+  --tc-sidebar-width: 15rem;
+  --tc-sidebar-width-icon: 4rem;
+  --tc-sidebar-transition: width 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.global-sidebar {
-  position: fixed;
-  inset: 0 auto 0 0;
-  z-index: 20;
+/* ── SIDEBAR PANEL (STICKY ON DESKTOP) ────────────────────────── */
+.tc-sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  align-self: flex-start;
+  flex-shrink: 0;
+  z-index: 30;
+  overflow: hidden;
+  transition: width 200ms cubic-bezier(0.4, 0, 0.2, 1), transform 200ms cubic-bezier(0.4, 0, 0.2, 1), left 200ms cubic-bezier(0.4, 0, 0.2, 1);
   display: flex;
-  width: var(--global-sidebar-width);
   flex-direction: column;
-  padding: 12px 8px 10px;
-  overflow: hidden;
-  border-right: 1px solid #142648;
-  background: linear-gradient(180deg, #06152b 0%, #041126 100%);
-  transition: width 180ms ease, transform 180ms ease;
 }
 
-.global-sidebar-heading {
-  position: relative;
-  display: flex;
-  min-height: 44px;
-  align-items: center;
-  padding: 0 5px 10px;
-  border-bottom: 1px solid #142648;
+/* Collapsible Offcanvas (ChatGPT style) */
+.tc-sidebar[data-collapsible="offcanvas"][data-state="collapsed"] {
+  width: 0 !important;
+  border-right-width: 0 !important;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
 }
 
-.global-brand {
-  display: flex;
+/* Collapsible Icon */
+.tc-sidebar[data-collapsible="icon"][data-state="collapsed"] {
+  width: var(--tc-sidebar-width-icon) !important;
+  flex-basis: var(--tc-sidebar-width-icon) !important;
+}
+
+/* Responsive Mobile (Drawer) */
+@media (max-width: 1023px) {
+  .tc-sidebar {
+    position: fixed !important;
+    top: 0;
+    bottom: 0;
+    left: calc(0px - var(--tc-sidebar-width)) !important;
+    width: var(--tc-sidebar-width) !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    z-index: 50;
+    transform: none !important;
+    opacity: 1 !important;
+    pointer-events: auto !important;
+    visibility: visible !important;
+  }
+  .tc-sidebar.is-mobile-open {
+    left: 0 !important;
+  }
+}
+
+.tradeconnect-main-column,
+.tc-sidebar-inset {
+  flex: 1 1 0%;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  margin-left: 0 !important;
+}
+
+/* ChatGPT-style sidebar toggle button */
+.tc-chatgpt-toggle {
+  display: flex;
   align-items: center;
-  gap: 7px;
-  color: #f0f5ff;
-  text-decoration: none;
-}
-
-.global-brand-mark {
-  display: grid;
-  flex: 0 0 34px;
-  place-items: center;
-}
-
-.global-brand-mark svg { width: 34px; height: 27px; }
-
-.global-brand-copy {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.global-brand-copy strong {
-  overflow: hidden;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: -.2px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.global-brand-copy small {
-  color: #8193b2;
-  font-size: 8px;
-  white-space: nowrap;
-}
-
-.global-sidebar-collapse {
-  position: absolute;
-  top: 50%;
-  right: -2px;
-  display: grid;
-  width: 20px;
-  height: 22px;
-  place-items: center;
-  padding: 0;
-  transform: translateY(-50%);
-  color: #91a6c5;
-  border: 1px solid #1b3555;
-  border-radius: 5px;
-  background: #0a1a31;
+  justify-content: center;
+  border-radius: 8px;
+  color: #94a3b8;
+  background: transparent;
+  border: 1px solid transparent;
   cursor: pointer;
+  transition: all 150ms ease;
+}
+.tc-chatgpt-toggle:hover {
+  color: #ffffff;
+  background: rgba(30, 41, 59, 0.7);
+  border-color: rgba(51, 65, 85, 0.5);
 }
 
-.global-sidebar-collapse:hover { color: #fff; background: #102747; }
+/* ── SIDEBAR RAIL ──────────────────────────────────────────── */
+.tc-sidebar-rail {
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.tc-sidebar:hover .tc-sidebar-rail {
+  opacity: 1;
+}
 
-.global-navigation {
-  display: flex;
-  min-height: 0;
-  flex: 1;
-  flex-direction: column;
-  gap: 5px;
-  margin-top: 10px;
-  overflow-y: auto;
+/* ── SIDEBAR TRIGGER (topbar) ──────────────────────────────── */
+.tc-sidebar-trigger {
+  border-color: #334155;
+  background: #0a0f1d;
+  color: #fff;
+  transition: background 150ms ease, color 150ms ease;
+}
+.tc-sidebar-trigger:hover { background: #172033; }
+.tc-sidebar-backdrop { display: none; }
+.tc-sidebar-mobile-close {
+  display: none;
+  border-color: #334155;
+  background: #0a0f1d;
+  color: #fff;
+}
+@media (max-width: 1023px) {
+  .tc-sidebar-backdrop { display: block; }
+  .tc-sidebar-mobile-close { display: grid; }
+}
+
+.tradeconnect-layout[data-theme="light"] .tc-sidebar svg,
+.tradeconnect-layout[data-theme="light"] .tradeconnect-topbar svg {
+  color: #111;
+}
+.tradeconnect-layout[data-theme="dark"] .tc-sidebar svg,
+.tradeconnect-layout[data-theme="dark"] .tradeconnect-topbar svg {
+  color: #fff;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-trigger {
+  border-color: #d1d5db;
+  background: #fff;
+  color: #111;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-trigger:hover { background: #f3f4f6; }
+.tradeconnect-layout[data-theme="light"] .tc-sidebar {
+  color: #1f2937;
+  border-color: #e5e7eb !important;
+  background-color: #fff !important;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-header,
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-footer {
+  border-color: #e5e7eb !important;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-footer > div:first-child {
+  border-color: #e5e7eb;
+  background-color: #f7f8f9;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-footer .text-white {
+  color: #202124 !important;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-footer .border-slate-700 {
+  border-color: #d1d5db;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar h1 { color: #111827 !important; }
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .text-slate-200,
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .text-slate-300,
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .text-slate-400,
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .text-slate-500 {
+  color: #5b6573 !important;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .tc-sidebar-menu-button[data-active="true"] {
+  color: #202124 !important;
+  background-color: #f0f1f2;
+  box-shadow: none;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .tc-sidebar-group-label:hover,
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .tc-sidebar-menu-button:not([data-active="true"]):hover {
+  color: #111827 !important;
+  background-color: #f1f5f9;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .tc-sidebar-menu-sub {
+  border-color: #d1d5db;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .tc-sidebar-menu-sub-button {
+  color: #5b6573;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar .tc-sidebar-menu-sub-button[data-active="true"] {
+  color: #1d4ed8;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar [class~="bg-[#111827]"] {
+  border-color: #d1d5db;
+  background-color: #f3f4f6;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-content {
+  scrollbar-color: #cbd5e1 transparent;
+}
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-content::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+.tradeconnect-layout[data-theme="light"] .tc-chatgpt-toggle,
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-mobile-close {
+  border-color: #d1d5db;
+  background: #fff;
+  color: #111827;
+}
+.tradeconnect-layout[data-theme="light"] .tc-chatgpt-toggle:hover,
+.tradeconnect-layout[data-theme="light"] .tc-sidebar-mobile-close:hover {
+  background: #f3f4f6;
+  color: #111827;
+}
+
+/* ── SIDEBAR GROUP LABEL (parent bouton) ───────────────────── */
+.tc-sidebar-group-label {
+  position: relative;
+}
+
+/* ── SIDEBAR MENU BUTTON ───────────────────────────────────── */
+.tc-sidebar-menu-button {
+  transition: background 140ms ease, color 140ms ease;
+  user-select: none;
+}
+
+/* ── SIDEBAR MENU SUB BUTTON ───────────────────────────────── */
+.tc-sidebar-menu-sub-button {
+  transition: color 140ms ease;
+  user-select: none;
+}
+
+/* ── SIDEBAR CONTENT (scrollbar fin) ──────────────────────── */
+.tc-sidebar-content {
   scrollbar-width: thin;
   scrollbar-color: #203858 transparent;
 }
+.tc-sidebar-content::-webkit-scrollbar { width: 4px; }
+.tc-sidebar-content::-webkit-scrollbar-track { background: transparent; }
+.tc-sidebar-content::-webkit-scrollbar-thumb { background: #203858; border-radius: 4px; }
 
-.global-nav-link,
-.global-nav-group-toggle {
-  display: flex;
-  min-height: 29px;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  color: #b2c0d8;
-  border: 1px solid transparent;
-  border-radius: 5px;
-  background: transparent;
-  font: inherit;
-  font-size: 9px;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: color 140ms ease, background 140ms ease, border-color 140ms ease;
+.tc-sidebar {
+  font-family: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: 0;
 }
-
-.global-nav-link > svg,
-.global-nav-group-toggle > svg:first-child { flex: 0 0 auto; color: #94a9c8; }
-
-.global-nav-link:hover,
-.global-nav-group-toggle:hover { color: #fff; background: #102746; }
-
-.global-nav-link.is-active {
-  color: #fff;
-  border-color: #398cff55;
-  background: linear-gradient(90deg, #126ce3, #1252ac);
-  box-shadow: 0 4px 14px #0758c53b;
-}
-
-.global-nav-link.is-active > svg { color: #fff; }
-
-.global-nav-group { display: grid; gap: 1px; }
-
-.global-nav-group-toggle { width: 100%; }
-.global-nav-group-toggle > span,
-.global-nav-link > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.global-nav-chevron { margin-left: auto; transition: transform 160ms ease; }
-.global-nav-group-toggle[aria-expanded="false"] .global-nav-chevron { transform: rotate(-90deg); }
-
-.global-nav-submenu {
-  display: grid;
-  gap: 1px;
-  padding: 1px 0 2px 31px;
-}
-
-.global-nav-subitem {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  padding: 4px 3px;
-  color: #92a7c7;
-  font-size: 8px;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  text-decoration: none;
-  white-space: nowrap;
-}
-
-.global-nav-subitem:hover { color: #fff; }
-.global-nav-subitem.is-active { color: #62caff; font-weight: 600; }
-
-.global-nav-subitem::before {
-  position: absolute;
-  top: 50%;
-  left: -10px;
-  width: 3px;
-  height: 3px;
-  transform: translateY(-50%);
-  border-radius: 50%;
-  background: #7e94b4;
-  content: "";
-}
-
-.global-sidebar-footer {
-  flex: 0 0 auto;
-  padding: 10px 6px 0;
-  border-top: 1px solid #142648;
-}
-
-.global-sidebar-quote {
-  margin: 0 0 12px;
-  color: #a4b9d8;
-  font-size: 8px;
-  font-style: italic;
-  line-height: 1.6;
-}
-
-.global-sidebar-brand { display: flex; align-items: center; gap: 8px; }
-.global-sidebar-brand-mark { display: grid; flex: 0 0 25px; place-items: center; }
-.global-sidebar-brand-mark svg { width: 25px; height: 20px; }
-.global-sidebar-brand > span:last-child { display: grid; gap: 2px; min-width: 0; }
-.global-sidebar-brand strong { color: #eaf2ff; font-size: 8px; }
-.global-sidebar-brand small { overflow: hidden; color: #8295b4; font-size: 7px; text-overflow: ellipsis; white-space: nowrap; }
-
-.global-main-content {
-  min-width: 0;
-  min-height: 100vh;
-  margin-left: var(--global-sidebar-width);
-}
-
-.global-topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  min-height: 53px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 6px 16px;
-  border-bottom: 1px solid #142648;
-  background: rgb(5 13 31 / 96%);
-  backdrop-filter: blur(12px);
-}
-
-.global-page-heading { min-width: 0; }
-.global-page-heading h1 { margin: 0; color: #f1f6ff; font-size: 15px; font-weight: 650; letter-spacing: -.35px; }
-.global-page-heading p { overflow: hidden; margin: 2px 0 0; color: #8299b6; font-size: 8px; text-overflow: ellipsis; white-space: nowrap; }
-
-.global-topbar-meta {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 8px;
-  color: #a9bdd9;
-  border: 1px solid #1d3c60;
-  border-radius: 6px;
-  background: #0a1e37;
-  font-size: 8px;
-}
-
-.global-topbar-meta svg { color: #45d7c2; }
-.global-sign-out {
-  display: grid;
-  width: 23px;
-  height: 23px;
-  place-items: center;
-  margin-left: 3px;
-  padding: 0;
-  color: #a9bdd9;
-  border: 0;
-  border-left: 1px solid #1d3c60;
-  background: transparent;
-  cursor: pointer;
-}
-.global-sign-out:hover { color: #fff; }
-.global-topbar-meta .global-sign-out svg { color: inherit; }
-.global-mobile-menu,
-.global-sidebar-backdrop { display: none; }
-
-.global-placeholder-page {
-  min-height: calc(100vh - 53px);
-  padding: 12px 16px;
-  background:
-    radial-gradient(ellipse at 82% 0%, #0c2b5a38 0, transparent 42%),
-    #050d1f;
-}
-
-.global-placeholder-page h2 {
-  margin: 0;
-  padding: 12px 14px;
-  color: #f1f6ff;
-  border: 1px solid #183657;
-  border-radius: 9px;
-  background: #091a31;
-  box-shadow: 0 5px 16px #02071125;
-  font-size: 16px;
+.tc-sidebar h1 {
+  font-size: 13px !important;
   font-weight: 600;
 }
-
-.global-app-shell.is-collapsed { --global-sidebar-width: 58px; }
-.global-app-shell.is-collapsed .global-sidebar { padding-right: 6px; padding-left: 6px; }
-.global-app-shell.is-collapsed .global-sidebar-heading { justify-content: center; padding-right: 0; padding-left: 0; }
-.global-app-shell.is-collapsed .global-brand-copy,
-.global-app-shell.is-collapsed .global-nav-link > span,
-.global-app-shell.is-collapsed .global-nav-group-toggle > span,
-.global-app-shell.is-collapsed .global-nav-chevron,
-.global-app-shell.is-collapsed .global-nav-submenu,
-.global-app-shell.is-collapsed .global-sidebar-footer { display: none; }
-.global-app-shell.is-collapsed .global-brand-mark { flex-basis: 30px; }
-.global-app-shell.is-collapsed .global-sidebar-collapse { right: 3px; }
-.global-app-shell.is-collapsed .global-navigation { gap: 7px; padding-top: 8px; overflow-x: hidden; }
-.global-app-shell.is-collapsed .global-nav-link,
-.global-app-shell.is-collapsed .global-nav-group-toggle { justify-content: center; padding-right: 0; padding-left: 0; }
-.global-app-shell.is-collapsed .global-nav-group-toggle > svg:first-child { width: 16px; height: 16px; }
-
-@media (max-width: 760px) {
-  .global-sidebar { display: none; }
-  .global-main-content { margin-left: 0; }
-  .global-topbar { justify-content: flex-start; gap: 10px; padding: 7px 12px; }
-  .global-mobile-menu {
-    display: grid;
-    width: 34px;
-    height: 34px;
-    flex: 0 0 auto;
-    place-items: center;
-    color: #d7e5f7;
-    border: 1px solid #1d3c60;
-    border-radius: 7px;
-    background: #0a1e37;
-    cursor: pointer;
-  }
-  .global-page-heading { flex: 1; }
-  .global-page-heading h1 { font-size: 13px; }
-  .global-page-heading p { max-width: 48vw; }
-  .global-topbar-meta { padding: 5px; font-size: 0; }
-  .global-topbar-meta svg { width: 16px; height: 16px; }
-  .global-placeholder-page { min-height: calc(100vh - 48px); padding: 10px; }
-  .global-placeholder-page h2 { padding: 11px 12px; font-size: 15px; }
-  .global-sidebar-backdrop {
-    position: fixed;
-    inset: 0;
-    z-index: 29;
-    display: block;
-    border: 0;
-    background: #020916b8;
-  }
-  .global-app-shell.is-mobile-open .global-sidebar {
-    z-index: 30;
-    display: flex;
-    width: min(288px, 86vw);
-    padding: 15px 10px 11px;
-    box-shadow: 16px 0 40px #0007;
-  }
-  .global-app-shell.is-mobile-open .global-sidebar-heading { justify-content: flex-start; padding: 0 5px 10px; }
-  .global-app-shell.is-mobile-open .global-brand-copy,
-  .global-app-shell.is-mobile-open .global-nav-link > span,
-  .global-app-shell.is-mobile-open .global-nav-group-toggle > span,
-  .global-app-shell.is-mobile-open .global-nav-chevron,
-  .global-app-shell.is-mobile-open .global-sidebar-footer { display: initial; }
-  .global-app-shell.is-mobile-open .global-brand-copy { display: grid; }
-  .global-app-shell.is-mobile-open .global-nav-group-toggle { justify-content: flex-start; }
-  .global-app-shell.is-mobile-open .global-nav-group-toggle > span { flex: 1; }
-  .global-app-shell.is-mobile-open .global-nav-chevron { margin-left: auto; }
-  .global-app-shell.is-mobile-open .global-sidebar-footer { display: block; }
+.tc-sidebar-header p { font-size: 8px; }
+.tc-sidebar .tc-sidebar-group-label {
+  gap: 8px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  font-size: 11px !important;
+  font-weight: 600;
+}
+.tc-sidebar .tc-sidebar-menu-button {
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 12px !important;
+  line-height: 1.35;
+}
+.tc-sidebar .tc-sidebar-menu-button[data-active="true"] {
+  color: #f1f3f5;
+  background-color: rgb(148 163 184 / 16%);
+  box-shadow: none;
+}
+.tc-sidebar .tc-sidebar-menu-sub-button {
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 11px !important;
+  line-height: 1.35;
+}
+.tc-sidebar-content > div:first-child > a {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 11px;
 }
 
+/* ── MAIN COLUMN ───────────────────────────────────────────── */
+.tradeconnect-main-column {
+  transition: margin-left 200ms ease;
+  min-width: 0;
+}
+
+/* ── TOPBAR ────────────────────────────────────────────────── */
+.tradeconnect-topbar {
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* ── FILTER CONTROLS ───────────────────────────────────────── */
+.tradeconnect-filter-control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid #1d3c60;
+  border-radius: 8px;
+  background: #0a1e37;
+  color: #a9bdd9;
+  font-size: 11px;
+}
+.tradeconnect-filter-control input[type="date"] {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 11px;
+  width: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+}
+.tradeconnect-filter-date-label { white-space: nowrap; }
+.tradeconnect-filter-control:has(input[type="date"]) {
+  cursor: pointer;
+  position: relative;
+}
+.tradeconnect-filter-control:has(input[type="date"]):hover input[type="date"] {
+  width: auto;
+  opacity: 1;
+  pointer-events: auto;
+  position: static;
+}
+.tradeconnect-asset-filter select {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+}
+
+/* ── THEME TOGGLE ──────────────────────────────────────────── */
+.tradeconnect-theme-toggle {
+  transition: background 150ms ease, color 150ms ease;
+  cursor: pointer;
+}
+.tradeconnect-theme-toggle:hover {
+  color: #fff;
+  background: #102747;
+}
+
+/* ── CREATE TRADE BUTTON (topbar) ──────────────────────────── */
+.tradeconnect-create-trade-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 150ms ease;
+  white-space: nowrap;
+}
+.tradeconnect-create-trade-top:hover { background: #3b82f6; }
+
+/* ── GLASS ACTIONS (notifs + profil) ───────────────────────── */
+.tradeconnect-glass-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 8px;
+  border: 1px solid #1d3c60;
+  border-radius: 8px;
+  background: #0a1e37;
+}
+.tradeconnect-glass-action {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a9bdd9;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  transition: color 150ms ease;
+  text-decoration: none;
+}
+.tradeconnect-glass-action:hover { color: #fff; }
+.tradeconnect-notification-wrap { position: relative; }
+.tradeconnect-notification-dot {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ef4444;
+  border: 1px solid #0a1e37;
+}
+.tradeconnect-notification-popover {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 100;
+  min-width: 200px;
+  padding: 12px 14px;
+  border: 1px solid #1d3c60;
+  border-radius: 10px;
+  background: #0d1f38;
+  box-shadow: 0 8px 32px #0005;
+  font-size: 11px;
+  color: #a9bdd9;
+}
+.tradeconnect-notification-popover strong {
+  display: block;
+  margin-bottom: 6px;
+  color: #f1f6ff;
+  font-size: 12px;
+}
+.tradeconnect-profile-action {
+  border-left: 1px solid #1d3c60;
+  padding-left: 8px;
+  margin-left: 2px;
+}
+.tradeconnect-profile-avatar {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: #142e52;
+}
+.tradeconnect-profile-copy {
+  display: grid;
+  gap: 1px;
+  line-height: 1;
+}
+.tradeconnect-profile-copy strong { font-size: 10px; color: #f1f6ff; }
+.tradeconnect-profile-copy small  { font-size: 8px;  color: #8299b6; }
+
+/* ── MOBILE TABBAR ─────────────────────────────────────────── */
+.tradeconnect-mobile-tabbar {
+  display: none;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  align-items: center;
+  justify-content: space-around;
+  padding: 8px 0 max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid #142648;
+  background: rgb(5 13 31 / 96%);
+  backdrop-filter: blur(14px);
+}
+.tradeconnect-mobile-tab {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 20px;
+  color: #8299b6;
+  background: transparent;
+  border: none;
+  font: inherit;
+  cursor: pointer;
+  position: relative;
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+.tradeconnect-mobile-tab:hover,
+.tradeconnect-mobile-tab.is-active { color: #62caff; }
+.tradeconnect-mobile-notification-popover {
+  bottom: calc(100% + 8px);
+  top: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* ── PAGE CONTENT ──────────────────────────────────────────── */
+.tc-page-content {
+  padding: 16px 6px 28px;
+  min-height: calc(100vh - 64px);
+}
+
+/* ── FAB AI COACH ──────────────────────────────────────────── */
+.tradeconnect-ai-fab {
+  position: fixed;
+  bottom: 72px;
+  right: 20px;
+  z-index: 50;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #1a4fa0, #0d2d6e);
+  box-shadow: 0 4px 20px #0a4aab40;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.tradeconnect-ai-fab:hover {
+  transform: scale(1.07);
+  box-shadow: 0 6px 28px #0a4aab60;
+}
+.tradeconnect-ai-fab img { width: 28px; height: 28px; }
+.tradeconnect-ai-tooltip {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #0d1f38;
+  border: 1px solid #1d3c60;
+  color: #e2e8f0;
+  font-size: 11px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.tradeconnect-ai-fab:hover .tradeconnect-ai-tooltip { opacity: 1; }
+
+/* ── FAB CRÉER TRADE ───────────────────────────────────────── */
+.tradeconnect-create-trade-fab {
+  position: fixed;
+  bottom: 128px;
+  right: 20px;
+  z-index: 50;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #2563eb;
+  box-shadow: 0 4px 20px #2563eb40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-decoration: none;
+  transition: transform 160ms ease, background 160ms ease;
+}
+.tradeconnect-create-trade-fab:hover {
+  background: #3b82f6;
+  transform: scale(1.07);
+}
+.tradeconnect-create-trade-tooltip {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: #0d1f38;
+  border: 1px solid #1d3c60;
+  color: #e2e8f0;
+  font-size: 11px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.tradeconnect-create-trade-fab:hover .tradeconnect-create-trade-tooltip { opacity: 1; }
+
+/* ── RESPONSIVE ────────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  /* Sur mobile/tablette : sidebar masquée, pas de margin-left */
+  [data-sidebar-state="expanded"] ~ .tc-sidebar-inset,
+  [data-sidebar-state="expanded"] .tc-sidebar-inset,
+  [data-sidebar-state="collapsed"] ~ .tc-sidebar-inset,
+  [data-sidebar-state="collapsed"] .tc-sidebar-inset {
+    margin-left: 0 !important;
+  }
+
+  .tradeconnect-mobile-tabbar { display: flex; }
+  .tc-page-content { padding-bottom: 80px; }
+
+  .tradeconnect-topbar {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  .tradeconnect-create-trade-top { display: none; }
+}
+
+@media (max-width: 640px) {
+  .tc-page-content { padding: 12px 4px 90px; }
+  .tradeconnect-filter-date-label { display: none; }
+  .tradeconnect-profile-copy { display: none; }
+  .tradeconnect-glass-actions { padding: 5px; }
+}
+
+/* ── REDUCED MOTION ────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
-  .global-sidebar,
-  .global-nav-link,
-  .global-nav-group-toggle,
-  .global-nav-chevron { transition-duration: .01ms; }
+  .tc-sidebar,
+  .tradeconnect-main-column,
+  .tc-sidebar-menu-button,
+  .tc-sidebar-menu-sub-button,
+  .tc-sidebar-rail { transition-duration: 0.01ms !important; }
 }

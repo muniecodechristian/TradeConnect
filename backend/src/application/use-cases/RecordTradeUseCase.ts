@@ -1,11 +1,15 @@
 import { RecordTradeCommand, RecordTradeInputPort } from '../ports/input/RecordTradeInputPort';
 import { TradeRepositoryPort } from '../ports/output/TradeRepositoryPort';
+import { EventBusPort } from '../ports/output/EventBusPort';
 import { TradeAggregate } from '../../domain/aggregates/TradeAggregate';
 import { NetPnL } from '../../domain/value-objects/NetPnL';
 import { UserNotes } from '../../domain/value-objects/UserNotes';
 
 export class RecordTradeUseCase implements RecordTradeInputPort {
-  constructor(private readonly tradeRepository: TradeRepositoryPort) {}
+  constructor(
+    private readonly tradeRepository: TradeRepositoryPort,
+    private readonly eventBus?: EventBusPort,
+  ) {}
 
   public async execute(command: RecordTradeCommand): Promise<TradeAggregate> {
     const netPnL = new NetPnL(
@@ -37,6 +41,19 @@ export class RecordTradeUseCase implements RecordTradeInputPort {
       source: command.source || 'manual',
     });
 
-    return await this.tradeRepository.save(trade);
+    const savedTrade = await this.tradeRepository.save(trade);
+
+    if (this.eventBus) {
+      void this.eventBus.publish('trade.recorded', {
+        tradeId: savedTrade.id,
+        userId: savedTrade.userId,
+        symbol: savedTrade.symbol,
+        source: savedTrade.source,
+        netPnL: savedTrade.netPnL.value,
+        recordedAt: new Date().toISOString(),
+      });
+    }
+
+    return savedTrade;
   }
 }

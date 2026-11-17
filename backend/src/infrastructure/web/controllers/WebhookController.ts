@@ -5,6 +5,9 @@ import {
   decryptWebhookSecret,
   verifyWebhookSignature,
 } from '../security/webhookCrypto';
+import { redisCacheService } from '../../redis/RedisCacheService';
+import { rabbitMQEventBus } from '../../messaging/RabbitMQEventBus';
+import { RABBITMQ_TOPOLOGY } from '../../messaging/RabbitMQClient';
 
 const WEBHOOK_TIMESTAMP_TOLERANCE_SECONDS = 5 * 60;
 const WEBHOOK_NONCE_TTL_SECONDS = 10 * 60;
@@ -107,6 +110,18 @@ export class WebhookController {
         return;
       }
 
+      // Redis O(1) Distributed Nonce Deduplication
+      const redisNonceKey = `webhook:nonce:${userId}:${nonce}`;
+      const isUniqueInRedis = await redisCacheService.setIfNotExists(
+        redisNonceKey,
+        '1',
+        WEBHOOK_NONCE_TTL_SECONDS,
+      );
+      if (!isUniqueInRedis) {
+        res.status(401).json({ error: 'Unauthorized', message: 'Replay detected (nonce already processed).' });
+        return;
+      }
+
       const nonceClaimed = await userRepository.claimWebhookNonce(
         userId,
         nonce,
@@ -140,6 +155,16 @@ export class WebhookController {
         });
         return;
       }
+
+      // Asynchronously publish trade event to RabbitMQ for portfolio recalculation and analytics
+      void rabbitMQEventBus.publish(RABBITMQ_TOPOLOGY.ROUTING_KEYS.TRADE_WEBHOOK, {
+        tradeId: trade.id,
+        userId: trade.userId,
+        symbol: trade.symbol,
+        source: trade.source,
+        netPnL: trade.netPnL.value,
+        recordedAt: new Date().toISOString(),
+      });
 
       res.status(201).json({
         message: 'MetaTrader trade position recorded successfully with Net PnL calculation.',

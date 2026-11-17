@@ -4,6 +4,8 @@ import { TradeAggregate } from '../../../domain/aggregates/TradeAggregate';
 import { UserAggregate } from '../../../domain/aggregates/UserAggregate';
 import { AiAnalysis } from '../../../domain/value-objects/AiAnalysis';
 import { env } from '../../../config/env';
+import { retryWithLog } from '../../../utils/retryWithLog';
+import { logger } from '../../web/middlewares/logger';
 
 export class GeminiAiAdapter implements AiCoachingPort {
   private aiClient?: GoogleGenAI;
@@ -56,17 +58,30 @@ Produis ton diagnostic de coach psychologique en JSON.`;
 
     if (this.aiClient) {
       try {
-        const response = await this.aiClient.models.generateContent({
-          model: 'gemini-2.5-flash',
-          contents: `${systemPrompt}\n\n${userPrompt}`,
-          config: {
-            responseMimeType: 'application/json',
-          },
-        });
+        const parsed = await retryWithLog(
+          async () => {
+            const response = await this.aiClient!.models.generateContent({
+              model: 'gemini-2.5-flash',
+              contents: `${systemPrompt}\n\n${userPrompt}`,
+              config: {
+                responseMimeType: 'application/json',
+              },
+            });
 
-        const rawText = response.text || '';
-        const cleanedJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
-        const parsed = JSON.parse(cleanedJson);
+            const rawText = response.text || '';
+            const cleanedJson = rawText.replace(/```json/g, '').replace(/```/g, '').trim();
+            return JSON.parse(cleanedJson);
+          },
+          {
+            taskName: `Gemini:AnalyzeTrade:${trade.id}`,
+            maxAttempts: 3,
+            initialDelayMs: 1000,
+            maxDelayMs: 5000,
+            backoffFactor: 2,
+            jitter: true,
+            context: { tradeId: trade.id, symbol: trade.symbol },
+          },
+        );
 
         return new AiAnalysis({
           summary: parsed.summary,
@@ -79,7 +94,7 @@ Produis ton diagnostic de coach psychologique en JSON.`;
           analyzedAt: new Date(),
         });
       } catch (err: any) {
-        console.error('Gemini API call failed, falling back to heuristic coaching engine:', err?.message || err);
+        logger.error('Gemini API call failed after retries, falling back to heuristic coaching engine:', err?.message || err);
       }
     }
 

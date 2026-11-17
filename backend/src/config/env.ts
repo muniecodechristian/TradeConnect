@@ -5,6 +5,8 @@ dotenv.config();
 export const env = {
   port: Number(process.env.PORT ?? 5000),
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/tradeconnect',
+  redisUrl: process.env.REDIS_URL || 'redis://127.0.0.1:6379',
+  rabbitMqUrl: process.env.RABBITMQ_URL || 'amqp://127.0.0.1:5672',
   clerkSecretKey: process.env.CLERK_SECRET_KEY,
   clerkPublishableKey: process.env.CLERK_PUBLISHABLE_KEY,
   webhookEncryptionKey: process.env.WEBHOOK_ENCRYPTION_KEY ?? '',

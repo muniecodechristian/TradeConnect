@@ -1,5 +1,8 @@
 import { EconomicEvent, EventImpact } from '../../../domain/value-objects/EconomicEvent';
 import { MacroCacheModel } from '../../../models/MacroCache';
+import { redisCacheService } from '../../redis/RedisCacheService';
+import { retryWithLog } from '../../../utils/retryWithLog';
+import { logger } from '../../web/middlewares/logger';
 
 export class FinnhubCalendarAdapter {
   private readonly apiKey?: string;
@@ -9,12 +12,29 @@ export class FinnhubCalendarAdapter {
   }
 
   public async fetchEconomicCalendar(from?: string, to?: string): Promise<EconomicEvent[]> {
-    const cacheKey = `macro_calendar_${from || 'today'}_${to || 'week'}`;
+    const fromKey = from || 'today';
+    const toKey = to || 'week';
+    const redisKey = `macro:calendar:${fromKey}:${toKey}`;
 
-    // 1. Check TTL cache
+    // 1. Check Redis Cache First
+    const cachedRedis = await redisCacheService.get<any[]>(redisKey);
+    if (cachedRedis && Array.isArray(cachedRedis)) {
+      return cachedRedis.map(
+        (item: any) =>
+          new EconomicEvent({
+            ...item,
+            date: new Date(item.date),
+          }),
+      );
+    }
+
+    const mongoCacheKey = `macro_calendar_${fromKey}_${toKey}`;
+
+    // 2. Check MongoDB Cache
     try {
-      const cached = await MacroCacheModel.findOne({ cacheKey });
+      const cached = await MacroCacheModel.findOne({ cacheKey: mongoCacheKey });
       if (cached && Array.isArray(cached.data)) {
+        await redisCacheService.set(redisKey, cached.data, 3600); // 1h TTL
         return cached.data.map(
           (item: any) =>
             new EconomicEvent({
@@ -23,8 +43,8 @@ export class FinnhubCalendarAdapter {
             }),
         );
       }
-    } catch (e) {
-      // ignore cache read error
+    } catch {
+      // ignore Mongo cache error
     }
 
     let rawEvents: any[] = [];
@@ -36,15 +56,27 @@ export class FinnhubCalendarAdapter {
         nextWeek.setDate(nextWeek.getDate() + 7);
         const toDate = to || nextWeek.toISOString().split('T')[0];
 
-        const response = await fetch(
-          `https://finnhub.io/api/v1/calendar/economic?from=${fromDate}&to=${toDate}&token=${this.apiKey}`,
+        await retryWithLog(
+          async () => {
+            const response = await fetch(
+              `https://finnhub.io/api/v1/calendar/economic?from=${fromDate}&to=${toDate}&token=${this.apiKey}`,
+            );
+            if (!response.ok) {
+              throw new Error(`Finnhub returned HTTP ${response.status}`);
+            }
+            const data = await response.json();
+            if (data?.economicCalendar && Array.isArray(data.economicCalendar)) {
+              rawEvents = data.economicCalendar;
+            }
+          },
+          {
+            taskName: 'Finnhub:economicCalendar',
+            maxAttempts: 3,
+            initialDelayMs: 500,
+          },
         );
-        const data = await response.json();
-        if (data?.economicCalendar && Array.isArray(data.economicCalendar)) {
-          rawEvents = data.economicCalendar;
-        }
       } catch (err) {
-        console.warn('Finnhub economic calendar API request failed:', err);
+        logger.warn('Finnhub economic calendar API request failed after retries:', err);
       }
     }
 
@@ -139,14 +171,16 @@ export class FinnhubCalendarAdapter {
       ];
     }
 
-    // Cache the events (MongoDB TTL 1 hour = 3600s)
+    // Cache the events in Redis (1 hour TTL) and MongoDB
+    await redisCacheService.set(redisKey, events.map((e) => e.toJSON()), 3600);
+
     try {
       await MacroCacheModel.findOneAndUpdate(
-        { cacheKey },
+        { cacheKey: mongoCacheKey },
         { data: events.map((e) => e.toJSON()), createdAt: new Date() },
         { upsert: true, new: true },
       );
-    } catch (e) {
+    } catch {
       // ignore cache write error
     }
 

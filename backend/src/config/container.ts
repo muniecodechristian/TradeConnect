@@ -11,6 +11,8 @@ import { GetMarketCandlesUseCase } from '../application/use-cases/GetMarketCandl
 import { BinanceMarketDataAdapter } from '../infrastructure/adapters/external-apis/BinanceMarketDataAdapter';
 import { MongoCandleRepository } from '../infrastructure/adapters/persistence/MongoCandleRepository';
 import { MarketController } from '../infrastructure/web/controllers/MarketController';
+import { rabbitMQEventBus } from '../infrastructure/messaging/RabbitMQEventBus';
+import { redisCacheService } from '../infrastructure/redis/RedisCacheService';
 
 // Repositories & Adapters
 export const userRepository = new MongoUserRepository();
@@ -25,6 +27,8 @@ export const getMarketCandlesUseCase = new GetMarketCandlesUseCase(
 export const marketController = new MarketController(getMarketCandlesUseCase);
 export const aiCoachingAdapter = new GeminiAiAdapter();
 export const macroAdapter = new MacroAdapter();
+export const eventBus = rabbitMQEventBus;
+export const cacheService = redisCacheService;
 
 // Use Cases
 export const analyzeTradeUseCase = new AnalyzeTradeUseCase(
@@ -33,8 +37,8 @@ export const analyzeTradeUseCase = new AnalyzeTradeUseCase(
   aiCoachingAdapter,
 );
 
-export const recordTradeUseCase = new RecordTradeUseCase(tradeRepository);
+export const recordTradeUseCase = new RecordTradeUseCase(tradeRepository, eventBus);
 
-export const recordMetaTraderTradeUseCase = new RecordMetaTraderTradeUseCase(tradeRepository);
+export const recordMetaTraderTradeUseCase = new RecordMetaTraderTradeUseCase(tradeRepository, eventBus);
 
 export const getMacroDataUseCase = new GetMacroDataUseCase(macroAdapter);

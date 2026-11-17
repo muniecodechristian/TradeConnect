@@ -13,7 +13,7 @@ const authAppearance = {
     colorInputText: '#f1f2ef',
     colorNeutral: '#f1f2ef',
     borderRadius: '8px',
-    fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
+    fontFamily: '"Geist Variable", ui-sans-serif, system-ui, sans-serif',
     fontSize: '13px',
   },
   elements: {

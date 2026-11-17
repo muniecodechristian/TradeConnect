@@ -1,14 +1,34 @@
 import rateLimit from 'express-rate-limit';
+import { RedisStore } from 'rate-limit-redis';
+import { redisClient } from '../../redis/redisClient';
+import { logger } from './logger';
+
+/**
+ * Factory creating a Redis-backed rate limiter store with graceful in-memory fallback.
+ */
+function createStore(prefix: string) {
+  try {
+    return new RedisStore({
+      sendCommand: (...args: string[]) => redisClient.call(args[0], ...args.slice(1)) as Promise<any>,
+      prefix: `rl:${prefix}:`,
+    });
+  } catch (err) {
+    logger.warn(`[RATE_LIMIT] Could not initialize Redis store for prefix "${prefix}". Using memory store:`, err);
+    return undefined; // Falls back to default express-rate-limit MemoryStore
+  }
+}
 
 export const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 300, // max 300 requests per window
   standardHeaders: true,
   legacyHeaders: false,
+  store: createStore('api'),
   message: {
     error: 'Too Many Requests',
     message: 'Too many requests from this IP, please try again after 15 minutes.',
   },
+  passOnStoreError: true, // If Redis blips, do not block users
 });
 
 export const authLimiter = rateLimit({
@@ -16,8 +36,10 @@ export const authLimiter = rateLimit({
   max: 30, // max 30 login/register attempts per window
   standardHeaders: true,
   legacyHeaders: false,
+  store: createStore('auth'),
   message: {
     error: 'Too Many Requests',
     message: 'Too many authentication attempts, please try again later.',
   },
+  passOnStoreError: true,
 });
