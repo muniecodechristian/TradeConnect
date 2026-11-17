@@ -17,7 +17,7 @@ export class RedisCacheService {
    * Retrieve a parsed JSON item from Redis cache.
    */
   public async get<T>(key: string): Promise<T | null> {
-    if (!this.isAvailable()) return null;
+    if (!this.isAvailable() || !redisClient) return null;
 
     try {
       const data = await redisClient.get(key);
@@ -33,7 +33,7 @@ export class RedisCacheService {
    * Store a serializable value in Redis cache with TTL in seconds.
    */
   public async set(key: string, value: unknown, ttlSeconds?: number): Promise<void> {
-    if (!this.isAvailable()) return;
+    if (!this.isAvailable() || !redisClient) return;
 
     const ttl = ttlSeconds ?? this.defaultTtlSeconds;
     try {
@@ -79,7 +79,7 @@ export class RedisCacheService {
    * Delete an item by exact key.
    */
   public async del(key: string): Promise<void> {
-    if (!this.isAvailable()) return;
+    if (!this.isAvailable() || !redisClient) return;
 
     try {
       await redisClient.del(key);
@@ -92,7 +92,7 @@ export class RedisCacheService {
    * Invalidate multiple keys matching a pattern (e.g. "candles:EURUSD:*").
    */
   public async delPattern(pattern: string): Promise<number> {
-    if (!this.isAvailable()) return 0;
+    if (!this.isAvailable() || !redisClient) return 0;
 
     try {
       let cursor = '0';
@@ -120,7 +120,7 @@ export class RedisCacheService {
    * Returns true if the key was set (i.e. did not previously exist), false otherwise.
    */
   public async setIfNotExists(key: string, value: string, ttlSeconds: number): Promise<boolean> {
-    if (!this.isAvailable()) {
+    if (!this.isAvailable() || !redisClient) {
       return true; // Fallback gracefully if Redis is not configured or down
     }
 

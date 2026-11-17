@@ -1,6 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { ArrowUpRight, ChevronDown, ChevronUp, RotateCcw, Search } from 'lucide-react';
+import {
+  ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
+  Crosshair,
+  Minus,
+  RotateCcw,
+  Search,
+  Sigma,
+  Trash2,
+  TrendingUp,
+} from 'lucide-react';
 import {
   CandlestickSeries,
   ColorType,
@@ -8,16 +19,20 @@ import {
   HistogramSeries,
   type IChartApi,
   type ISeriesApi,
+  type Time,
   type UTCTimestamp,
 } from 'lightweight-charts';
 import { api } from '../lib/api';
 import './BacktestPage.css';
 
 const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
+const popularPairs = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'DOGEUSDT', 'AVAXUSDT', 'LINKUSDT', 'LTCUSDT'];
 type MarketTimeframe = (typeof timeframes)[number];
 type TradeSide = 'buy' | 'sell';
 type OrderType = 'market' | 'limit';
 type DataTab = 'candles' | 'simulations';
+type DrawingTool = 'cursor' | 'trendline' | 'fibonacci' | 'horizontal';
+type PersistentDrawingTool = Exclude<DrawingTool, 'cursor'>;
 
 interface MarketCandle {
   time: number;
@@ -46,21 +61,63 @@ interface ChartState {
   volume: ISeriesApi<'Histogram'>;
 }
 
+interface ChartPoint {
+  time: number;
+  price: number;
+}
+
+interface ChartDrawing {
+  id: number;
+  tool: PersistentDrawingTool;
+  start: ChartPoint;
+  end: ChartPoint;
+}
+
+interface PlotSize {
+  width: number;
+  height: number;
+}
+
+function toUnixSeconds(time: Time | null): number | null {
+  if (typeof time === 'number') return time;
+  if (typeof time === 'string') {
+    const parsed = Date.parse(time);
+    return Number.isFinite(parsed) ? Math.floor(parsed / 1000) : null;
+  }
+  if (time && typeof time === 'object') {
+    return Math.floor(Date.UTC(time.year, time.month - 1, time.day) / 1000);
+  }
+  return null;
+}
+
 function CandleChart({
   candles,
+  dataKey,
   theme,
   loading,
   error,
   onRetry,
+  drawingTool,
+  drawings,
+  onAddDrawing,
 }: {
   candles: MarketCandle[];
+  dataKey: string;
   theme: 'dark' | 'light';
   loading: boolean;
   error: string;
   onRetry: () => void;
+  drawingTool: DrawingTool;
+  drawings: ChartDrawing[];
+  onAddDrawing: (drawing: ChartDrawing) => void;
 }) {
   const chartElement = useRef<HTMLDivElement>(null);
   const [chartState, setChartState] = useState<ChartState | null>(null);
+  const [plotSize, setPlotSize] = useState<PlotSize>({ width: 0, height: 0 });
+  const [draftStart, setDraftStart] = useState<ChartPoint | null>(null);
+  const [draftEnd, setDraftEnd] = useState<ChartPoint | null>(null);
+  const appliedDataKey = useRef('');
+  const drawingSequence = useRef(0);
 
   useEffect(() => {
     if (!chartElement.current) return;
@@ -98,7 +155,7 @@ function CandleChart({
       color: '#43bfa044',
     });
     instance.priceScale('volume').applyOptions({ scaleMargins: { top: 0.84, bottom: 0 } });
-    instance.timeScale().fitContent();
+    appliedDataKey.current = '';
     setChartState({ chart: instance, candles: candleSeries, volume: volumeSeries });
 
     return () => {
@@ -109,26 +166,173 @@ function CandleChart({
   useEffect(() => {
     if (!chartState) return;
     const { chart, candles: candleSeries, volume: volumeSeries } = chartState;
-    if (candles.length === 0) return;
+    if (loading) return;
 
-    candleSeries.setData(candles.map((candle) => ({
-      time: candle.time as UTCTimestamp,
-      open: candle.open,
-      high: candle.high,
-      low: candle.low,
-      close: candle.close,
-    })));
-    volumeSeries.setData(candles.map((candle) => ({
-      time: candle.time as UTCTimestamp,
-      value: candle.volume,
+    if (candles.length === 0) {
+      candleSeries.setData([]);
+      volumeSeries.setData([]);
+      appliedDataKey.current = dataKey;
+      return;
+    }
+
+    const candleData = candles.map((candle) => ({
+      time: Number(candle.time) as UTCTimestamp,
+      open: Number(candle.open),
+      high: Number(candle.high),
+      low: Number(candle.low),
+      close: Number(candle.close),
+    }));
+    const volumeData = candles.map((candle) => ({
+      time: Number(candle.time) as UTCTimestamp,
+      value: Number(candle.volume),
       color: candle.close >= candle.open ? '#43bfa44d' : '#f05b784d',
-    })));
-    chart.timeScale().fitContent();
-  }, [chartState, candles]);
+    }));
+    if (appliedDataKey.current !== dataKey) {
+      candleSeries.setData(candleData);
+      volumeSeries.setData(volumeData);
+      appliedDataKey.current = dataKey;
+      chart.timeScale().fitContent();
+      return;
+    }
+
+    try {
+      candleSeries.update(candleData[candleData.length - 1]);
+      volumeSeries.update(volumeData[volumeData.length - 1]);
+    } catch {
+      candleSeries.setData(candleData);
+      volumeSeries.setData(volumeData);
+    }
+  }, [chartState, candles, dataKey, loading]);
+
+  useEffect(() => {
+    if (!chartState || !chartElement.current) return;
+    const { chart } = chartState;
+    const updatePlotSize = () => {
+      const element = chartElement.current;
+      if (!element) return;
+      setPlotSize({
+        width: chart.timeScale().width(),
+        height: Math.max(0, element.clientHeight - chart.timeScale().height()),
+      });
+    };
+    const observer = new ResizeObserver(updatePlotSize);
+    observer.observe(chartElement.current);
+    chart.timeScale().subscribeVisibleLogicalRangeChange(updatePlotSize);
+    updatePlotSize();
+    return () => {
+      observer.disconnect();
+      chart.timeScale().unsubscribeVisibleLogicalRangeChange(updatePlotSize);
+    };
+  }, [chartState]);
+
+  useEffect(() => {
+    setDraftStart(null);
+    setDraftEnd(null);
+  }, [dataKey, drawingTool]);
+
+  function pointFromPointer(event: React.PointerEvent<SVGSVGElement>): ChartPoint | null {
+    if (!chartState || plotSize.width <= 0) return null;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const time = toUnixSeconds(chartState.chart.timeScale().coordinateToTime(event.clientX - rect.left));
+    const price = chartState.candles.coordinateToPrice(event.clientY - rect.top);
+    return time === null || price === null ? null : { time, price: Number(price) };
+  }
+
+  function onDrawingPointerDown(event: React.PointerEvent<SVGSVGElement>) {
+    if (drawingTool === 'cursor') return;
+    const point = pointFromPointer(event);
+    if (!point) return;
+    event.preventDefault();
+    if (drawingTool === 'horizontal') {
+      drawingSequence.current += 1;
+      onAddDrawing({ id: drawingSequence.current, tool: 'horizontal', start: point, end: point });
+      return;
+    }
+    if (!draftStart) {
+      setDraftStart(point);
+      setDraftEnd(point);
+      return;
+    }
+    drawingSequence.current += 1;
+    onAddDrawing({ id: drawingSequence.current, tool: drawingTool, start: draftStart, end: point });
+    setDraftStart(null);
+    setDraftEnd(null);
+  }
+
+  function onDrawingPointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    if (!draftStart) return;
+    const point = pointFromPointer(event);
+    if (point) setDraftEnd(point);
+  }
+
+  const displayedDrawings = draftStart && draftEnd
+    ? [...drawings, { id: -1, tool: drawingTool === 'cursor' ? 'trendline' : drawingTool, start: draftStart, end: draftEnd } as ChartDrawing]
+    : drawings;
+
+  function renderDrawing(drawing: ChartDrawing) {
+    if (!chartState) return null;
+    const { chart, candles: candleSeries } = chartState;
+    const x1Value = drawing.tool === 'horizontal'
+      ? 0
+      : chart.timeScale().timeToCoordinate(drawing.start.time as UTCTimestamp);
+    const x2Value = drawing.tool === 'horizontal'
+      ? plotSize.width
+      : chart.timeScale().timeToCoordinate(drawing.end.time as UTCTimestamp);
+    const y1Value = candleSeries.priceToCoordinate(drawing.start.price);
+    const y2Value = drawing.tool === 'horizontal'
+      ? y1Value
+      : candleSeries.priceToCoordinate(drawing.end.price);
+    if (x1Value === null || x2Value === null || y1Value === null || y2Value === null) return null;
+    const x1 = Number(x1Value);
+    const x2 = Number(x2Value);
+    const y1 = Number(y1Value);
+    const y2 = Number(y2Value);
+    const stroke = theme === 'light' ? '#1769d2' : '#54a6ff';
+
+    if (drawing.tool === 'fibonacci') {
+      const levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+      return (
+        <g key={drawing.id} className="backtest-drawing backtest-fibonacci" stroke={stroke}>
+          {levels.map((level) => {
+            const price = drawing.start.price + (drawing.end.price - drawing.start.price) * level;
+            const y = candleSeries.priceToCoordinate(price);
+            if (y === null) return null;
+            const levelY = Number(y);
+            return (
+              <g key={level}>
+                <line x1={x1} y1={levelY} x2={x2} y2={levelY} />
+                <text x={Math.min(plotSize.width - 34, Math.max(x1, x2) + 4)} y={levelY - 3}>{`${(level * 100).toFixed(1)}%`}</text>
+              </g>
+            );
+          })}
+          <line className="backtest-fibonacci-anchor" x1={x1} y1={y1} x2={x2} y2={y2} />
+        </g>
+      );
+    }
+
+    return (
+      <g key={drawing.id} className={`backtest-drawing ${drawing.tool === 'horizontal' ? 'backtest-horizontal-line' : 'backtest-trendline'}`} stroke={stroke}>
+        <line x1={x1} y1={y1} x2={x2} y2={drawing.tool === 'horizontal' ? y1 : y2} />
+        {drawing.tool === 'trendline' && <><circle cx={x1} cy={y1} r="3" /><circle cx={x2} cy={y2} r="3" /></>}
+        {drawing.tool === 'horizontal' && <text x={Math.max(4, plotSize.width - 54)} y={y1 - 4}>{drawing.start.price.toPrecision(7)}</text>}
+      </g>
+    );
+  }
 
   return (
     <div className="backtest-chart-area">
       <div ref={chartElement} className="backtest-chart-canvas" aria-label="Graphique en chandeliers" />
+      <svg
+        className={`backtest-drawing-layer ${drawingTool === 'cursor' ? '' : 'is-active'}`}
+        width={plotSize.width}
+        height={plotSize.height}
+        aria-label="Couche des outils de tracé"
+        onPointerDown={onDrawingPointerDown}
+        onPointerMove={onDrawingPointerMove}
+        onPointerLeave={() => { if (draftStart) setDraftEnd(null); }}
+      >
+        {displayedDrawings.map(renderDrawing)}
+      </svg>
       {loading && <div className="backtest-chart-state">Chargement des données marché…</div>}
       {error && (
         <div className="backtest-chart-state error">
@@ -145,12 +349,16 @@ export default function BacktestPage() {
   const [symbolInput, setSymbolInput] = useState('BTCUSDT');
   const [timeframe, setTimeframe] = useState<MarketTimeframe>('1h');
   const [candles, setCandles] = useState<MarketCandle[]>([]);
+  const [loadedDataKey, setLoadedDataKey] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
+  const [liveStatus, setLiveStatus] = useState<'connecting' | 'live' | 'reconnecting' | 'paused' | 'offline'>('connecting');
   const [theme, setTheme] = useState<'dark' | 'light'>(() => (
     document.querySelector('.tradeconnect-layout')?.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
   ));
+  const [drawingTool, setDrawingTool] = useState<DrawingTool>('cursor');
+  const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
   const [side, setSide] = useState<TradeSide>('buy');
   const [orderType, setOrderType] = useState<OrderType>('market');
   const [amount, setAmount] = useState('100');
@@ -173,6 +381,7 @@ export default function BacktestPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    const requestKey = `${symbol}:${timeframe}:${reloadKey}`;
     const secondsPerCandle: Record<MarketTimeframe, number> = {
       '1m': 60,
       '5m': 300,
@@ -185,6 +394,7 @@ export default function BacktestPage() {
     async function loadCandles() {
       setLoading(true);
       setError('');
+      setLiveStatus('connecting');
       try {
         const to = Math.floor(Date.now() / 1000);
         const from = to - secondsPerCandle[timeframe] * 500;
@@ -197,6 +407,7 @@ export default function BacktestPage() {
           .sort((left, right) => left.time - right.time);
         if (nextCandles.length === 0) throw new Error('Aucune bougie disponible pour cette paire.');
         setCandles(nextCandles);
+        setLoadedDataKey(requestKey);
       } catch (loadError) {
         if (controller.signal.aborted) return;
         const status = axios.isAxiosError(loadError) ? loadError.response?.status : undefined;
@@ -209,6 +420,8 @@ export default function BacktestPage() {
             : `API marché indisponible${statusLabel}. Vérifiez le backend et réessayez.`);
         }
         setCandles([]);
+        setLoadedDataKey(requestKey);
+        setLiveStatus('offline');
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -217,6 +430,103 @@ export default function BacktestPage() {
     void loadCandles();
     return () => controller.abort();
   }, [reloadKey, symbol, timeframe]);
+
+  useEffect(() => {
+    if (loading || candles.length === 0) return;
+    let active = true;
+    let socket: WebSocket | null = null;
+    let retryTimer: number | undefined;
+    let retryAttempt = 0;
+    let hasConnected = false;
+
+    const connect = () => {
+      if (!active) return;
+      if (document.visibilityState === 'hidden') {
+        setLiveStatus('paused');
+        return;
+      }
+      setLiveStatus(hasConnected ? 'reconnecting' : 'connecting');
+      try {
+        socket = new WebSocket(`wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@kline_${timeframe}`);
+      } catch {
+        scheduleReconnect();
+        return;
+      }
+
+      socket.onopen = () => {
+        hasConnected = true;
+        retryAttempt = 0;
+        setLiveStatus('live');
+      };
+      socket.onmessage = (event) => {
+        try {
+          const message = JSON.parse(String(event.data)) as {
+            k?: { t: number; o: string; h: string; l: string; c: string; v: string };
+          };
+          if (!message.k) return;
+          const liveCandle: MarketCandle = {
+            time: Math.floor(message.k.t / 1000),
+            open: Number(message.k.o),
+            high: Number(message.k.h),
+            low: Number(message.k.l),
+            close: Number(message.k.c),
+            volume: Number(message.k.v),
+          };
+          if (!Object.values(liveCandle).every(Number.isFinite)) return;
+          setCandles((current) => {
+            if (current.length === 0) return current;
+            const last = current[current.length - 1];
+            if (liveCandle.time < last.time) return current;
+            if (liveCandle.time === last.time) return [...current.slice(0, -1), liveCandle];
+            return [...current.slice(-499), liveCandle];
+          });
+        } catch {
+          setLiveStatus('reconnecting');
+        }
+      };
+      socket.onerror = () => socket?.close();
+      socket.onclose = () => {
+        socket = null;
+        if (!active) return;
+        if (document.visibilityState === 'hidden') {
+          setLiveStatus('paused');
+          return;
+        }
+        scheduleReconnect();
+      };
+    };
+
+    const scheduleReconnect = () => {
+      if (!active || document.visibilityState === 'hidden') return;
+      setLiveStatus('reconnecting');
+      const delay = Math.min(30_000, 1000 * (2 ** Math.min(retryAttempt, 5)));
+      retryAttempt += 1;
+      retryTimer = window.setTimeout(connect, delay);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+        socket?.close(1000, 'tab hidden');
+        setLiveStatus('paused');
+      } else if (!socket || socket.readyState > WebSocket.OPEN) {
+        connect();
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    connect();
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      socket?.close(1000, 'chart changed');
+    };
+  }, [candles.length === 0, loading, symbol, timeframe]);
+
+  useEffect(() => {
+    setDrawings([]);
+  }, [symbol, timeframe]);
 
   const latestCandle = candles[candles.length - 1];
   const firstCandle = candles[0];
@@ -261,16 +571,40 @@ export default function BacktestPage() {
     setTradeFeedback(`Simulation ${side === 'buy' ? 'achat' : 'vente'} enregistrée localement.`);
   }
 
+  function applySymbol(value: string) {
+    const nextSymbol = value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{5,20}$/.test(nextSymbol)) {
+      setError('Utilisez un symbole Binance valide, par exemple ETHUSDT.');
+      return;
+    }
+    setSymbolInput(nextSymbol);
+    setSymbol(nextSymbol);
+    setError('');
+  }
+
   return (
     <section className="backtest-page" aria-label="Backtest trading view">
       <div className="backtest-shell">
         <header className="backtest-topbar">
-          <form className="backtest-search-box" onSubmit={(event) => { event.preventDefault(); setSymbol(symbolInput.trim().toUpperCase()); }}>
+          <label className="backtest-pair-select">
+            <span>Paire</span>
+            <select
+              aria-label="Choisir un actif ou une paire"
+              value={symbol}
+              onChange={(event) => applySymbol(event.target.value)}
+            >
+              {!popularPairs.includes(symbol) && <option value={symbol}>{symbol} · personnalisée</option>}
+              {popularPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
+            </select>
+          </label>
+          <form className="backtest-search-box" onSubmit={(event) => { event.preventDefault(); applySymbol(symbolInput); }}>
             <Search className="backtest-search-icon" size={14} />
             <input aria-label="Symbole de marché" value={symbolInput} onChange={(event) => setSymbolInput(event.target.value)} />
             <button type="submit" className="backtest-search-shortcut" aria-label="Charger la paire"><ArrowUpRight size={13} /></button>
           </form>
-          <span className="backtest-source-label"><i /> Données de marché Binance</span>
+          <span className={`backtest-source-label is-${liveStatus}`} title={`Flux Binance : ${liveStatus}`}>
+            <i /> {liveStatus === 'live' ? 'Temps réel' : liveStatus === 'paused' ? 'En pause' : liveStatus === 'offline' ? 'Hors ligne' : 'Connexion…'}
+          </span>
         </header>
 
         <div className="backtest-layout">
@@ -297,6 +631,14 @@ export default function BacktestPage() {
             </div>
 
             <div className="backtest-chart-panel">
+              <div className="backtest-chart-tools" role="toolbar" aria-label="Outils de tracé">
+                <button type="button" className={drawingTool === 'cursor' ? 'active' : ''} aria-label="Curseur" title="Curseur" aria-pressed={drawingTool === 'cursor'} onClick={() => setDrawingTool('cursor')}><Crosshair size={15} /></button>
+                <button type="button" className={drawingTool === 'trendline' ? 'active' : ''} aria-label="Tracer une trendline" title="Trendline · deux points" aria-pressed={drawingTool === 'trendline'} onClick={() => setDrawingTool('trendline')}><TrendingUp size={15} /></button>
+                <button type="button" className={drawingTool === 'fibonacci' ? 'active' : ''} aria-label="Tracer Fibonacci" title="Retracements de Fibonacci · deux points" aria-pressed={drawingTool === 'fibonacci'} onClick={() => setDrawingTool('fibonacci')}><Sigma size={15} /></button>
+                <button type="button" className={drawingTool === 'horizontal' ? 'active' : ''} aria-label="Tracer un niveau horizontal" title="Niveau horizontal · un point" aria-pressed={drawingTool === 'horizontal'} onClick={() => setDrawingTool('horizontal')}><Minus size={15} /></button>
+                <span className="backtest-tool-divider" />
+                <button type="button" aria-label="Effacer tous les tracés" title="Effacer tous les tracés" disabled={drawings.length === 0} onClick={() => setDrawings([])}><Trash2 size={14} /></button>
+              </div>
               <div className="backtest-timeframes" role="group" aria-label="Intervalle du graphique">
                 {timeframes.map((interval) => (
                   <button type="button" key={interval} className={timeframe === interval ? 'active' : ''} onClick={() => setTimeframe(interval)}>
@@ -306,10 +648,14 @@ export default function BacktestPage() {
               </div>
               <CandleChart
                 candles={candles}
+                dataKey={loadedDataKey}
                 theme={theme}
                 loading={loading}
                 error={error}
                 onRetry={() => setReloadKey((key) => key + 1)}
+                drawingTool={drawingTool}
+                drawings={drawings}
+                onAddDrawing={(drawing) => setDrawings((current) => [...current, drawing])}
               />
             </div>
 

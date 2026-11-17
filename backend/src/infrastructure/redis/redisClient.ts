@@ -6,8 +6,11 @@ class RedisManager {
   private static instance: RedisManager;
   private client: Redis | null = null;
   private isConnected = false;
+  private readonly disabled: boolean;
 
-  private constructor() {}
+  private constructor() {
+    this.disabled = !env.redisEnabled || !env.redisUrl;
+  }
 
   public static getInstance(): RedisManager {
     if (!RedisManager.instance) {
@@ -16,18 +19,24 @@ class RedisManager {
     return RedisManager.instance;
   }
 
-  public getClient(): Redis {
+  public getClient(): Redis | null {
+    if (this.disabled) return null;
     if (!this.client) {
       this.initClient();
     }
-    return this.client!;
+    return this.client;
   }
 
   public isReady(): boolean {
-    return this.isConnected && this.client?.status === 'ready';
+    return !this.disabled && this.isConnected && this.client?.status === 'ready';
   }
 
   private initClient(): void {
+    if (this.disabled) {
+      logger.warn('[REDIS] Redis is disabled. Falling back to in-memory mode.');
+      return;
+    }
+
     const options: RedisOptions = {
       lazyConnect: false,
       enableOfflineQueue: false,

@@ -7,14 +7,20 @@ import { logger } from './logger';
  * Factory creating a Redis-backed rate limiter store with graceful in-memory fallback.
  */
 function createStore(prefix: string) {
+  const client = redisClient;
+  if (!client) {
+    logger.warn(`[RATE_LIMIT] Redis is disabled for prefix "${prefix}". Using memory store.`);
+    return undefined;
+  }
+
   try {
     return new RedisStore({
-      sendCommand: (...args: string[]) => redisClient.call(args[0], ...args.slice(1)) as Promise<any>,
+      sendCommand: (...args: string[]) => client.call(args[0], ...args.slice(1)) as Promise<any>,
       prefix: `rl:${prefix}:`,
     });
   } catch (err) {
     logger.warn(`[RATE_LIMIT] Could not initialize Redis store for prefix "${prefix}". Using memory store:`, err);
-    return undefined; // Falls back to default express-rate-limit MemoryStore
+    return undefined;
   }
 }
 
