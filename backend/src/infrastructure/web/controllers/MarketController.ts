@@ -1,8 +1,7 @@
-import { NextFunction, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { MARKET_TIMEFRAMES } from '../../../application/ports/output/MarketDataProviderPort';
 import { GetMarketCandlesUseCase } from '../../../application/use-cases/GetMarketCandlesUseCase';
-import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 
 function parseTimestamp(value: string): number | undefined {
   if (/^\d+(?:\.\d+)?$/.test(value)) {
@@ -38,7 +37,7 @@ export class MarketController {
   constructor(private readonly getMarketCandles: GetMarketCandlesUseCase) {}
 
   public async getCandles(
-    req: AuthenticatedRequest,
+    req: Request,
     res: Response,
     next: NextFunction,
   ): Promise<void> {

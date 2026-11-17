@@ -1,11 +1,12 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { GlobalSidebar } from './components/GlobalSidebar';
-import { AuthPage } from './pages/AuthPage';
-import DashboardPage from './pages/DashboardPage';
-import { LandingPage } from './pages/LandingPage';
+import { AuthLoadingScreen } from './components/AuthLoadingScreen';
 import { useAuthStore } from './store/useAuthStore';
 
+const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({ default: module.LandingPage })));
 const TechnicalAnalysisPage = lazy(() => import('./pages/TechnicalAnalysisPage'));
 const PsychologicalAnalysisPage = lazy(() => import('./pages/PsychologicalAnalysisPage'));
 const TradesPage = lazy(() => import('./pages/TradesPage'));
@@ -17,6 +18,7 @@ const CalculatorPage = lazy(() => import('./pages/CalculatorPage'));
 const PricesPage = lazy(() => import('./pages/PricesPage'));
 const WeeklyReportPage = lazy(() => import('./pages/WeeklyReportPage'));
 const MonthlyReportPage = lazy(() => import('./pages/MonthlyReportPage'));
+const BacktestPage = lazy(() => import('./pages/BacktestPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 
 const OnboardingPage = lazy(() =>
@@ -28,8 +30,9 @@ const BrokerConnectionPage = lazy(() =>
 
 export default function App() {
   return (
-    <Suspense fallback={<div className="route-loading">Préparation de votre espace TradeConnect…</div>}>
+    <Suspense fallback={<AuthLoadingScreen />}>
       <Routes>
+        <Route element={<AuthLoadingScreen />} path="/checkingauth" />
         <Route element={<InitialRoute />} path="/" />
         <Route element={<AuthenticationRoute />} path="/login/*" />
         <Route element={<AuthenticationRoute />} path="/register/*" />
@@ -44,6 +47,8 @@ export default function App() {
           <Route element={<NewsPage />} path="/tools/news" />
           <Route element={<CalculatorPage />} path="/tools/calculator" />
           <Route element={<PricesPage />} path="/tools/prices" />
+          <Route element={<BacktestPage />} path="/backtest" />
+          <Route element={<BacktestPage />} path="/tools/backtest" />
           <Route element={<WeeklyReportPage />} path="/reports/weekly" />
           <Route element={<MonthlyReportPage />} path="/reports/monthly" />
           <Route element={<ProfilePage />} path="/settings" />

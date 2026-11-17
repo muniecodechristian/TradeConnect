@@ -1,0 +1,248 @@
+.backtest-page {
+  --bt-page: #080d13;
+  --bt-panel: #0c1219;
+  --bt-raised: #101923;
+  --bt-field: #0a1119;
+  --bt-border: #202c37;
+  --bt-text: #e8eef2;
+  --bt-muted: #82909d;
+  --bt-accent: #2184e8;
+  --bt-positive: #54d6ad;
+  --bt-negative: #f27482;
+  width: 100%;
+  min-width: 0;
+  gap: 0;
+  padding: 8px 10px 14px;
+  color: var(--bt-text);
+  background: transparent;
+}
+
+.backtest-page .backtest-rail { display: none; }
+.backtest-page .backtest-shell { width: 100%; min-width: 0; }
+.backtest-page .backtest-layout { display: grid; }
+.backtest-page .backtest-header-row { display: flex; align-items: center; }
+.backtest-page .backtest-pair-pill { display: inline-flex; align-items: center; }
+.backtest-page .backtest-price-block { display: flex; align-items: center; }
+.backtest-page .backtest-metrics { display: flex; align-items: center; }
+.backtest-page .metric { display: flex; flex-direction: column; }
+.backtest-page .backtest-chart-panel { position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.backtest-page .backtest-chart-area { position: relative; width: 100%; min-height: 0; flex: 1; background: var(--bt-panel); }
+.backtest-page .backtest-chart-canvas { position: absolute; inset: 0; }
+.backtest-page .backtest-timeframes { display: flex; flex: 0 0 32px; align-items: center; gap: 3px; padding: 0 8px; border-bottom: 1px solid var(--bt-border); background: var(--bt-panel); }
+.backtest-page .backtest-timeframes button { min-width: 32px; height: 24px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: var(--bt-muted); font-size: 10px; cursor: pointer; }
+.backtest-page .backtest-chart-state { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, var(--bt-panel) 84%, transparent); color: var(--bt-muted); font-size: 12px; text-align: center; }
+.backtest-page .backtest-table-header { display: flex; align-items: center; }
+.backtest-page .backtest-table-header button { border: 0; background: transparent; font-size: 10px; }
+.backtest-page .backtest-table-wrap { overflow-x: auto; }
+.backtest-page .backtest-table { width: 100%; min-width: 540px; border-collapse: collapse; }
+.backtest-page .backtest-table th,
+.backtest-page .backtest-table td { padding: 8px 7px; border-bottom: 1px solid var(--bt-border); text-align: left; font-size: 10px; }
+.backtest-page .backtest-side-panel { display: flex; flex-direction: column; min-width: 0; }
+.backtest-page .trade-card-header { display: flex; gap: 5px; padding: 3px; }
+.backtest-page .trade-card-header button { flex: 1; min-height: 30px; border: 0; border-radius: 4px; background: transparent; font-size: 10px; }
+.backtest-page .trade-card-body { display: flex; flex-direction: column; }
+.backtest-page .trade-title-row { display: flex; justify-content: space-between; gap: 8px; }
+.backtest-page .trade-field { display: flex; flex-direction: column; }
+.backtest-page .field-box { display: flex; align-items: center; }
+.backtest-page .field-box input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; }
+.backtest-page .trade-range-row { display: flex; align-items: center; justify-content: space-between; gap: 7px; }
+.backtest-page .range-scale { display: flex; align-items: center; }
+.backtest-page .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.backtest-page .stats-grid > div,
+.backtest-page .stats-list > div { display: flex; flex-direction: column; }
+.backtest-page .stats-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.backtest-page .mini-progress { margin-top: 12px; }
+.backtest-page .progress-labels,
+.backtest-page .progress-meta { display: flex; justify-content: space-between; gap: 7px; }
+.backtest-page .progress-bar { position: relative; height: 6px; overflow: hidden; }
+.backtest-page .progress-bar .buy { position: absolute; inset: 0 auto 0 0; }
+.backtest-page .backtest-topbar,
+.backtest-page .backtest-main-panel,
+.backtest-page .trade-card,
+.backtest-page .stats-card {
+  border-color: var(--bt-border);
+  border-radius: 9px;
+  background: var(--bt-panel);
+  color: var(--bt-text);
+  box-shadow: none;
+}
+.backtest-page .backtest-topbar { margin-bottom: 9px; padding: 8px 10px; }
+.backtest-page .backtest-source-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--bt-muted);
+  font-size: 10px;
+}
+.backtest-page .backtest-source-label i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--bt-positive);
+  box-shadow: 0 0 9px color-mix(in srgb, var(--bt-positive) 55%, transparent);
+}
+.backtest-page .backtest-layout { grid-template-columns: minmax(0, 1fr) minmax(270px, 304px); gap: 10px; }
+.backtest-page .backtest-main-panel { min-width: 0; }
+.backtest-page .backtest-header-row { gap: 8px; padding: 10px 10px 0; }
+.backtest-page .backtest-pair-pill,
+.backtest-page .metric,
+.backtest-page .backtest-user-pill,
+.backtest-page .backtest-bell-btn,
+.backtest-page .field-box,
+.backtest-page .trade-toggle {
+  border-color: var(--bt-border);
+  background: var(--bt-raised);
+  color: var(--bt-text);
+}
+.backtest-page .backtest-search-box {
+  border-color: var(--bt-border);
+  background: var(--bt-field);
+  color: var(--bt-muted);
+}
+.backtest-page .backtest-search-box input,
+.backtest-page .field-box input { color: var(--bt-text); }
+.backtest-page .backtest-chart-panel {
+  height: clamp(320px, 48vh, 570px);
+  margin: 9px 10px 0;
+  border-color: var(--bt-border);
+  border-radius: 7px;
+  background: var(--bt-panel);
+}
+.backtest-page .backtest-timeframes { border-color: var(--bt-border); background: var(--bt-panel); }
+.backtest-page .backtest-timeframes button.active,
+.backtest-page .backtest-timeframes button:hover {
+  background: color-mix(in srgb, var(--bt-accent) 15%, transparent);
+  color: var(--bt-accent);
+}
+.backtest-page .backtest-table-header { gap: 8px; padding: 9px 10px 0; }
+.backtest-page .backtest-table-header button {
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 5px;
+  color: var(--bt-muted);
+  cursor: pointer;
+}
+.backtest-page .backtest-table-header button.active {
+  background: color-mix(in srgb, var(--bt-accent) 13%, transparent);
+  color: var(--bt-accent);
+}
+.backtest-page .backtest-table th { color: var(--bt-muted); font-weight: 550; }
+.backtest-page .backtest-table td { color: var(--bt-text); font-variant-numeric: tabular-nums; }
+.backtest-page .backtest-table tbody tr:hover { background: color-mix(in srgb, var(--bt-accent) 6%, transparent); }
+.backtest-page .backtest-side-panel { gap: 10px; }
+.backtest-page .trade-card,
+.backtest-page .stats-card { padding: 11px; }
+.backtest-page .trade-card-header,
+.backtest-page .trade-toggle { background: var(--bt-raised); }
+.backtest-page .trade-card-header button { cursor: pointer; }
+.backtest-page .trade-card-header button.active {
+  background: color-mix(in srgb, var(--bt-accent) 17%, transparent);
+  color: var(--bt-accent);
+}
+.backtest-page .trade-card-header button.sell-active { color: var(--bt-negative); background: color-mix(in srgb, var(--bt-negative) 13%, transparent); }
+.backtest-page .trade-order-type { display: flex; gap: 5px; }
+.backtest-page .trade-order-type button {
+  min-height: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--bt-border);
+  border-radius: 5px;
+  background: var(--bt-field);
+  color: var(--bt-muted);
+  font-size: 10px;
+  cursor: pointer;
+}
+.backtest-page .trade-order-type button.active { border-color: color-mix(in srgb, var(--bt-accent) 45%, var(--bt-border)); color: var(--bt-accent); background: color-mix(in srgb, var(--bt-accent) 10%, var(--bt-field)); }
+.backtest-page .trade-field,
+.backtest-page .trade-range-row,
+.backtest-page .trade-range-row button,
+.backtest-page .stats-grid div,
+.backtest-page .stats-list div,
+.backtest-page .progress-labels,
+.backtest-page .progress-meta { color: var(--bt-muted); }
+.backtest-page .trade-title-row,
+.backtest-page .stats-grid strong,
+.backtest-page .stats-list strong { color: var(--bt-text); }
+.backtest-page .trade-range-row button { cursor: pointer; }
+.backtest-page .trade-range-row button:hover { color: var(--bt-accent); }
+.backtest-page .trade-range-row button.active {
+  color: var(--bt-accent);
+  font-weight: 700;
+}
+.backtest-page .range-scale { gap: 3px; }
+.backtest-page .range-scale button { min-width: 27px; padding: 4px; border-radius: 4px; font-size: 9px; }
+.backtest-page .field-box { min-height: 36px; }
+.backtest-page .trade-toggle { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.backtest-page .trade-toggle:hover { border-color: var(--bt-accent); }
+.backtest-page .trade-estimate { display: flex; justify-content: space-between; gap: 8px; color: var(--bt-muted); font-size: 10px; }
+.backtest-page .trade-estimate strong { color: var(--bt-text); font-variant-numeric: tabular-nums; }
+.backtest-page .buy-button { background: var(--bt-accent); color: #fff; cursor: pointer; transition: filter 140ms ease, transform 140ms ease; }
+.backtest-page .buy-button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+.backtest-page .buy-button.sell-button { background: linear-gradient(135deg, #ed7281, #cc4e65); color: #fff; }
+.backtest-page .trade-feedback {
+  margin: 0;
+  color: var(--bt-positive);
+  font-size: 10px;
+  line-height: 1.5;
+}
+.backtest-page .trade-advanced-fields { display: grid; gap: 10px; }
+.backtest-page .trade-advanced-fields input {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 9px;
+  border: 1px solid var(--bt-border);
+  border-radius: 6px;
+  outline: 0;
+  background: var(--bt-field);
+  color: var(--bt-text);
+}
+.backtest-page .trade-advanced-fields input:focus { border-color: var(--bt-accent); }
+.backtest-page .simulation-note { margin: 0; color: var(--bt-muted); font-size: 9px; line-height: 1.5; }
+.backtest-page .stats-list { border-color: var(--bt-border); }
+.backtest-page .progress-bar { background: var(--bt-border); }
+.backtest-page .positive { color: var(--bt-positive) !important; }
+.backtest-page .negative { color: var(--bt-negative) !important; }
+
+.tradeconnect-layout[data-theme="light"] .backtest-page {
+  --bt-page: #f2f5f8;
+  --bt-panel: #ffffff;
+  --bt-raised: #f4f7f9;
+  --bt-field: #ffffff;
+  --bt-border: #dce3e9;
+  --bt-text: #202b36;
+  --bt-muted: #667586;
+  --bt-accent: #1769d2;
+  --bt-positive: #168263;
+  --bt-negative: #c4485c;
+}
+.tradeconnect-layout[data-theme="light"] .backtest-page .backtest-price-block .price { color: var(--bt-text); }
+.tradeconnect-layout[data-theme="light"] .backtest-page .pair-badge,
+.tradeconnect-layout[data-theme="light"] .backtest-page .price-change { color: var(--bt-positive); }
+.tradeconnect-layout[data-theme="light"] .backtest-page .red { color: var(--bt-negative) !important; }
+.tradeconnect-layout[data-theme="light"] .backtest-page .backtest-timeframes button { color: var(--bt-muted); }
+.tradeconnect-layout[data-theme="light"] .backtest-page .field-box input { color: var(--bt-text); }
+.tradeconnect-layout[data-theme="light"] .backtest-page .backtest-chart-state { background: #ffffffd9; color: var(--bt-muted); }
+.tradeconnect-layout[data-theme="light"] .backtest-page .backtest-chart-state.error { color: var(--bt-negative); }
+.tradeconnect-layout[data-theme="light"] .backtest-page .trade-card-header button.sell-active { color: var(--bt-negative); }
+
+@media (max-width: 1100px) {
+  .backtest-page .backtest-layout { grid-template-columns: minmax(0, 1fr); }
+  .backtest-page .backtest-side-panel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .backtest-page { padding: 7px 8px 16px; }
+  .backtest-page .backtest-layout { grid-template-columns: minmax(0, 1fr); }
+  .backtest-page .backtest-topbar,
+  .backtest-page .backtest-header-row { flex-wrap: wrap; }
+  .backtest-page .backtest-side-panel { display: flex; }
+  .backtest-page .backtest-header-row { gap: 8px; }
+  .backtest-page .backtest-price-block { margin-left: 0; }
+  .backtest-page .backtest-metrics { width: auto; margin-left: auto; }
+  .backtest-page .backtest-chart-panel { height: min(52vh, 420px); min-height: 280px; margin-right: 8px; margin-left: 8px; }
+  .backtest-page .backtest-table-wrap { padding-right: 8px; padding-left: 8px; }
+}
+@media (max-width: 420px) {
+  .backtest-page .backtest-search-box { min-width: 0; flex: 1; }
+  .backtest-page .backtest-metrics { flex-basis: 100%; margin-left: 0; }
+  .backtest-page .backtest-side-panel { grid-template-columns: minmax(0, 1fr); }
+  .backtest-page .backtest-chart-panel { min-height: 250px; }
+}

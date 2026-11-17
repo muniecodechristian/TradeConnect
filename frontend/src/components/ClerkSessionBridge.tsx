@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth } from '@clerk/react';
+import { AuthLoadingScreen } from './AuthLoadingScreen';
 import { setAuthTokenProvider } from '../lib/api';
 import { useAuthStore } from '../store/useAuthStore';
 
@@ -51,11 +52,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
     || (Boolean(isSignedIn) && syncedUserId !== userId)
     || (!isSignedIn && isAuthenticated)
   ) {
-    return (
-      <div className="route-loading" role="status">
-        Vérification de votre session sécurisée…
-      </div>
-    );
+    return <AuthLoadingScreen />;
   }
 
   return children;
