@@ -28,7 +28,7 @@ const BrokerConnectionPage = lazy(() =>
   import('./pages/BrokerConnectionPage').then((module) => ({ default: module.BrokerConnectionPage })),
 );
 
-const allowGuestMode = import.meta.env.VITE_ENABLE_GUEST_MODE === 'true' || !import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+const allowGuestMode = String(import.meta.env.VITE_ENABLE_GUEST_MODE ?? '').toLowerCase() === 'true';
 
 export default function App() {
   return (
