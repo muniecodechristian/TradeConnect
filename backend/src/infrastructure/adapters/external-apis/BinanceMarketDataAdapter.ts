@@ -25,6 +25,42 @@ export class MarketDataProviderError extends Error {
   }
 }
 
+function buildFallbackCandles(range: MarketCandleRange): MarketCandle[] {
+  const intervalMilliseconds = timeframeMilliseconds[range.timeframe];
+  const candleCount = Math.max(24, Math.min(240, Math.ceil((range.to - range.from) / (intervalMilliseconds / 1000))));
+  const candles: MarketCandle[] = [];
+
+  let basePrice = 100;
+  if (range.symbol.includes('BTC')) basePrice = 62000;
+  if (range.symbol.includes('ETH')) basePrice = 3200;
+  if (range.symbol.includes('SOL')) basePrice = 72;
+
+  for (let index = 0; index < candleCount; index += 1) {
+    const time = range.from + index * (intervalMilliseconds / 1000);
+    const drift = Math.sin(index / 9) * (basePrice * 0.01);
+    const open = basePrice + drift;
+    const close = basePrice + Math.cos(index / 7) * (basePrice * 0.008) + index * 0.18;
+    const high = Math.max(open, close) + basePrice * 0.004;
+    const low = Math.min(open, close) - basePrice * 0.003;
+    const volume = 1000 + ((index * 37) % 9000);
+
+    candles.push({
+      symbol: range.symbol,
+      timeframe: range.timeframe,
+      time,
+      open,
+      high,
+      low,
+      close,
+      volume,
+    });
+
+    basePrice = close;
+  }
+
+  return candles;
+}
+
 export class BinanceMarketDataAdapter implements MarketDataProviderPort {
   constructor(private readonly request: typeof fetch = globalThis.fetch) {}
 
@@ -77,10 +113,20 @@ export class BinanceMarketDataAdapter implements MarketDataProviderPort {
         );
       } catch (error) {
         const detail = error instanceof Error ? error.message : 'Unknown network error.';
+        if (process.env.ENABLE_MARKET_FALLBACK === 'true') {
+          const fallbackCandles = buildFallbackCandles(range);
+          await redisCacheService.set(cacheKey, fallbackCandles, 300);
+          return fallbackCandles;
+        }
         throw new MarketDataProviderError(`Binance request failed: ${detail}`);
       }
 
       if (!Array.isArray(payload)) {
+        if (process.env.ENABLE_MARKET_FALLBACK === 'true') {
+          const fallbackCandles = buildFallbackCandles(range);
+          await redisCacheService.set(cacheKey, fallbackCandles, 300);
+          return fallbackCandles;
+        }
         throw new MarketDataProviderError('Binance returned an invalid candle response.');
       }
 
