@@ -28,7 +28,16 @@
 .backtest-page .backtest-price-block { display: flex; align-items: center; }
 .backtest-page .backtest-metrics { display: flex; align-items: center; }
 .backtest-page .metric { display: flex; flex-direction: column; }
-.backtest-page .backtest-chart-panel { position: relative; display: flex; flex-direction: column; overflow: hidden; }
+.backtest-page .backtest-chart-panel { position: relative; display: flex; flex-direction: column; overflow: hidden; transition: all 180ms ease; }
+.backtest-page .backtest-chart-panel.is-fullscreen {
+  position: fixed;
+  inset: 18px;
+  z-index: 1000;
+  height: auto;
+  margin: 0;
+  border: 1px solid var(--bt-border);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+}
 .backtest-page .backtest-chart-area { position: relative; width: 100%; min-height: 0; flex: 1; background: var(--bt-panel); }
 .backtest-page .backtest-chart-canvas { position: absolute; inset: 0; }
 .backtest-page .backtest-timeframes { display: flex; flex: 0 0 32px; align-items: center; gap: 3px; padding: 0 8px; border-bottom: 1px solid var(--bt-border); background: var(--bt-panel); }
@@ -129,6 +138,16 @@
   border-color: var(--bt-border);
   border-radius: 7px;
   background: var(--bt-panel);
+  transition: all 180ms ease;
+}
+.backtest-page .backtest-chart-panel.is-fullscreen {
+  position: fixed;
+  inset: 18px 18px 18px 18px;
+  z-index: 1000;
+  height: auto;
+  margin: 0;
+  border: 1px solid var(--bt-border);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.42);
 }
 .backtest-page .backtest-timeframes { border-color: var(--bt-border); background: var(--bt-panel); }
 .backtest-page .backtest-timeframes button.active,

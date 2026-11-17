@@ -5,6 +5,8 @@ import {
   ChevronDown,
   ChevronUp,
   Crosshair,
+  Maximize2,
+  Minimize2,
   Minus,
   RotateCcw,
   Search,
@@ -368,6 +370,7 @@ export default function BacktestPage() {
   const [activeTab, setActiveTab] = useState<DataTab>('candles');
   const [orders, setOrders] = useState<SimulatedOrder[]>([]);
   const [tradeFeedback, setTradeFeedback] = useState('');
+  const [isChartFullscreen, setIsChartFullscreen] = useState(false);
 
   useEffect(() => {
     const shell = document.querySelector('.tradeconnect-layout');
@@ -630,13 +633,16 @@ export default function BacktestPage() {
               </div>
             </div>
 
-            <div className="backtest-chart-panel">
+            <div className={`backtest-chart-panel${isChartFullscreen ? ' is-fullscreen' : ''}`}>
               <div className="backtest-chart-tools" role="toolbar" aria-label="Outils de tracé">
                 <button type="button" className={drawingTool === 'cursor' ? 'active' : ''} aria-label="Curseur" title="Curseur" aria-pressed={drawingTool === 'cursor'} onClick={() => setDrawingTool('cursor')}><Crosshair size={15} /></button>
                 <button type="button" className={drawingTool === 'trendline' ? 'active' : ''} aria-label="Tracer une trendline" title="Trendline · deux points" aria-pressed={drawingTool === 'trendline'} onClick={() => setDrawingTool('trendline')}><TrendingUp size={15} /></button>
                 <button type="button" className={drawingTool === 'fibonacci' ? 'active' : ''} aria-label="Tracer Fibonacci" title="Retracements de Fibonacci · deux points" aria-pressed={drawingTool === 'fibonacci'} onClick={() => setDrawingTool('fibonacci')}><Sigma size={15} /></button>
                 <button type="button" className={drawingTool === 'horizontal' ? 'active' : ''} aria-label="Tracer un niveau horizontal" title="Niveau horizontal · un point" aria-pressed={drawingTool === 'horizontal'} onClick={() => setDrawingTool('horizontal')}><Minus size={15} /></button>
                 <span className="backtest-tool-divider" />
+                <button type="button" aria-label={isChartFullscreen ? 'Réduire le graphique' : 'Agrandir le graphique'} title={isChartFullscreen ? 'Réduire le graphique' : 'Agrandir le graphique'} onClick={() => setIsChartFullscreen((value) => !value)}>
+                  {isChartFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                </button>
                 <button type="button" aria-label="Effacer tous les tracés" title="Effacer tous les tracés" disabled={drawings.length === 0} onClick={() => setDrawings([])}><Trash2 size={14} /></button>
               </div>
               <div className="backtest-timeframes" role="group" aria-label="Intervalle du graphique">
