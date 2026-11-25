@@ -123,6 +123,43 @@ const assetExtended = [
   { actif: 'USDCAD', trades: 10, winrate: 50.0, pnl: 215.70,  pct: 6,  color: '#10b981' },
 ];
 
+type AssetAnalysisView =
+  | 'par-actif'
+  | 'par-session'
+  | 'par-jour'
+  | 'par-mois'
+  | 'par-heure'
+  | 'par-lot'
+  | 'par-side';
+
+interface AssetAnalysisRow {
+  category: string;
+  trades?: number;
+  winrate?: number;
+  pnl?: number;
+}
+
+const assetAnalysisTabs: Array<{ id: AssetAnalysisView; label: string }> = [
+  { id: 'par-actif', label: 'Par actif' },
+  { id: 'par-session', label: 'Par session' },
+  { id: 'par-jour', label: 'Jour de la semaine' },
+  { id: 'par-mois', label: 'Par mois' },
+  { id: 'par-heure', label: 'Heure' },
+  { id: 'par-lot', label: 'Lot' },
+  { id: 'par-side', label: 'Side' },
+];
+
+const hourlyPerformance = [
+  { category: 'Londres · 08–11 h', winrate: 68 },
+  { category: 'New York · 13–16 h', winrate: 52 },
+  { category: 'Asie · 01–07 h', winrate: 34 },
+];
+
+const sidePerformance = [
+  { category: 'BUY', trades: 90, winrate: 64.2 },
+  { category: 'SELL', trades: 66, winrate: 60.1 },
+];
+
 const setupsData = [
   { setup: 'Order Block (OB)', trades: 18, winrate: 72.2, rr: 2.1,  pnl: 412.30, nombre: 14, winrateTech: 64.3, rrTech: 1.92, pnlTech: 542.30, qualite: 72, color: '#06b6d4' },
   { setup: 'FVG',              trades: 8,  winrate: 62.5, rr: 1.6,  pnl: 184.70, nombre: 10, winrateTech: 50.0, rrTech: 1.76, pnlTech: 318.45, qualite: 65, color: '#10b981' },
@@ -266,7 +303,10 @@ export default function TechnicalAnalysisPage() {
   const [activeTab, setActiveTab] = useState('vue-ensemble');
   const [chartView, setChartView] = useState<'pnl' | 'winrate' | 'drawdown' | 'pips' | 'balance'>('pnl');
   const [sessionTab, setSessionTab] = useState<'London' | 'New York' | 'Asie' | 'Autres'>('London');
-  const [assetView, setAssetView] = useState<'par-actif' | 'par-session'>('par-actif');
+  const [assetView, setAssetView] = useState<AssetAnalysisView>('par-actif');
+  const [monthFilter, setMonthFilter] = useState<'Tous' | 'sept.' | 'oct.'>('Tous');
+  const [monthDayStart, setMonthDayStart] = useState('2');
+  const [monthDayEnd, setMonthDayEnd] = useState('31');
 
   const tabTargets: Record<string, string> = {
     'vue-ensemble': 'sec-overview',
@@ -284,6 +324,62 @@ export default function TechnicalAnalysisPage() {
   };
 
   const curSession = sessionPerformance.find(s => s.session === sessionTab) ?? sessionPerformance[0];
+  const startDay = Number(monthDayStart);
+  const endDay = Number(monthDayEnd);
+  const validDayRange = Number.isInteger(startDay) && Number.isInteger(endDay)
+    && startDay >= 2 && endDay <= 31 && startDay <= endDay;
+
+  const assetAnalysisRows: AssetAnalysisRow[] = (() => {
+    switch (assetView) {
+      case 'par-actif':
+        return assetExtended.map(({ actif, trades, winrate, pnl }) => ({
+          category: actif,
+          trades,
+          winrate,
+          pnl,
+        }));
+      case 'par-session':
+        return sessionPerformance.map(({ session, trades, winrate, pnl }) => ({
+          category: session,
+          trades,
+          winrate,
+          pnl,
+        }));
+      case 'par-jour':
+        return weekdayPerformance
+          .filter(({ trades }) => trades > 0)
+          .map(({ day, trades, winrate }) => ({ category: day, trades, winrate }));
+      case 'par-mois':
+        return validDayRange
+          ? technicalHistory
+              .filter(({ date }) => {
+                const [dayText, month] = date.split(' ');
+                const day = Number(dayText);
+                return day >= startDay && day <= endDay && (monthFilter === 'Tous' || month === monthFilter);
+              })
+              .map(({ date, winrate, pnl }) => ({ category: date, winrate, pnl }))
+          : [];
+      case 'par-heure':
+        return hourlyPerformance;
+      case 'par-side':
+        return sidePerformance;
+      case 'par-lot':
+        return [];
+    }
+  })();
+
+  const assetAnalysisCategoryLabel: Record<AssetAnalysisView, string> = {
+    'par-actif': 'Actif',
+    'par-session': 'Session',
+    'par-jour': 'Jour',
+    'par-mois': 'Date',
+    'par-heure': 'Période',
+    'par-lot': 'Taille du lot',
+    'par-side': 'Side',
+  };
+  const hasTradeCounts = assetAnalysisRows.some(row => row.trades !== undefined);
+  const hasWinRates = assetAnalysisRows.some(row => row.winrate !== undefined);
+  const hasPnL = assetAnalysisRows.some(row => row.pnl !== undefined);
 
   return (
     <div className="technical-analysis-page text-slate-100 font-sans pb-16 space-y-5">
@@ -589,37 +685,127 @@ export default function TechnicalAnalysisPage() {
           </div>
         </div>
 
-        {/* Tableau performance par actif */}
+        {/* Analyse interactive par dimension */}
         <div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <div className="flex items-center justify-between mb-3">
+          <div className="mb-3">
             <h3 className="text-xs font-bold text-white">Analyse des actifs</h3>
-            <div className="flex gap-1 text-[10px]">
-              <button onClick={() => setAssetView('par-actif')} className={`px-2 py-1 rounded-lg font-semibold transition ${assetView === 'par-actif' ? 'bg-blue-600 text-white' : 'text-slate-400'}`}>Par actif</button>
-              <button onClick={() => setAssetView('par-session')} className={`px-2 py-1 rounded-lg font-semibold transition ${assetView === 'par-session' ? 'bg-blue-600 text-white' : 'text-slate-400'}`}>Par session</button>
+            <div aria-label="Choisir le regroupement des actifs" className="mt-2 flex gap-1 overflow-x-auto scrollbar-none text-[10px]">
+              {assetAnalysisTabs.map(({ id, label }) => (
+                <button
+                  key={id}
+                  aria-pressed={assetView === id}
+                  onClick={() => setAssetView(id)}
+                  className={`shrink-0 rounded-lg px-2 py-1 font-semibold transition ${
+                    assetView === id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
-          <div className="technical-analysis-table-scroll">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="text-slate-400 border-b border-slate-800/80">
-                <th className="pb-2 font-medium">Actif</th>
-                <th className="pb-2 font-medium">Trades</th>
-                <th className="pb-2 font-medium">Winrate</th>
-                <th className="pb-2 font-medium text-right">P&L total</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/40 text-slate-300">
-              {assetExtended.map(a => (
-                <tr key={a.actif}>
-                  <td className="py-2 font-semibold text-white"><span className="inline-flex items-center gap-1.5"><AssetIcon asset={a.actif} />{a.actif}</span></td>
-                  <td className="py-2">{a.trades}</td>
-                  <td className={`py-2 font-bold ${a.winrate >= 60 ? 'text-emerald-400' : a.winrate >= 50 ? 'text-amber-400' : 'text-rose-400'}`}>{a.winrate}%</td>
-                  <td className={`py-2 text-right font-semibold ${a.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>{a.pnl >= 0 ? '+' : ''}${a.pnl.toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
+
+          {assetView === 'par-mois' && (
+            <div className="mb-3 flex flex-wrap items-end gap-2 text-[10px]">
+              <label className="grid gap-1 text-slate-400">
+                Du jour
+                <input
+                  aria-label="Jour de début"
+                  className="h-7 w-16 rounded-md border border-slate-700 bg-slate-900 px-2 text-white outline-none focus:border-blue-500"
+                  max="31"
+                  min="2"
+                  onChange={event => setMonthDayStart(event.target.value)}
+                  type="number"
+                  value={monthDayStart}
+                />
+              </label>
+              <label className="grid gap-1 text-slate-400">
+                Au jour
+                <input
+                  aria-label="Jour de fin"
+                  className="h-7 w-16 rounded-md border border-slate-700 bg-slate-900 px-2 text-white outline-none focus:border-blue-500"
+                  max="31"
+                  min="2"
+                  onChange={event => setMonthDayEnd(event.target.value)}
+                  type="number"
+                  value={monthDayEnd}
+                />
+              </label>
+              <div aria-label="Mois à analyser" className="flex gap-1">
+                {([
+                  { id: 'Tous', label: 'Tous' },
+                  { id: 'sept.', label: 'Sept.' },
+                  { id: 'oct.', label: 'Oct.' },
+                ] as const).map(month => (
+                  <button
+                    key={month.id}
+                    aria-pressed={monthFilter === month.id}
+                    className={`h-7 rounded-md px-2 font-semibold ${
+                      monthFilter === month.id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                    onClick={() => setMonthFilter(month.id)}
+                  >
+                    {month.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {assetAnalysisRows.length > 0 ? (
+            <div className="technical-analysis-table-scroll">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-800/80 text-slate-400">
+                    <th className="pb-2 font-medium">{assetAnalysisCategoryLabel[assetView]}</th>
+                    {hasTradeCounts && <th className="pb-2 font-medium">{assetView === 'par-side' ? 'Signaux' : 'Trades'}</th>}
+                    {hasWinRates && <th className="pb-2 font-medium">Winrate</th>}
+                    {hasPnL && <th className="pb-2 text-right font-medium">{assetView === 'par-mois' ? 'P&L cumulé' : 'P&L total'}</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/40 text-slate-300">
+                  {assetAnalysisRows.map(row => (
+                    <tr key={row.category}>
+                      <td className="py-2 font-semibold text-white">
+                        {assetView === 'par-actif'
+                          ? <span className="inline-flex items-center gap-1.5"><AssetIcon asset={row.category} />{row.category}</span>
+                          : row.category}
+                      </td>
+                      {hasTradeCounts && <td className="py-2">{row.trades}</td>}
+                      {hasWinRates && (
+                        <td className={`py-2 font-bold ${
+                          row.winrate !== undefined && row.winrate >= 60
+                            ? 'text-emerald-400'
+                            : row.winrate !== undefined && row.winrate >= 50
+                              ? 'text-amber-400'
+                              : 'text-rose-400'
+                        }`}>
+                          {row.winrate !== undefined ? `${row.winrate}%` : '—'}
+                        </td>
+                      )}
+                      {hasPnL && (
+                        <td className={`py-2 text-right font-semibold ${
+                          row.pnl !== undefined && row.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                        }`}>
+                          {row.pnl !== undefined
+                            ? `${row.pnl >= 0 ? '+' : '−'}$${Math.abs(row.pnl).toFixed(2)}`
+                            : '—'}
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p aria-live="polite" className="py-4 text-center text-xs text-slate-400">
+              {assetView === 'par-lot'
+                ? 'Aucune donnée de taille de lot disponible dans cette analyse.'
+                : validDayRange
+                  ? 'Aucune donnée pour cette plage de dates.'
+                  : 'Choisissez une plage de jours valide entre 2 et 31.'}
+            </p>
+          )}
         </div>
 
         {/* Meilleurs & pires performances */}

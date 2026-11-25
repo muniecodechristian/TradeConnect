@@ -69,17 +69,6 @@ const emotionPerformance: EmotionPerformance[] = [
   { emotion: 'anxious', tradeCount: 4, winRate: 25, profitFactor: 0.8, netPnL: -10 },
 ];
 
-const emotionCategories = [
-  'Peur, stress, doute',
-  'Frustration',
-  'Surconfiance',
-  'FOMO',
-  'Impatience / ennui',
-  'Cupidité',
-  'Confiance normale',
-  'Patience, calme',
-];
-
 function formatNetPnL(value: number): string {
   const sign = value >= 0 ? '+' : '−';
   return `${sign}$${Math.abs(value).toLocaleString('en-US', {
@@ -326,11 +315,11 @@ export default function PsychologicalAnalysisPage() {
         </div>
       </section>
 
-      {/* ================= ROW 2: EMOTIONAL STATE EVOLUTION & DONUT BREAKDOWN & TOP TRIGGERS ================= */}
+      {/* ================= ROW 2: EMOTIONAL STATE EVOLUTION & DONUT BREAKDOWN ================= */}
       <div className="psychological-analysis-trends grid grid-cols-12 gap-4">
 
-        {/* Évolution de l'état émotionnel (col-span-5) */}
-        <div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between">
+        {/* Évolution de l'état émotionnel (col-span-7) */}
+        <div className="col-span-7 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-white tracking-wide">Évolution de l'état émotionnel</h3>
             <div className="flex items-center gap-3 text-[10px] text-slate-400">
@@ -357,8 +346,8 @@ export default function PsychologicalAnalysisPage() {
           </div>
         </div>
 
-        {/* Répartition des émotions (col-span-3) */}
-        <div className="col-span-3 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between">
+        {/* Répartition des émotions (col-span-5) */}
+        <div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between">
           <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition des émotions</h3>
 
           <div className="flex flex-col items-center justify-center my-auto relative">
@@ -384,58 +373,6 @@ export default function PsychologicalAnalysisPage() {
             <div className="flex justify-between"><span className="text-slate-300 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-400"></span> Excitation</span><span className="font-semibold text-white">18%</span></div>
             <div className="flex justify-between"><span className="text-slate-300 flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-rose-500"></span> Stress</span><span className="font-semibold text-white">17%</span></div>
           </div>
-        </div>
-
-        {/* Résultats par émotion (col-span-4) */}
-        <div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between">
-          <div className="mb-3">
-            <h3 className="text-sm font-bold text-white tracking-wide">Résultats par émotion</h3>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table aria-label="Résultats des trades par émotion" className="psychological-emotion-outcomes-table w-full table-fixed text-left text-[9px] sm:text-[10px]">
-              <colgroup>
-                <col style={{ width: '29%' }} />
-                <col style={{ width: '12%' }} />
-                <col style={{ width: '18%' }} />
-                <col style={{ width: '10%' }} />
-                <col style={{ width: '31%' }} />
-              </colgroup>
-              <thead>
-                <tr className="border-b border-slate-800/80 text-slate-400">
-                  <th className="py-2 pr-1 font-medium">Émotion</th>
-                  <th className="px-1 py-2 text-right font-medium">Trades</th>
-                  <th className="px-1 py-2 text-right font-medium">Win rate</th>
-                  <th className="px-1 py-2 text-right font-medium">PF</th>
-                  <th className="py-2 pl-1 text-right font-medium">P&amp;L net</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/50">
-                {emotionPerformance.map((row) => (
-                  <tr key={row.emotion} className="text-slate-300">
-                    <th className="py-2.5 pr-1 text-left font-medium">
-                      <span className={`inline-flex max-w-full whitespace-nowrap rounded-lg px-1.5 py-1 ${emotionBadgeClasses[row.emotion]}`}>
-                        {emotionLabels[row.emotion]}
-                      </span>
-                    </th>
-                    <td className="px-1 py-2.5 text-right tabular-nums">{row.tradeCount}</td>
-                    <td className="px-1 py-2.5 text-right tabular-nums">{row.winRate}%</td>
-                    <td className="px-1 py-2.5 text-right tabular-nums">
-                      {row.profitFactor === null ? '—' : row.profitFactor === Infinity ? '∞' : row.profitFactor.toFixed(2)}
-                    </td>
-                    <td className={`py-2.5 pl-1 text-right font-semibold tabular-nums ${
-                      row.netPnL > 0 ? 'text-emerald-400' : row.netPnL < 0 ? 'text-rose-400' : 'text-slate-400'
-                    }`}>
-                      {formatNetPnL(row.netPnL)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="mt-3 border-t border-slate-800/65 pt-3 text-[10px] leading-relaxed text-slate-500">
-            Le P&amp;L est monétaire ; un multiple R fiable nécessite le risque initial du trade.
-          </p>
         </div>
 
       </div>
@@ -607,29 +544,61 @@ export default function PsychologicalAnalysisPage() {
       <div className="psychological-analysis-emotion-categories grid grid-cols-12 gap-4">
         <section
           aria-labelledby="psychological-emotion-categories-title"
-          className="col-span-12 md:col-span-6 xl:col-span-4 bg-[#111827] border border-slate-800/80 rounded-2xl shadow-lg flex flex-col justify-between"
+          className="col-span-12 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between"
         >
           <div className="mb-3">
             <h3 id="psychological-emotion-categories-title" className="text-sm font-bold text-white tracking-wide">
-              Émotions
+              Résultats par tag émotionnel
             </h3>
           </div>
           <div className="overflow-x-auto">
-            <table aria-label="Liste des émotions" className="psychological-emotion-outcomes-table w-full table-fixed text-left text-[9px] sm:text-[10px]">
+            <table
+              aria-label="Résultats des trades par tag émotionnel"
+              className="psychological-emotion-outcomes-table w-full table-fixed text-left text-[10px] sm:text-xs"
+              style={{ minWidth: '560px' }}
+            >
+              <colgroup>
+                <col style={{ width: '30%' }} />
+                <col style={{ width: '16%' }} />
+                <col style={{ width: '18%' }} />
+                <col style={{ width: '14%' }} />
+                <col style={{ width: '22%' }} />
+              </colgroup>
               <thead>
                 <tr className="border-b border-slate-800/80 text-slate-400">
-                  <th scope="col" className="py-2 pr-1 font-medium">Émotion</th>
+                  <th scope="col" className="py-2 pr-2 font-medium">Tag</th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium">Nb. trades</th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium">Win rate</th>
+                  <th scope="col" className="px-2 py-2 text-right font-medium">PF</th>
+                  <th scope="col" className="py-2 pl-2 text-right font-medium">Net P&amp;L</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50">
-                {emotionCategories.map((emotion) => (
-                  <tr key={emotion} className="text-slate-300">
-                    <th scope="row" className="py-2.5 pr-1 text-left font-medium">{emotion}</th>
+                {emotionPerformance.map((row) => (
+                  <tr key={row.emotion} className="text-slate-300">
+                    <th scope="row" className="py-2.5 pr-2 text-left font-medium">
+                      <span className={`inline-flex max-w-full whitespace-nowrap rounded-lg px-2 py-1 ${emotionBadgeClasses[row.emotion]}`}>
+                        {emotionLabels[row.emotion]}
+                      </span>
+                    </th>
+                    <td className="px-2 py-2.5 text-right tabular-nums">{row.tradeCount}</td>
+                    <td className="px-2 py-2.5 text-right tabular-nums">{row.winRate}%</td>
+                    <td className="px-2 py-2.5 text-right tabular-nums">
+                      {row.profitFactor === null ? '—' : row.profitFactor === Infinity ? '∞' : row.profitFactor.toFixed(2)}
+                    </td>
+                    <td className={`py-2.5 pl-2 text-right font-semibold tabular-nums ${
+                      row.netPnL > 0 ? 'text-emerald-400' : row.netPnL < 0 ? 'text-rose-400' : 'text-slate-400'
+                    }`}>
+                      {formatNetPnL(row.netPnL)}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          <p className="mt-3 border-t border-slate-800/65 pt-3 text-[10px] leading-relaxed text-slate-500">
+            Le P&amp;L est monétaire ; un multiple R fiable nécessite le risque initial du trade.
+          </p>
         </section>
       </div>
 
