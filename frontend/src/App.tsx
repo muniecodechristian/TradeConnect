@@ -51,7 +51,7 @@ export default function App() {
         <Route element={<InitialRoute />} path="/" />
         <Route element={<AuthenticationRoute />} path="/login/*" />
         <Route element={<AuthenticationRoute />} path="/register/*" />
-        <Route element={<ProtectedWorkspace />}>
+        <Route element={<GlobalSidebar />}>
           <Route element={<DashboardRoute />} path="/dashboard" />
           <Route element={<TechnicalAnalysisPage />} path="/analysis/technical" />
           <Route element={<PsychologicalAnalysisPage />} path="/analysis/psychological" />
@@ -83,13 +83,6 @@ function InitialRoute() {
     return <Navigate replace to="/backtest" />;
   }
   return isAuthenticated ? <Navigate replace to="/dashboard" /> : <LandingPage />;
-}
-
-function ProtectedWorkspace() {
-  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
-  return allowGuestMode || isAuthenticated
-    ? <GlobalSidebar />
-    : <Navigate replace to="/login" />;
 }
 
 function DashboardRoute() {

@@ -62,31 +62,34 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
     return <AuthLoadingScreen />;
   }
 
-  if (isSignedIn && syncError) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[#080d13] px-4 text-slate-100">
-        <section
+  return (
+    <>
+      {isSignedIn && syncError && (
+        <aside
           aria-labelledby="auth-sync-error-title"
-          className="w-full max-w-lg rounded-2xl border border-white/10 bg-slate-900 p-6 shadow-2xl"
+          className="fixed left-1/2 top-3 z-[100] flex w-[min(94vw,48rem)] -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-300 bg-white px-4 py-3 text-slate-900 shadow-xl"
+          role="alert"
         >
-          <h1 className="text-xl font-semibold" id="auth-sync-error-title">
-            Synchronisation du compte impossible
-          </h1>
-          <p className="mt-3 text-sm text-slate-300">
-            Votre session Clerk est valide, mais le profil TradeConnect n’a pas pu être chargé.
-            Réessayez ou déconnectez-vous.
-          </p>
-          <p className="mt-3 break-words text-xs text-rose-300" role="alert">{syncError}</p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-semibold" id="auth-sync-error-title">
+              Synchronisation du compte incomplète
+            </h2>
+            <p className="mt-1 text-xs text-slate-600">
+              Vous pouvez continuer à utiliser l’application. Le profil et les données du compte
+              risquent de ne pas être à jour.
+            </p>
+            <p className="mt-1 break-words text-xs text-rose-700">{syncError}</p>
+          </div>
+          <div className="flex shrink-0 gap-2">
             <button
-              className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950"
+              className="rounded-lg bg-slate-100 px-3 py-2 text-xs font-semibold hover:bg-slate-200"
               onClick={() => setRetryCount((count) => count + 1)}
               type="button"
             >
               Réessayer
             </button>
             <button
-              className="rounded-lg border border-white/15 px-4 py-2 text-sm text-slate-200"
+              className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-semibold hover:bg-slate-50"
               onClick={() => {
                 void signOut().catch((error: unknown) => {
                   setSyncError(error instanceof Error ? error.message : 'La déconnexion Clerk a échoué.');
@@ -97,10 +100,9 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
               Se déconnecter
             </button>
           </div>
-        </section>
-      </main>
-    );
-  }
-
-  return children;
+        </aside>
+      )}
+      {children}
+    </>
+  );
 }
