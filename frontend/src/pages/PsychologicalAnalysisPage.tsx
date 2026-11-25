@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   Sparkles,
+  Target,
 } from 'lucide-react';
 import {
   Area,
@@ -28,6 +29,53 @@ import {
   YAxis,
 } from 'recharts';
 import { AssetIllustration } from '../components/AssetIllustration';
+import type { TradeItem } from '../store/useTradesStore';
+
+type TrackedEmotion = NonNullable<TradeItem['emotion']>;
+
+interface EmotionPerformance {
+  emotion: TrackedEmotion;
+  tradeCount: number;
+  winRate: number;
+  profitFactor: number | null;
+  netPnL: number;
+}
+
+const emotionLabels: Record<TrackedEmotion, string> = {
+  calm: 'Calme',
+  fomo: 'FOMO',
+  revenge: 'Revenge',
+  greed: 'Avidité',
+  fear: 'Peur',
+  anxious: 'Anxiété',
+  confident: 'Confiance',
+};
+
+const emotionBadgeClasses: Record<TrackedEmotion, string> = {
+  calm: 'bg-cyan-500/10 text-cyan-300',
+  fomo: 'bg-amber-500/10 text-amber-300',
+  revenge: 'bg-rose-500/10 text-rose-300',
+  greed: 'bg-orange-500/10 text-orange-300',
+  fear: 'bg-purple-500/10 text-purple-300',
+  anxious: 'bg-slate-500/15 text-slate-300',
+  confident: 'bg-emerald-500/10 text-emerald-300',
+};
+
+const emotionPerformance: EmotionPerformance[] = [
+  { emotion: 'calm', tradeCount: 12, winRate: 67, profitFactor: 1.6, netPnL: 180 },
+  { emotion: 'confident', tradeCount: 8, winRate: 63, profitFactor: 1.35, netPnL: 70 },
+  { emotion: 'fomo', tradeCount: 8, winRate: 25, profitFactor: 0.6, netPnL: -80 },
+  { emotion: 'greed', tradeCount: 5, winRate: 20, profitFactor: 0.4, netPnL: -90 },
+  { emotion: 'anxious', tradeCount: 4, winRate: 25, profitFactor: 0.8, netPnL: -10 },
+];
+
+function formatNetPnL(value: number): string {
+  const sign = value >= 0 ? '+' : '−';
+  return `${sign}$${Math.abs(value).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
 
 const emotionTrend = [
   { date: '01 sept.', confidence: 68, stress: 42, calm: 58, excitement: 52 },
@@ -210,6 +258,75 @@ export default function PsychologicalAnalysisPage() {
 
       </div>
 
+      <section aria-labelledby="psychological-execution-title" className="psychological-analysis-execution">
+        <div className="psychological-analysis-execution-heading">
+          <div>
+            <h2 id="psychological-execution-title">Lecture du plan et du risque</h2>
+            <p>Exemples pour illustrer le suivi de votre discipline de trading.</p>
+          </div>
+          <span className="psychological-demo-badge">DONNÉES DÉMO</span>
+        </div>
+
+        <div className="psychological-analysis-execution-cards">
+          <div className="psychological-analysis-execution-card bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
+            <div className="psychological-execution-label">
+              <span>Meilleur contexte émotionnel</span>
+              <Brain aria-hidden="true" size={16} />
+            </div>
+            <strong className="psychological-execution-context">Calme + plan respecté</strong>
+            <p>72% de réussite · 18 trades fictifs</p>
+          </div>
+
+          <div className="psychological-analysis-execution-card bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
+            <div className="psychological-execution-label">
+              <span>Win rate · plan respecté</span>
+              <CheckCircle2 aria-hidden="true" size={16} />
+            </div>
+            <strong className="psychological-execution-value">72%</strong>
+            <p>+8 pts sur la période précédente · démo</p>
+            <div aria-label="Win rate avec plan respecté : 72%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={72} className="psychological-execution-meter" role="progressbar">
+              <span className="psychological-execution-meter-positive" style={{ width: '72%' }} />
+            </div>
+          </div>
+
+          <div className="psychological-analysis-execution-card bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
+            <div className="psychological-execution-label">
+              <span>Win rate · plan non respecté</span>
+              <Activity aria-hidden="true" size={16} />
+            </div>
+            <strong className="psychological-execution-value">33%</strong>
+            <p>12 trades fictifs · gardez le risque fixe</p>
+            <div aria-label="Win rate sans respect du plan : 33%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={33} className="psychological-execution-meter" role="progressbar">
+              <span className="psychological-execution-meter-caution" style={{ width: '33%' }} />
+            </div>
+          </div>
+
+          <div className="psychological-analysis-execution-card bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
+            <div className="psychological-execution-label">
+              <span>Risque de perte du compte</span>
+              <ShieldCheck aria-hidden="true" size={16} />
+            </div>
+            <strong className="psychological-execution-value">20%</strong>
+            <p>Valeur illustrative, non prédictive</p>
+            <div aria-label="Risque fictif de perte du compte : 20%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={20} className="psychological-execution-meter" role="progressbar">
+              <span className="psychological-execution-meter-risk" style={{ width: '20%' }} />
+            </div>
+          </div>
+
+          <div className="psychological-analysis-execution-card bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
+            <div className="psychological-execution-label">
+              <span>Atteindre l’objectif</span>
+              <Target aria-hidden="true" size={16} />
+            </div>
+            <strong className="psychological-execution-value">62%</strong>
+            <p>Scénario fictif si le plan est respecté · sans garantie</p>
+            <div aria-label="Probabilité fictive d’atteindre l’objectif : 62%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={62} className="psychological-execution-meter" role="progressbar">
+              <span className="psychological-execution-meter-target" style={{ width: '62%' }} />
+            </div>
+          </div>
+        </div>
+      </section>
+
       {/* ================= ROW 2: EMOTIONAL STATE EVOLUTION & DONUT BREAKDOWN & TOP TRIGGERS ================= */}
       <div className="psychological-analysis-trends grid grid-cols-12 gap-4">
 
@@ -270,64 +387,62 @@ export default function PsychologicalAnalysisPage() {
           </div>
         </div>
 
-        {/* Top 5 des déclencheurs émotionnels (col-span-4) */}
+        {/* Données fictives par émotion (col-span-4) */}
         <div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-bold text-white tracking-wide">Top 5 déclencheurs émotionnels</h3>
-            <div className="flex gap-1">
-              <span className="text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded font-semibold">Positifs</span>
-              <span className="text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2 py-0.5 rounded font-semibold">Négatifs</span>
+          <div className="mb-3 flex items-start justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-white tracking-wide">Résultats par émotion</h3>
+              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                Exemple fictif pour illustrer la comparaison entre vos émotions et vos résultats.
+              </p>
             </div>
+            <span className="psychological-demo-badge">DÉMO</span>
           </div>
 
-          <div className="space-y-3 text-xs my-auto">
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-slate-300 flex items-center gap-1"><span className="text-emerald-400 font-bold">↑</span> Bonne analyse</span>
-                <span className="font-semibold text-white">24%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div className="bg-emerald-400 h-full rounded-full" style={{ width: '24%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-slate-300 flex items-center gap-1"><span className="text-emerald-400 font-bold">↑</span> Résultat positif</span>
-                <span className="font-semibold text-white">18%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div className="bg-emerald-500 h-full rounded-full" style={{ width: '18%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-slate-300 flex items-center gap-1"><span className="text-amber-400 font-bold">◆</span> News / Annonce</span>
-                <span className="font-semibold text-white">16%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div className="bg-amber-500 h-full rounded-full" style={{ width: '16%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-slate-300 flex items-center gap-1"><span className="text-rose-400 font-bold">↓</span> Perte d'argent</span>
-                <span className="font-semibold text-white">14%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div className="bg-rose-500 h-full rounded-full" style={{ width: '14%' }}></div>
-              </div>
-            </div>
-            <div>
-              <div className="flex justify-between mb-1">
-                <span className="text-slate-300 flex items-center gap-1"><span className="text-rose-400 font-bold">↓</span> Position longue durée</span>
-                <span className="font-semibold text-white">10%</span>
-              </div>
-              <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                <div className="bg-purple-600 h-full rounded-full" style={{ width: '10%' }}></div>
-              </div>
-            </div>
+          <div className="overflow-x-auto">
+            <table aria-label="Résultats des trades par émotion" className="psychological-emotion-outcomes-table w-full table-fixed text-left text-[9px] sm:text-[10px]">
+              <colgroup>
+                <col style={{ width: '29%' }} />
+                <col style={{ width: '12%' }} />
+                <col style={{ width: '18%' }} />
+                <col style={{ width: '10%' }} />
+                <col style={{ width: '31%' }} />
+              </colgroup>
+              <thead>
+                <tr className="border-b border-slate-800/80 text-slate-400">
+                  <th className="py-2 pr-1 font-medium">Émotion</th>
+                  <th className="px-1 py-2 text-right font-medium">Trades</th>
+                  <th className="px-1 py-2 text-right font-medium">Win rate</th>
+                  <th className="px-1 py-2 text-right font-medium">PF</th>
+                  <th className="py-2 pl-1 text-right font-medium">P&amp;L net</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/50">
+                {emotionPerformance.map((row) => (
+                  <tr key={row.emotion} className="text-slate-300">
+                    <th className="py-2.5 pr-1 text-left font-medium">
+                      <span className={`inline-flex max-w-full whitespace-nowrap rounded-lg px-1.5 py-1 ${emotionBadgeClasses[row.emotion]}`}>
+                        {emotionLabels[row.emotion]}
+                      </span>
+                    </th>
+                    <td className="px-1 py-2.5 text-right tabular-nums">{row.tradeCount}</td>
+                    <td className="px-1 py-2.5 text-right tabular-nums">{row.winRate}%</td>
+                    <td className="px-1 py-2.5 text-right tabular-nums">
+                      {row.profitFactor === null ? '—' : row.profitFactor === Infinity ? '∞' : row.profitFactor.toFixed(2)}
+                    </td>
+                    <td className={`py-2.5 pl-1 text-right font-semibold tabular-nums ${
+                      row.netPnL > 0 ? 'text-emerald-400' : row.netPnL < 0 ? 'text-rose-400' : 'text-slate-400'
+                    }`}>
+                      {formatNetPnL(row.netPnL)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
-          <div></div>
+          <p className="mt-3 border-t border-slate-800/65 pt-3 text-[10px] leading-relaxed text-slate-500">
+            Valeurs fictives. Le P&amp;L est monétaire ; un multiple R fiable nécessite le risque initial du trade.
+          </p>
         </div>
 
       </div>
