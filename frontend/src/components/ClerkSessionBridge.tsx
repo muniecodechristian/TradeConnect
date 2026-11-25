@@ -36,7 +36,13 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
     setAuthTokenProvider(getToken);
     setAuthenticated(false);
     clearTrades();
-    void fetchMe()
+    void getToken({ skipCache: true })
+      .then((sessionToken) => {
+        if (!sessionToken) {
+          throw new Error('Clerk n’a fourni aucun jeton de session valide.');
+        }
+        return fetchMe(sessionToken);
+      })
       .then(() => {
         if (isCurrentSession) {
           setAuthenticated(true);

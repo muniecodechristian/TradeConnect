@@ -18,7 +18,7 @@ interface AuthState {
   isLoading: boolean;
   error: string | null;
   setAuthenticated: (isAuthenticated: boolean) => void;
-  fetchMe: () => Promise<void>;
+  fetchMe: (sessionToken: string) => Promise<void>;
   decrementCreditsLocally: (amount?: number) => void;
 }
 
@@ -39,11 +39,13 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }));
   },
 
-  fetchMe: async () => {
+  fetchMe: async (sessionToken) => {
     const requestGeneration = sessionGeneration;
     set({ isLoading: true, error: null });
     try {
-      const res = await api.get('/auth/me');
+      const res = await api.get('/auth/me', {
+        headers: { Authorization: `Bearer ${sessionToken}` },
+      });
       if (requestGeneration === sessionGeneration) {
         set({ user: res.data.user, isLoading: false });
       }

@@ -26,6 +26,8 @@ export const api = axios.create({
 
 api.interceptors.request.use(
   async (config) => {
+    if (config.headers.Authorization) return config;
+
     const token = await tokenProvider?.();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

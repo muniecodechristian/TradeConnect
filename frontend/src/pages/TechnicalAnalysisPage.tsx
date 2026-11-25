@@ -103,6 +103,15 @@ const dayOfMonthPerformance = Array.from({ length: 31 }, (_, index) => ({
   color: '#3b82f6',
 }));
 
+const monthDayRanges = [
+  { start: 1, end: 5 },
+  { start: 6, end: 10 },
+  { start: 11, end: 15 },
+  { start: 16, end: 20 },
+  { start: 21, end: 25 },
+  { start: 26, end: 31 },
+];
+
 const monthOfYearPerformance = [
   { month: 'Jan', winrate: 56, trades: 8, color: '#06b6d4' },
   { month: 'Fév', winrate: 61, trades: 11, color: '#3b82f6' },
@@ -159,6 +168,41 @@ interface AssetAnalysisRow {
   pnl?: number;
 }
 
+const lotExampleRows: AssetAnalysisRow[] = [
+  { category: '0–0.05', trades: 10, winrate: 30, pnl: 300 },
+  { category: '0.06–0.10', trades: 20, winrate: 40, pnl: 100 },
+];
+
+function buildLotAnalysisRows(trades: TradeItem[]): AssetAnalysisRow[] {
+  const groupedTrades = new Map<number, { trades: number; wins: number; pnl: number }>();
+
+  for (const trade of trades) {
+    if (!Number.isFinite(trade.quantity) || trade.quantity <= 0) continue;
+
+    const quantityHundredths = Math.max(1, Math.round(trade.quantity * 100));
+    const bucketIndex = Math.floor((quantityHundredths - 1) / 5);
+    const stats = groupedTrades.get(bucketIndex) ?? { trades: 0, wins: 0, pnl: 0 };
+    stats.trades += 1;
+    if (trade.netPnL > 0) stats.wins += 1;
+    stats.pnl += trade.netPnL;
+    groupedTrades.set(bucketIndex, stats);
+  }
+
+  return Array.from(groupedTrades.entries())
+    .sort(([left], [right]) => left - right)
+    .map(([bucketIndex, stats]) => {
+      const lowerHundredths = bucketIndex === 0 ? 0 : bucketIndex * 5 + 1;
+      const upperHundredths = (bucketIndex + 1) * 5;
+
+      return {
+        category: `${lowerHundredths === 0 ? '0' : (lowerHundredths / 100).toFixed(2)}–${(upperHundredths / 100).toFixed(2)}`,
+        trades: stats.trades,
+        winrate: Number(((stats.wins / stats.trades) * 100).toFixed(1)),
+        pnl: stats.pnl,
+      };
+    });
+}
+
 const assetAnalysisTabs: Array<{ id: AssetAnalysisView; label: string }> = [
   { id: 'par-actif', label: 'Par actif' },
   { id: 'par-session', label: 'Par session' },
@@ -193,8 +237,12 @@ interface StrategyComparisonRow {
   trades: number;
   winRate: number;
   profitFactor: number | null;
-  averageRiskReward: number | null;
+  pnl: number;
 }
+
+const strategyExampleRows: StrategyComparisonRow[] = [
+  { strategy: 'ICT', trades: 10, winRate: 30, profitFactor: 3.2, pnl: 100 },
+];
 
 function buildStrategyComparison(trades: TradeItem[]): StrategyComparisonRow[] {
   const groupedTrades = new Map<string, {
@@ -203,8 +251,7 @@ function buildStrategyComparison(trades: TradeItem[]): StrategyComparisonRow[] {
     wins: number;
     grossProfit: number;
     grossLoss: number;
-    riskRewardTotal: number;
-    riskRewardCount: number;
+    pnl: number;
   }>();
 
   for (const trade of trades) {
@@ -219,22 +266,16 @@ function buildStrategyComparison(trades: TradeItem[]): StrategyComparisonRow[] {
       wins: 0,
       grossProfit: 0,
       grossLoss: 0,
-      riskRewardTotal: 0,
-      riskRewardCount: 0,
+      pnl: 0,
     };
 
     stats.count += 1;
+    stats.pnl += trade.netPnL;
     if (trade.netPnL > 0) {
       stats.wins += 1;
       stats.grossProfit += trade.netPnL;
     } else if (trade.netPnL < 0) {
       stats.grossLoss += Math.abs(trade.netPnL);
-    }
-
-    const riskReward = trade.aiAnalysis?.riskRewardRatio;
-    if (riskReward !== undefined && Number.isFinite(riskReward) && riskReward > 0) {
-      stats.riskRewardTotal += riskReward;
-      stats.riskRewardCount += 1;
     }
 
     groupedTrades.set(key, stats);
@@ -248,9 +289,7 @@ function buildStrategyComparison(trades: TradeItem[]): StrategyComparisonRow[] {
       profitFactor: stats.grossLoss > 0
         ? stats.grossProfit / stats.grossLoss
         : stats.grossProfit > 0 ? Infinity : null,
-      averageRiskReward: stats.riskRewardCount > 0
-        ? stats.riskRewardTotal / stats.riskRewardCount
-        : null,
+      pnl: stats.pnl,
     }))
     .sort((left, right) => right.trades - left.trades);
 }
@@ -428,8 +467,6 @@ export default function TechnicalAnalysisPage() {
   const [performancePeriod, setPerformancePeriod] = useState<'weekday' | 'dayOfMonth' | 'month'>('weekday');
   const [assetView, setAssetView] = useState<AssetAnalysisView>('par-actif');
   const [monthFilter, setMonthFilter] = useState<'Tous' | 'sept.' | 'oct.'>('Tous');
-  const [monthDayStart, setMonthDayStart] = useState('2');
-  const [monthDayEnd, setMonthDayEnd] = useState('31');
 
   const tabTargets: Record<string, string> = {
     'vue-ensemble': 'sec-overview',
@@ -447,6 +484,8 @@ export default function TechnicalAnalysisPage() {
 
   const curSession = sessionPerformance.find(s => s.session === sessionTab) ?? sessionPerformance[0];
   const strategyComparisonRows = useMemo(() => buildStrategyComparison(trades), [trades]);
+  const hasStrategyData = strategyComparisonRows.length > 0;
+  const displayedStrategyRows = hasStrategyData ? strategyComparisonRows : strategyExampleRows;
   const timeframeComparisonRows = useMemo(() => buildTimeframePerformance(trades), [trades]);
   const closedTrades = useMemo(
     () => trades
@@ -455,6 +494,9 @@ export default function TechnicalAnalysisPage() {
       .sort((left, right) => getTradeTimestamp(left) - getTradeTimestamp(right)),
     [trades],
   );
+  const lotAnalysisRows = useMemo(() => buildLotAnalysisRows(closedTrades), [closedTrades]);
+  const lotAnalysisHasLiveData = lotAnalysisRows.length > 0;
+  const displayedLotAnalysisRows = lotAnalysisHasLiveData ? lotAnalysisRows : lotExampleRows;
   const bestTrade = closedTrades.reduce<TradeItem | undefined>(
     (best, trade) => best === undefined || trade.netPnL > best.netPnL ? trade : best,
     undefined,
@@ -520,10 +562,39 @@ export default function TechnicalAnalysisPage() {
     : performancePeriod === 'dayOfMonth'
       ? dayOfMonthPerformance.map(({ day, winrate, trades, color }) => ({ label: day, winrate, trades, color }))
       : monthOfYearPerformance.map(({ month, winrate, trades, color }) => ({ label: month, winrate, trades, color }));
-  const startDay = Number(monthDayStart);
-  const endDay = Number(monthDayEnd);
-  const validDayRange = Number.isInteger(startDay) && Number.isInteger(endDay)
-    && startDay >= 2 && endDay <= 31 && startDay <= endDay;
+  const monthAnalysisRows: AssetAnalysisRow[] = (() => {
+    const groups = monthDayRanges.map(({ start, end }) => ({
+      category: `${start}–${end}`,
+      start,
+      end,
+      trades: 0,
+      wins: 0,
+      pnl: 0,
+    }));
+    const selectedMonth = monthFilter === 'sept.' ? 8 : monthFilter === 'oct.' ? 9 : null;
+
+    for (const trade of closedTrades) {
+      const timestamp = getTradeTimestamp(trade);
+      if (!timestamp) continue;
+
+      const date = new Date(timestamp);
+      if (selectedMonth !== null && date.getMonth() !== selectedMonth) continue;
+
+      const group = groups.find(({ start, end }) => date.getDate() >= start && date.getDate() <= end);
+      if (!group) continue;
+
+      group.trades += 1;
+      if (trade.netPnL > 0) group.wins += 1;
+      group.pnl += trade.netPnL;
+    }
+
+    return groups.map(({ category, trades, wins, pnl }) => ({
+      category,
+      trades,
+      winrate: trades > 0 ? Number(((wins / trades) * 100).toFixed(1)) : undefined,
+      pnl,
+    }));
+  })();
 
   const assetAnalysisRows: AssetAnalysisRow[] = (() => {
     switch (assetView) {
@@ -546,21 +617,13 @@ export default function TechnicalAnalysisPage() {
           .filter(({ trades }) => trades > 0)
           .map(({ day, trades, winrate, pnl }) => ({ category: day, trades, winrate, pnl }));
       case 'par-mois':
-        return validDayRange
-          ? technicalHistory
-              .filter(({ date }) => {
-                const [dayText, month] = date.split(' ');
-                const day = Number(dayText);
-                return day >= startDay && day <= endDay && (monthFilter === 'Tous' || month === monthFilter);
-              })
-              .map(({ date, winrate, pnl }) => ({ category: date, winrate, pnl }))
-          : [];
+        return monthAnalysisRows;
       case 'par-heure':
         return hourlyPerformance;
       case 'par-side':
         return sidePerformance;
       case 'par-lot':
-        return [];
+        return displayedLotAnalysisRows;
     }
   })();
 
@@ -568,14 +631,17 @@ export default function TechnicalAnalysisPage() {
     'par-actif': 'Actif',
     'par-session': 'Session',
     'par-jour': 'Jour',
-    'par-mois': 'Date',
+    'par-mois': 'Jour',
     'par-heure': 'Période',
-    'par-lot': 'Taille du lot',
+    'par-lot': 'Lot',
     'par-side': 'Side',
   };
-  const hasTradeCounts = assetAnalysisRows.some(row => row.trades !== undefined);
-  const hasWinRates = assetAnalysisRows.some(row => row.winrate !== undefined);
-  const hasPnL = assetAnalysisRows.some(row => row.pnl !== undefined);
+  const hasTradeCounts = ['par-mois', 'par-heure', 'par-lot', 'par-side'].includes(assetView)
+    || assetAnalysisRows.some(row => row.trades !== undefined);
+  const hasWinRates = ['par-mois', 'par-heure', 'par-lot', 'par-side'].includes(assetView)
+    || assetAnalysisRows.some(row => row.winrate !== undefined);
+  const hasPnL = ['par-mois', 'par-heure', 'par-lot', 'par-side'].includes(assetView)
+    || assetAnalysisRows.some(row => row.pnl !== undefined);
 
   useEffect(() => {
     void fetchTrades({ limit: 1000 });
@@ -990,7 +1056,11 @@ export default function TechnicalAnalysisPage() {
         <div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-white">Analyse générale</h3>
-            <span className="shrink-0 text-[9px] text-slate-500">Données indicatives</span>
+            <span className="shrink-0 text-[9px] text-slate-500">
+              {assetView === 'par-lot'
+                ? lotAnalysisHasLiveData ? 'Données du journal' : 'Exemple fictif'
+                : assetView === 'par-mois' ? 'Données du journal' : 'Données indicatives'}
+            </span>
             <div aria-label="Choisir le regroupement des actifs" className="mt-2 flex gap-1 overflow-x-auto scrollbar-none text-[10px]">
               {assetAnalysisTabs.map(({ id, label }) => (
                 <button
@@ -1008,31 +1078,8 @@ export default function TechnicalAnalysisPage() {
           </div>
 
           {assetView === 'par-mois' && (
-            <div className="mb-3 flex flex-wrap items-end gap-2 text-[10px]">
-              <label className="grid gap-1 text-slate-400">
-                Du jour
-                <input
-                  aria-label="Jour de début"
-                  className="h-7 w-16 rounded-md border border-slate-700 bg-slate-900 px-2 text-white outline-none focus:border-blue-500"
-                  max="31"
-                  min="2"
-                  onChange={event => setMonthDayStart(event.target.value)}
-                  type="number"
-                  value={monthDayStart}
-                />
-              </label>
-              <label className="grid gap-1 text-slate-400">
-                Au jour
-                <input
-                  aria-label="Jour de fin"
-                  className="h-7 w-16 rounded-md border border-slate-700 bg-slate-900 px-2 text-white outline-none focus:border-blue-500"
-                  max="31"
-                  min="2"
-                  onChange={event => setMonthDayEnd(event.target.value)}
-                  type="number"
-                  value={monthDayEnd}
-                />
-              </label>
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-[10px]">
+              <span className="text-slate-400">Mois :</span>
               <div aria-label="Mois à analyser" className="flex gap-1">
                 {([
                   { id: 'Tous', label: 'Tous' },
@@ -1054,60 +1101,64 @@ export default function TechnicalAnalysisPage() {
             </div>
           )}
 
-          {assetAnalysisRows.length > 0 ? (
+          {assetAnalysisRows.length > 0 || assetView === 'par-lot' ? (
             <div className="technical-analysis-table-scroll">
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-800/80 text-slate-400">
                     <th className="pb-2 font-medium">{assetAnalysisCategoryLabel[assetView]}</th>
-                    {hasTradeCounts && <th className="pb-2 font-medium">{assetView === 'par-side' ? 'Signaux' : 'Trades'}</th>}
+                    {hasTradeCounts && (
+                      <th className="pb-2 font-medium">{assetView === 'par-mois' ? 'Nbr Trade' : 'Trades'}</th>
+                    )}
                     {hasWinRates && <th className="pb-2 font-medium">Winrate</th>}
-                    {hasPnL && <th className="pb-2 text-right font-medium">{assetView === 'par-mois' ? 'P&L cumulé' : 'P&L total'}</th>}
+                    {hasPnL && (
+                      <th className="pb-2 text-right font-medium">{assetView === 'par-mois' ? 'P&L' : 'P&L total'}</th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/40 text-slate-300">
-                  {assetAnalysisRows.map(row => (
-                    <tr key={row.category}>
-                      <td className="py-2 font-semibold text-white">
-                        {assetView === 'par-actif'
-                          ? <span className="inline-flex items-center gap-1.5"><AssetIcon asset={row.category} />{row.category}</span>
-                          : row.category}
-                      </td>
-                      {hasTradeCounts && <td className="py-2">{row.trades}</td>}
-                      {hasWinRates && (
-                        <td className={`py-2 font-bold ${
-                          row.winrate !== undefined && row.winrate >= 60
-                            ? 'text-emerald-400'
-                            : row.winrate !== undefined && row.winrate >= 50
-                              ? 'text-amber-400'
-                              : 'text-rose-400'
-                        }`}>
-                          {row.winrate !== undefined ? `${row.winrate}%` : '—'}
+                  {assetAnalysisRows.length > 0 ? assetAnalysisRows.map(row => (
+                      <tr key={row.category}>
+                        <td className="py-2 font-semibold text-white">
+                          {assetView === 'par-actif'
+                            ? <span className="inline-flex items-center gap-1.5"><AssetIcon asset={row.category} />{row.category}</span>
+                            : row.category}
                         </td>
-                      )}
-                      {hasPnL && (
-                        <td className={`py-2 text-right font-semibold ${
-                          row.pnl !== undefined && row.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
-                        }`}>
-                          {row.pnl !== undefined
-                            ? `${row.pnl >= 0 ? '+' : '−'}$${Math.abs(row.pnl).toFixed(2)}`
-                            : '—'}
+                        {hasTradeCounts && <td className="py-2">{row.trades ?? '—'}</td>}
+                        {hasWinRates && (
+                          <td className={`py-2 font-bold ${
+                            row.winrate !== undefined && row.winrate >= 60
+                              ? 'text-emerald-400'
+                              : row.winrate !== undefined && row.winrate >= 50
+                                ? 'text-amber-400'
+                                : row.winrate !== undefined
+                                  ? 'text-rose-400'
+                                  : 'text-slate-500'
+                          }`}>
+                            {row.winrate !== undefined ? `${row.winrate}%` : '—'}
+                          </td>
+                        )}
+                        {hasPnL && (
+                          <td className={`py-2 text-right font-semibold ${
+                            row.pnl !== undefined && row.pnl >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                          }`}>
+                            {row.pnl !== undefined
+                              ? `${row.pnl >= 0 ? '+' : '−'}$${Math.abs(row.pnl).toFixed(2)}`
+                              : '—'}
+                          </td>
+                        )}
+                      </tr>
+                    )) : (
+                      <tr>
+                        <td className="py-3 text-center text-slate-400" colSpan={1 + Number(hasTradeCounts) + Number(hasWinRates) + Number(hasPnL)}>
+                          Aucune donnée de taille de lot disponible dans cette analyse.
                         </td>
-                      )}
-                    </tr>
-                  ))}
+                      </tr>
+                    )}
                 </tbody>
               </table>
             </div>
-          ) : (
-            <p aria-live="polite" className="py-4 text-center text-xs text-slate-400">
-              {assetView === 'par-lot'
-                ? 'Aucune donnée de taille de lot disponible dans cette analyse.'
-                : validDayRange
-                  ? 'Aucune donnée pour cette plage de dates.'
-                  : 'Choisissez une plage de jours valide entre 2 et 31.'}
-            </p>
-          )}
+          ) : null}
         </div>
 
         {/* Meilleurs & pires performances */}
@@ -1710,7 +1761,9 @@ export default function TechnicalAnalysisPage() {
       >
         <h3 id="strategy-comparison-title" className="sr-only">Comparaison des stratégies</h3>
         <p className="mb-3 text-[11px] text-slate-400">
-          Statistiques calculées sur les trades clôturés avec une stratégie renseignée.
+          {hasStrategyData
+            ? 'Statistiques calculées sur les trades clôturés avec une stratégie renseignée.'
+            : 'Exemple fictif affiché en attendant des trades clôturés avec une stratégie renseignée.'}
         </p>
         {tradesLoading ? (
           <p aria-live="polite" className="py-4 text-center text-xs text-slate-400">
@@ -1720,42 +1773,46 @@ export default function TechnicalAnalysisPage() {
           <p role="alert" className="py-4 text-center text-xs text-rose-400">
             Impossible de charger les performances : {tradesError}
           </p>
-        ) : strategyComparisonRows.length > 0 ? (
+        ) : displayedStrategyRows.length > 0 ? (
           <div className="technical-analysis-table-scroll">
-            <table className="w-full min-w-[560px] text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-800/80 text-slate-400">
-                  <th scope="col" className="pb-2 font-medium">Stratégie</th>
-                  <th scope="col" className="pb-2 text-right font-medium">Nombre de trades</th>
-                  <th scope="col" className="pb-2 text-right font-medium">Win rate</th>
-                  <th scope="col" className="pb-2 text-right font-medium">Profit Factor</th>
-                  <th scope="col" className="pb-2 text-right font-medium">R/R moyen</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/40 text-slate-300">
-                {strategyComparisonRows.map(row => (
-                  <tr key={row.strategy}>
-                    <th scope="row" className="py-2.5 text-left font-semibold text-white">{row.strategy}</th>
-                    <td className="py-2.5 text-right tabular-nums">{row.trades}</td>
-                    <td className="py-2.5 text-right font-semibold tabular-nums text-cyan-300">{row.winRate.toFixed(1)}%</td>
-                    <td className="py-2.5 text-right tabular-nums">
-                      {row.profitFactor === null
-                        ? '—'
-                        : Number.isFinite(row.profitFactor) ? row.profitFactor.toFixed(2) : '∞'}
-                    </td>
-                    <td className="py-2.5 text-right tabular-nums">
-                      {row.averageRiskReward === null ? '—' : `${row.averageRiskReward.toFixed(2)}:1`}
-                    </td>
+            <div className="overflow-hidden rounded-xl border border-slate-800/80 bg-slate-950/30">
+              <table className="w-full min-w-[560px] text-left text-xs">
+                <thead className="bg-slate-900/70">
+                  <tr className="border-b border-slate-800/80 text-slate-400">
+                    <th scope="col" className="px-4 py-3 font-medium">Stratégie</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Nb trade</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">Winrate</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">PF</th>
+                    <th scope="col" className="px-4 py-3 text-right font-medium">P&amp;L</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                  {displayedStrategyRows.map(row => (
+                    <tr className="transition-colors hover:bg-slate-800/30" key={row.strategy}>
+                      <th scope="row" className="px-4 py-3 text-left font-semibold text-white">{row.strategy}</th>
+                      <td className="px-4 py-3 text-right tabular-nums">{row.trades}</td>
+                      <td className={`px-4 py-3 text-right font-semibold tabular-nums ${
+                        row.winRate >= 50 ? 'text-emerald-300' : 'text-amber-300'
+                      }`}>
+                        {row.winRate.toFixed(1)}%
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-violet-300">
+                        {row.profitFactor === null
+                          ? '—'
+                          : Number.isFinite(row.profitFactor) ? row.profitFactor.toFixed(2) : '∞'}
+                      </td>
+                      <td className={`px-4 py-3 text-right font-semibold tabular-nums ${
+                        row.pnl >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                      }`}>
+                        {formatUsd(row.pnl)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        ) : (
-          <p aria-live="polite" className="py-4 text-center text-xs text-slate-400">
-            Aucun trade clôturé avec une stratégie renseignée.
-          </p>
-        )}
+        ) : null}
       </section>
 
     </div>
