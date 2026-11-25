@@ -16,6 +16,7 @@ import {
 import { AssetIllustration } from '../components/AssetIllustration';
 import { useTradesStore } from '../store/useTradesStore';
 import type { TradeItem } from '../store/useTradesStore';
+import { Link } from 'react-router-dom';
 import {
   Area,
   AreaChart,
@@ -54,21 +55,6 @@ const signalDistribution = [
   { name: 'Vente (Short)', value: 66, color: '#f43f5e' },
 ];
 
-const entryTypeData = [
-  { name: 'Retournement', value: 45, color: '#06b6d4' },
-  { name: 'Continuation',  value: 30, color: '#10b981' },
-  { name: 'Breakout',      value: 15, color: '#f59e0b' },
-  { name: 'Pullback',      value: 10, color: '#a855f7' },
-];
-
-const strategyDistribution = [
-  { name: 'Breakout',  value: 32, color: '#06b6d4' },
-  { name: 'Pullback',  value: 25, color: '#10b981' },
-  { name: 'Reversal',  value: 18, color: '#f59e0b' },
-  { name: 'Range',     value: 15, color: '#a855f7' },
-  { name: 'Autres',    value: 10, color: '#f43f5e' },
-];
-
 const setupPieData = [
   { name: 'OB',       value: 35, color: '#06b6d4' },
   { name: 'FVG',      value: 25, color: '#10b981' },
@@ -81,7 +67,6 @@ const pnlByTradeType = [
   { name: 'Scalping',  value: 42, color: '#06b6d4' },
   { name: 'Intraday',  value: 33, color: '#10b981' },
   { name: 'Swing',     value: 17, color: '#f59e0b' },
-  { name: 'Position',  value: 8,  color: '#a855f7' },
 ];
 
 const sessionPerformance = [
@@ -90,20 +75,16 @@ const sessionPerformance = [
   { session: 'New York',  winrate: 54, trades: 6,  pnl: 424.60, ratio: 1.74, drawdown: 3.2, color: '#a855f7' },
 ];
 
-const sessionBarData = [
-  { session: 'Asie',     trades: 4,  winrate: 12 },
-  { session: 'Londres',  trades: 14, winrate: 34 },
-  { session: 'New York', trades: 22, winrate: 54 },
-];
-
-const timeframePerformance = [
-  { timeframe: 'M1',  winrate: 68, color: '#22d3ee' },
-  { timeframe: 'M5',  winrate: 62, color: '#3b82f6' },
-  { timeframe: 'M15', winrate: 58, color: '#6366f1' },
-  { timeframe: 'H1',  winrate: 74, color: '#10b981' },
-  { timeframe: 'H4',  winrate: 48, color: '#f59e0b' },
-  { timeframe: 'D1',  winrate: 42, color: '#f43f5e' },
-];
+const timeframeColors: Record<string, string> = {
+  M1: '#22d3ee',
+  M5: '#3b82f6',
+  M15: '#6366f1',
+  M30: '#a855f7',
+  H1: '#10b981',
+  H4: '#f59e0b',
+  D1: '#f43f5e',
+  W1: '#64748b',
+};
 
 const weekdayPerformance = [
   { day: 'Lun', winrate: 58, trades: 5,  color: '#06b6d4' },
@@ -115,7 +96,44 @@ const weekdayPerformance = [
   { day: 'Dim', winrate: 2,  trades: 0,  color: '#64748b' },
 ];
 
-// weekdayData, bestHoursData, assetPerformance inlined in JSX
+const dayOfMonthPerformance = Array.from({ length: 31 }, (_, index) => ({
+  day: String(index + 1),
+  winrate: 42 + ((index * 13 + 7) % 39),
+  trades: (index % 4) + 1,
+  color: '#3b82f6',
+}));
+
+const monthOfYearPerformance = [
+  { month: 'Jan', winrate: 56, trades: 8, color: '#06b6d4' },
+  { month: 'Fév', winrate: 61, trades: 11, color: '#3b82f6' },
+  { month: 'Mar', winrate: 48, trades: 9, color: '#6366f1' },
+  { month: 'Avr', winrate: 67, trades: 12, color: '#a855f7' },
+  { month: 'Mai', winrate: 58, trades: 10, color: '#10b981' },
+  { month: 'Juin', winrate: 72, trades: 14, color: '#22c55e' },
+  { month: 'Juil', winrate: 53, trades: 8, color: '#f59e0b' },
+  { month: 'Août', winrate: 46, trades: 7, color: '#f97316' },
+  { month: 'Sep', winrate: 64, trades: 11, color: '#06b6d4' },
+  { month: 'Oct', winrate: 59, trades: 13, color: '#3b82f6' },
+  { month: 'Nov', winrate: 69, trades: 10, color: '#10b981' },
+  { month: 'Déc', winrate: 55, trades: 6, color: '#64748b' },
+];
+
+const executionDemoData = {
+  currentBalance: 6248.50,
+  highestBalance: 6410.00,
+  bestTrade: { netPnL: 375, symbol: 'EURUSD', side: 'sell' },
+  worstTrade: { netPnL: -180, symbol: 'XAUUSD', side: 'buy' },
+  commission: 64.35,
+  swap: 12.40,
+  slippagePips: 4.8,
+  newsWinRate: 42.9,
+  newsTradeCount: 7,
+  newsWinningTrades: 3,
+  maxWinStreak: 5,
+  maxLossStreak: 3,
+};
+
+// weekdayData and assetPerformance are inlined in JSX
 
 const assetExtended = [
   { actif: 'XAUUSD', trades: 68, winrate: 67.6, pnl: 1542.30, pct: 68, color: '#f59e0b' },
@@ -237,6 +255,55 @@ function buildStrategyComparison(trades: TradeItem[]): StrategyComparisonRow[] {
     .sort((left, right) => right.trades - left.trades);
 }
 
+interface TimeframePerformanceRow {
+  timeframe: string;
+  trades: number;
+  pnl: number;
+  winRate: number;
+  color: string;
+}
+
+function buildTimeframePerformance(trades: TradeItem[]): TimeframePerformanceRow[] {
+  const groupedTrades = new Map<string, { trades: number; wins: number; pnl: number }>();
+  const timeframeOrder = ['M1', 'M5', 'M15', 'M30', 'H1', 'H4', 'D1', 'W1'];
+
+  for (const trade of trades) {
+    const timeframe = trade.timeframe?.trim().toUpperCase();
+    const isClosed = Boolean(trade.closedAt) || trade.exitPrice !== undefined;
+    if (!timeframe || !isClosed || !Number.isFinite(trade.netPnL)) continue;
+
+    const stats = groupedTrades.get(timeframe) ?? { trades: 0, wins: 0, pnl: 0 };
+    stats.trades += 1;
+    stats.pnl += trade.netPnL;
+    if (trade.netPnL > 0) stats.wins += 1;
+    groupedTrades.set(timeframe, stats);
+  }
+
+  return Array.from(groupedTrades, ([timeframe, stats]) => ({
+    timeframe,
+    trades: stats.trades,
+    pnl: stats.pnl,
+    winRate: (stats.wins / stats.trades) * 100,
+    color: timeframeColors[timeframe] ?? '#64748b',
+  })).sort((left, right) => {
+    const leftOrder = timeframeOrder.indexOf(left.timeframe);
+    const rightOrder = timeframeOrder.indexOf(right.timeframe);
+    if (leftOrder === -1 && rightOrder === -1) return left.timeframe.localeCompare(right.timeframe);
+    if (leftOrder === -1) return 1;
+    if (rightOrder === -1) return -1;
+    return leftOrder - rightOrder;
+  });
+}
+
+const timeframeDemoData: TimeframePerformanceRow[] = [
+  { timeframe: 'M1', trades: 24, pnl: 112.40, winRate: 68, color: timeframeColors.M1 },
+  { timeframe: 'M5', trades: 32, pnl: 248.60, winRate: 62, color: timeframeColors.M5 },
+  { timeframe: 'M15', trades: 27, pnl: 182.30, winRate: 58, color: timeframeColors.M15 },
+  { timeframe: 'H1', trades: 35, pnl: 642.80, winRate: 74, color: timeframeColors.H1 },
+  { timeframe: 'H4', trades: 16, pnl: -32.50, winRate: 48, color: timeframeColors.H4 },
+  { timeframe: 'D1', trades: 9, pnl: -118.20, winRate: 42, color: timeframeColors.D1 },
+];
+
 const indicatorHistory = [
   { indicateur: 'EMA (8/21)',      trades: 32, pct: 68.8, pnl: 1248.50, gainMoy: 54.20,  perteMoy: -28.70, perf: 18.7, utilisation: 40 },
   { indicateur: 'RSI (14)',        trades: 28, pct: 64.3, pnl:  987.30, gainMoy: 46.10,  perteMoy: -31.50, perf: 16.3, utilisation: 45 },
@@ -256,15 +323,6 @@ const indicatorsTechnical = [
   { name: 'Bollinger Bands',    tauxReussite: 50, utilisation: 28 },
   { name: 'Ichimoku',           tauxReussite: 48, utilisation: 20 },
   { name: 'Prix / Volume',      tauxReussite: 46, utilisation: 18 },
-];
-
-const multiTimeframe = [
-  { tf: 'M1',  tendance: 'Haussière', force: 62,  signal: 'Achat',  color: '#10b981' },
-  { tf: 'M5',  tendance: 'Haussière', force: 68,  signal: 'Achat',  color: '#10b981' },
-  { tf: 'M15', tendance: 'Haussière', force: 71,  signal: 'Achat',  color: '#10b981' },
-  { tf: 'H1',  tendance: 'Haussière', force: 76,  signal: 'Achat',  color: '#10b981' },
-  { tf: 'H4',  tendance: 'Haussière', force: 70,  signal: 'Achat',  color: '#10b981' },
-  { tf: 'D1',  tendance: 'Neutre',    force: 52,  signal: '—',      color: '#f59e0b' },
 ];
 
 const chronologieTrades = [
@@ -365,6 +423,16 @@ function AssetIcon({ asset }: { asset: string }) {
   return <AssetIllustration symbol={asset} className="h-4 w-4 shrink-0" />;
 }
 
+function formatUsd(value: number): string {
+  const sign = value > 0 ? '+' : value < 0 ? '−' : '';
+  return `${sign}$${Math.abs(value).toFixed(2)}`;
+}
+
+function getTradeTimestamp(trade: TradeItem): number {
+  const timestamp = Date.parse(trade.closedAt ?? trade.openedAt);
+  return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
 /* ======================================================
    MAIN PAGE
 ====================================================== */
@@ -376,6 +444,9 @@ export default function TechnicalAnalysisPage() {
   const [activeTab, setActiveTab] = useState('vue-ensemble');
   const [chartView, setChartView] = useState<'pnl' | 'winrate' | 'drawdown' | 'pips' | 'balance'>('pnl');
   const [sessionTab, setSessionTab] = useState<'London' | 'New York' | 'Asie' | 'Autres'>('London');
+  const [sessionDistributionView, setSessionDistributionView] = useState<'trades' | 'pnl'>('trades');
+  const [timeframeMetric, setTimeframeMetric] = useState<'trades' | 'pnl' | 'winRate'>('trades');
+  const [performancePeriod, setPerformancePeriod] = useState<'weekday' | 'dayOfMonth' | 'month'>('weekday');
   const [assetView, setAssetView] = useState<AssetAnalysisView>('par-actif');
   const [monthFilter, setMonthFilter] = useState<'Tous' | 'sept.' | 'oct.'>('Tous');
   const [monthDayStart, setMonthDayStart] = useState('2');
@@ -398,6 +469,79 @@ export default function TechnicalAnalysisPage() {
 
   const curSession = sessionPerformance.find(s => s.session === sessionTab) ?? sessionPerformance[0];
   const strategyComparisonRows = useMemo(() => buildStrategyComparison(trades), [trades]);
+  const timeframeComparisonRows = useMemo(() => buildTimeframePerformance(trades), [trades]);
+  const closedTrades = useMemo(
+    () => trades
+      .filter(trade => (Boolean(trade.closedAt) || trade.exitPrice !== undefined) && Number.isFinite(trade.netPnL))
+      .slice()
+      .sort((left, right) => getTradeTimestamp(left) - getTradeTimestamp(right)),
+    [trades],
+  );
+  const bestTrade = closedTrades.reduce<TradeItem | undefined>(
+    (best, trade) => best === undefined || trade.netPnL > best.netPnL ? trade : best,
+    undefined,
+  );
+  const worstTrade = closedTrades.reduce<TradeItem | undefined>(
+    (worst, trade) => worst === undefined || trade.netPnL < worst.netPnL ? trade : worst,
+    undefined,
+  );
+  const totalCommission = trades.reduce(
+    (total, trade) => total + (Number.isFinite(trade.commission) ? Math.abs(trade.commission) : 0),
+    0,
+  );
+  const totalSwap = trades.reduce(
+    (total, trade) => total + (Number.isFinite(trade.swap) ? Math.abs(trade.swap) : 0),
+    0,
+  );
+  const newsTrades = closedTrades.filter(trade =>
+    trade.setup?.split(/[,;|/]/).some(tag => tag.trim().toLocaleLowerCase() === 'news'),
+  );
+  const newsWinRate = newsTrades.length
+    ? (newsTrades.filter(trade => trade.netPnL > 0).length / newsTrades.length) * 100
+    : undefined;
+  const maxStreaks = useMemo(() => {
+    let currentWins = 0;
+    let currentLosses = 0;
+    let wins = 0;
+    let losses = 0;
+
+    for (const trade of closedTrades) {
+      if (trade.netPnL > 0) {
+        currentWins += 1;
+        currentLosses = 0;
+        wins = Math.max(wins, currentWins);
+      } else if (trade.netPnL < 0) {
+        currentLosses += 1;
+        currentWins = 0;
+        losses = Math.max(losses, currentLosses);
+      } else {
+        currentWins = 0;
+        currentLosses = 0;
+      }
+    }
+
+    return { wins, losses };
+  }, [closedTrades]);
+  const useExecutionDemo = tradesLoading || Boolean(tradesError) || closedTrades.length === 0;
+  const displayedBestTrade = useExecutionDemo ? executionDemoData.bestTrade : bestTrade;
+  const displayedWorstTrade = useExecutionDemo ? executionDemoData.worstTrade : worstTrade;
+  const displayedCommission = useExecutionDemo ? executionDemoData.commission : totalCommission;
+  const displayedSwap = useExecutionDemo ? executionDemoData.swap : totalSwap;
+  const displayedNewsWinRate = useExecutionDemo ? executionDemoData.newsWinRate : newsWinRate;
+  const displayedNewsTradeCount = useExecutionDemo ? executionDemoData.newsTradeCount : newsTrades.length;
+  const displayedNewsWinningTrades = useExecutionDemo
+    ? executionDemoData.newsWinningTrades
+    : newsTrades.filter(trade => trade.netPnL > 0).length;
+  const displayedWinStreak = useExecutionDemo ? executionDemoData.maxWinStreak : maxStreaks.wins;
+  const displayedLossStreak = useExecutionDemo ? executionDemoData.maxLossStreak : maxStreaks.losses;
+  const timeframeHasLiveData = timeframeComparisonRows.length > 0 && !tradesError;
+  const useTimeframeDemo = !tradesLoading && !timeframeHasLiveData;
+  const timeframeRowsToDisplay = timeframeHasLiveData ? timeframeComparisonRows : timeframeDemoData;
+  const performancePeriodRows = performancePeriod === 'weekday'
+    ? weekdayPerformance.map(({ day, winrate, trades, color }) => ({ label: day, winrate, trades, color }))
+    : performancePeriod === 'dayOfMonth'
+      ? dayOfMonthPerformance.map(({ day, winrate, trades, color }) => ({ label: day, winrate, trades, color }))
+      : monthOfYearPerformance.map(({ month, winrate, trades, color }) => ({ label: month, winrate, trades, color }));
   const startDay = Number(monthDayStart);
   const endDay = Number(monthDayEnd);
   const validDayRange = Number.isInteger(startDay) && Number.isInteger(endDay)
@@ -531,6 +675,113 @@ export default function TechnicalAnalysisPage() {
         <SecondaryMetric label="Cohérence" value="68.3%" detail="▲ 11.7% sur la période" valueClassName="text-cyan-400" />
         <SecondaryMetric label="Expectancy" value="+$19.15" detail="Espérance moyenne par trade" valueClassName="text-emerald-400" />
         <SecondaryMetric label="Facteur de récupération" value="3.87" detail="P&L net / drawdown max" valueClassName="text-emerald-400" />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <SectionTitle>Solde & qualité d'exécution</SectionTitle>
+        <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide ${
+          useExecutionDemo ? 'bg-amber-500/10 text-amber-300' : 'bg-blue-500/10 text-blue-300'
+        }`}>
+          {useExecutionDemo ? 'Mode démo' : 'Trades réels · soldes démo'}
+        </span>
+      </div>
+      <p className="text-[10px] text-slate-400">
+        {useExecutionDemo
+          ? 'Valeurs fictives affichées tant que les trades réels ne sont pas disponibles.'
+          : 'Les statistiques de trades sont calculées depuis votre journal. Les soldes et le slippage restent illustratifs.'}
+      </p>
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <KpiCard
+          label="Solde actuel"
+          value={`$${executionDemoData.currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          sub="Démo · solde illustratif"
+          subColor="text-amber-300"
+          icon={<Activity size={14} />}
+          iconBg="bg-blue-500/10 text-blue-400"
+        />
+        <KpiCard
+          label="Solde le plus haut"
+          value={`$${executionDemoData.highestBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+          sub="Démo · pic illustratif"
+          subColor="text-amber-300"
+          icon={<TrendingUp size={14} />}
+          iconBg="bg-emerald-500/10 text-emerald-400"
+        />
+
+        <div className="col-span-2 rounded-2xl border border-slate-800/80 bg-[#111827] p-4 shadow-lg">
+          <div className="mb-3 flex items-center justify-between">
+            <h3 className="text-[11px] font-medium text-slate-400">Meilleur & pire trade (P&L net)</h3>
+            <Activity size={14} className="text-blue-400" />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { label: 'Meilleur', trade: displayedBestTrade, color: 'text-emerald-400' },
+              { label: 'Pire', trade: displayedWorstTrade, color: 'text-rose-400' },
+            ].map(({ label, trade, color }) => (
+              <div key={label} className="min-w-0">
+                <div className="text-[10px] text-slate-500">{label}</div>
+                <div className={`mt-1 truncate text-base font-bold ${color}`}>
+                  {trade ? formatUsd(trade.netPnL) : '—'}
+                </div>
+                <div className="mt-1 truncate text-[10px] text-slate-400">
+                  {trade ? `${trade.side.toUpperCase()} ${trade.symbol}${useExecutionDemo ? ' · Démo' : ''}` : 'Aucun trade clôturé'}
+                </div>
+              </div>
+            ))}
+          </div>
+          <Link className="mt-3 inline-flex text-[10px] font-semibold text-blue-300 hover:text-blue-200" to="/trades">
+            Voir les trades
+          </Link>
+        </div>
+
+        <KpiCard
+          label="Commissions + swaps"
+          value={`−$${(displayedCommission + displayedSwap).toFixed(2)}`}
+          sub={`Commission −$${displayedCommission.toFixed(2)} · Swap −$${displayedSwap.toFixed(2)}${useExecutionDemo ? ' · Démo' : ''}`}
+          subColor="text-slate-400"
+          icon={<Scale size={14} />}
+          iconBg="bg-amber-500/10 text-amber-400"
+          valueColor="text-amber-300"
+        />
+        <KpiCard
+          label="Slippage estimé (pips)"
+          value={`−${executionDemoData.slippagePips.toFixed(1)} pips`}
+          sub="Démo · estimation illustrative"
+          subColor="text-amber-300"
+          icon={<Activity size={14} />}
+          iconBg="bg-slate-500/10 text-slate-400"
+        />
+        <KpiCard
+          label="Win rate pendant les news"
+          value={displayedNewsWinRate === undefined ? 'N/D' : `${displayedNewsWinRate.toFixed(1)}%`}
+          sub={displayedNewsTradeCount
+            ? `${displayedNewsWinningTrades}/${displayedNewsTradeCount} trades tagués NEWS${useExecutionDemo ? ' · Démo' : ''}`
+            : 'Tag « NEWS » requis dans le setup'}
+          subColor={useExecutionDemo ? 'text-amber-300' : 'text-slate-400'}
+          icon={<Award size={14} />}
+          iconBg="bg-cyan-500/10 text-cyan-400"
+          valueColor="text-cyan-300"
+        />
+        <div className="rounded-2xl border border-slate-800/80 bg-[#111827] p-4 shadow-lg">
+          <div className="mb-3 flex items-center justify-between text-slate-400">
+            <span className="text-[11px] font-medium">Séries consécutives max.</span>
+            <TrendingDown size={14} className="text-rose-400" />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <div>
+              <div className="text-[10px] text-slate-500">Gains</div>
+              <strong className="text-lg text-emerald-400">
+                {displayedWinStreak}
+              </strong>
+            </div>
+            <div>
+              <div className="text-[10px] text-slate-500">Pertes</div>
+              <strong className="text-lg text-rose-400">
+                {displayedLossStreak}
+              </strong>
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* ══════════════════════════════════════════════
@@ -917,29 +1168,76 @@ export default function TechnicalAnalysisPage() {
 
       <div className="grid grid-cols-12 gap-4">
         {/* Répartition par session (donut/barres) */}
-        <div className="col-span-3 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-3">Répartition par session</h3>
+        <div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
+          <h3 className="text-xs font-bold text-white mb-2">Répartition par session</h3>
+          <div aria-label="Métrique de répartition par session" className="mb-3 flex rounded-lg bg-slate-900 p-1 text-[9px]" role="group">
+            <button
+              aria-pressed={sessionDistributionView === 'trades'}
+              className={`flex-1 rounded-md px-2 py-1.5 font-semibold transition ${
+                sessionDistributionView === 'trades' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+              onClick={() => setSessionDistributionView('trades')}
+            >
+              Nombre de trades
+            </button>
+            <button
+              aria-pressed={sessionDistributionView === 'pnl'}
+              className={`flex-1 rounded-md px-2 py-1.5 font-semibold transition ${
+                sessionDistributionView === 'pnl' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+              onClick={() => setSessionDistributionView('pnl')}
+            >
+              P&amp;L
+            </button>
+          </div>
           <div className="h-32">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[{ s: 'London', v: 68 }, { s: 'New York', v: 24 }, { s: 'Asie', v: 8 }]} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                <XAxis dataKey="s" tick={{ fill: '#64748b', fontSize: 9 }} axisLine={false} tickLine={false} />
-                <YAxis hide />
-                <Tooltip contentStyle={tooltipStyle} formatter={v => [`${v}%`, '']} />
-                <Bar dataKey="v" radius={[4, 4, 0, 0]}>
-                  <Cell fill="#f59e0b" /><Cell fill="#a855f7" /><Cell fill="#06b6d4" />
-                </Bar>
-              </BarChart>
+              {sessionDistributionView === 'trades' ? (
+                <BarChart data={sessionPerformance.map(({ session, trades }) => ({ s: session, v: trades }))} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                  <XAxis dataKey="s" tick={{ fill: '#64748b', fontSize: 9 }} axisLine={false} tickLine={false} />
+                  <YAxis hide />
+                  <Tooltip contentStyle={tooltipStyle} formatter={value => [`${value} trades`, 'Nombre de trades']} />
+                  <Bar dataKey="v" name="Nombre de trades" radius={[4, 4, 0, 0]}>
+                    {sessionPerformance.map(session => <Cell key={session.session} fill={session.color} />)}
+                  </Bar>
+                </BarChart>
+              ) : (
+                <BarChart data={sessionPerformance} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                  <XAxis dataKey="session" tick={{ fill: '#64748b', fontSize: 9 }} axisLine={false} tickLine={false} />
+                  <YAxis hide />
+                  <Tooltip
+                    contentStyle={tooltipStyle}
+                    formatter={value => {
+                      const amount = Number(value);
+                      return [`${amount >= 0 ? '+' : '−'}$${Math.abs(amount).toFixed(2)}`, 'P&L'];
+                    }}
+                  />
+                  <Bar dataKey="pnl" name="P&L" radius={[4, 4, 0, 0]}>
+                    {sessionPerformance.map(session => (
+                      <Cell key={session.session} fill={session.pnl >= 0 ? '#10b981' : '#f43f5e'} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              )}
             </ResponsiveContainer>
           </div>
-          <div className="text-xs space-y-1 mt-2 border-t border-slate-800/60 pt-2">
-            <div className="flex justify-between"><span className="flex items-center gap-1.5 text-slate-300"><span className="w-2 h-2 bg-amber-400 rounded-full inline-block" />London</span><span className="text-white font-semibold">68% · 17 trades</span></div>
-            <div className="flex justify-between"><span className="flex items-center gap-1.5 text-slate-300"><span className="w-2 h-2 bg-purple-500 rounded-full inline-block" />New York</span><span className="text-white font-semibold">24% · 6 trades</span></div>
-            <div className="flex justify-between"><span className="flex items-center gap-1.5 text-slate-300"><span className="w-2 h-2 bg-cyan-400 rounded-full inline-block" />Asie</span><span className="text-white font-semibold">8% · 2 trades</span></div>
+          <div className="mt-2 flex flex-wrap justify-center gap-x-2 gap-y-1 border-t border-slate-800/60 pt-2 text-[9px]">
+            {sessionPerformance.map(session => (
+              <span className="flex items-center gap-1 text-slate-300" key={session.session}>
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: session.color }} />
+                {session.session}
+                <strong className="text-white">
+                  {sessionDistributionView === 'trades'
+                    ? session.trades
+                    : `${session.pnl >= 0 ? '+' : '−'}$${Math.abs(session.pnl).toFixed(0)}`}
+                </strong>
+              </span>
+            ))}
           </div>
         </div>
 
         {/* Analyse par session (détail) */}
-        <div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
+        <div className="col-span-8 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-xs font-bold text-white">Analyse par session</h3>
             <div className="flex gap-1 text-[10px]">
@@ -973,127 +1271,144 @@ export default function TechnicalAnalysisPage() {
           </div>
         </div>
 
-        {/* Performance par session (barres nb trades) */}
-        <div className="col-span-2 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-3">Nb trades/session</h3>
-          <div className="h-32">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={sessionBarData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-                <XAxis dataKey="session" tick={{ fill: '#64748b', fontSize: 9 }} axisLine={false} tickLine={false} />
-                <YAxis hide />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Bar dataKey="trades" radius={[4, 4, 0, 0]}>
-                  <Cell fill="#06b6d4" /><Cell fill="#f59e0b" /><Cell fill="#a855f7" />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="text-[10px] text-slate-400 mt-2 text-center">Asie 12% · Londres 34% · N.York 54%</div>
-        </div>
-
-        {/* Meilleurs horaires */}
-        <div className="col-span-3 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-3">Meilleurs horaires de trading</h3>
-          <div className="h-32">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[{ s: 'London\n08-11h', v: 68 }, { s: 'New York\n13-16h', v: 52 }, { s: 'Asie\n01-07h', v: 34 }]} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
-                <XAxis dataKey="s" tick={{ fill: '#64748b', fontSize: 9 }} axisLine={false} tickLine={false} />
-                <YAxis hide domain={[0, 80]} />
-                <Tooltip contentStyle={tooltipStyle} formatter={v => [`${v}%`, 'Winrate']} />
-                <Bar dataKey="v" radius={[4, 4, 0, 0]}>
-                  <Cell fill="#10b981" /><Cell fill="#06b6d4" /><Cell fill="#a855f7" />
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-          <div className="text-[10px] text-slate-400 mt-2 text-center">London 68% · New York 52% · Asie 34%</div>
-        </div>
       </div>
 
-      {/* Analyse par timeframe + Multi-timeframe */}
+      {/* Analyse par timeframe et performances temporelles */}
       <div className="grid grid-cols-12 gap-4">
         {/* Winrate par timeframe */}
-        <div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-3">Analyse par Timeframe</h3>
-          <div className="h-32">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={timeframePerformance} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                <XAxis dataKey="timeframe" tick={{ fill: '#64748b', fontSize: 9 }} axisLine={false} tickLine={false} />
-                <YAxis hide domain={[0, 80]} />
-                <Tooltip contentStyle={tooltipStyle} formatter={v => [`${v}%`, 'Winrate']} />
-                <Bar dataKey="winrate" radius={[3, 3, 0, 0]}>
-                  {timeframePerformance.map(e => <Cell key={e.timeframe} fill={e.color} />)}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+        <div className="col-span-6 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-white">Analyse par Timeframe</h3>
+            {!tradesLoading && (
+              <span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${
+                useTimeframeDemo ? 'bg-amber-500/10 text-amber-300' : 'bg-emerald-500/10 text-emerald-300'
+              }`}>
+                {useTimeframeDemo ? 'Démo' : 'Données réelles'}
+              </span>
+            )}
           </div>
-          <div className="text-[10px] text-slate-400 mt-2 flex justify-between border-t border-slate-800/60 pt-2">
-            <span>Timeframe dominant : <strong className="text-white">H1 (74%)</strong></span>
-            <span>Pire : <strong className="text-rose-400">D1 (42%)</strong></span>
+          <p className="mb-3 text-[10px] text-slate-400">
+            {tradesLoading
+              ? 'Synchronisation des trades…'
+              : useTimeframeDemo
+                ? 'Valeurs fictives de démonstration, non liées à votre compte.'
+                : 'Calculé sur les trades clôturés avec timeframe renseigné.'}
+          </p>
+          <div aria-label="Métrique du graphique par timeframe" className="mb-3 grid grid-cols-3 gap-1 rounded-lg bg-slate-900 p-1 text-[9px]" role="group">
+            {([
+              { id: 'trades', label: 'Nb. trades' },
+              { id: 'pnl', label: 'P&L' },
+              { id: 'winRate', label: 'Win rate' },
+            ] as const).map(metric => (
+              <button
+                key={metric.id}
+                aria-label={metric.id === 'trades' ? 'Nombre de trades' : metric.label}
+                aria-pressed={timeframeMetric === metric.id}
+                className={`rounded-md px-1 py-1.5 font-semibold transition ${
+                  timeframeMetric === metric.id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+                onClick={() => setTimeframeMetric(metric.id)}
+              >
+                {metric.label}
+              </button>
+            ))}
           </div>
-          <div className="mt-2 text-[10px] text-slate-400">
-            M1 68% · M5 62% · M15 58% · H1 <span className="text-emerald-400 font-bold">74%</span> · H4 48% · D1 42%
-          </div>
-        </div>
-
-        {/* Analyse multi-timeframe (tableau signal) */}
-        <div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-3">Analyse multi-timeframe</h3>
-          <div className="technical-analysis-table-scroll">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-slate-400 border-b border-slate-800/60">
-                <th className="pb-2 font-medium text-left">TF</th>
-                <th className="pb-2 font-medium">Tendance</th>
-                <th className="pb-2 font-medium">Force</th>
-                <th className="pb-2 font-medium text-right">Signal</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/40">
-              {multiTimeframe.map(r => (
-                <tr key={r.tf}>
-                  <td className="py-1.5 font-bold text-white">{r.tf}</td>
-                  <td className="py-1.5 text-center">
-                    <span className={`font-semibold ${r.tendance === 'Haussière' ? 'text-emerald-400' : 'text-amber-400'}`}>
-                      {r.tendance === 'Haussière' ? '↑' : '→'} {r.tendance}
-                    </span>
-                  </td>
-                  <td className="py-1.5 text-center">
-                    <div className="flex items-center gap-1">
-                      <div className="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden"><div className="h-full rounded-full" style={{ width: `${r.force}%`, background: r.color }} /></div>
-                      <span className="text-slate-300 text-[10px] w-6">{r.force}%</span>
-                    </div>
-                  </td>
-                  <td className="py-1.5 text-right">
-                    <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${r.signal === 'Achat' ? 'bg-emerald-500/20 text-emerald-400' : 'text-slate-400'}`}>{r.signal}</span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
+          {tradesLoading ? (
+            <p aria-live="polite" className="flex h-32 items-center justify-center text-xs text-slate-400">
+              Chargement des performances par timeframe…
+            </p>
+          ) : (
+            <>
+              <div className="h-32">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={timeframeRowsToDisplay} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                    <XAxis dataKey="timeframe" tick={{ fill: '#64748b', fontSize: 9 }} axisLine={false} tickLine={false} />
+                    <YAxis hide />
+                    <Tooltip
+                      contentStyle={tooltipStyle}
+                      formatter={value => {
+                        const amount = Number(value);
+                        if (timeframeMetric === 'pnl') {
+                          return [`${amount >= 0 ? '+' : '−'}$${Math.abs(amount).toFixed(2)}`, 'P&L'];
+                        }
+                        if (timeframeMetric === 'winRate') return [`${amount.toFixed(1)}%`, 'Win rate'];
+                        return [`${amount} trades`, 'Nombre de trades'];
+                      }}
+                    />
+                    <Bar dataKey={timeframeMetric} radius={[3, 3, 0, 0]}>
+                      {timeframeRowsToDisplay.map(row => (
+                        <Cell
+                          key={row.timeframe}
+                          fill={timeframeMetric === 'pnl' ? row.pnl >= 0 ? '#10b981' : '#f43f5e' : row.color}
+                        />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 border-t border-slate-800/60 pt-2 text-[10px] text-slate-400">
+                {timeframeRowsToDisplay.map(row => (
+                  <span key={row.timeframe}>
+                    {row.timeframe}{' '}
+                    <strong className={timeframeMetric === 'pnl' && row.pnl < 0 ? 'text-rose-400' : 'text-white'}>
+                      {timeframeMetric === 'trades'
+                        ? row.trades
+                        : timeframeMetric === 'pnl'
+                          ? `${row.pnl >= 0 ? '+' : '−'}$${Math.abs(row.pnl).toFixed(2)}`
+                          : `${row.winRate.toFixed(1)}%`}
+                    </strong>
+                  </span>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         {/* Performance par jour de la semaine */}
-        <div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-3">Performance par jour de la semaine</h3>
+        <div className="col-span-6 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-white">Performance par période</h3>
+            <span className="rounded-full bg-amber-500/10 px-2 py-1 text-[9px] font-semibold text-amber-300">Démo</span>
+          </div>
+          <div aria-label="Période de performance" className="mb-3 grid grid-cols-3 gap-1 rounded-lg bg-slate-900 p-1 text-[9px]" role="group">
+            {([
+              { id: 'weekday', label: 'Jour de la semaine' },
+              { id: 'dayOfMonth', label: 'Jour du mois' },
+              { id: 'month', label: "Mois de l'année" },
+            ] as const).map(period => (
+              <button
+                key={period.id}
+                aria-pressed={performancePeriod === period.id}
+                className={`rounded-md px-1 py-1.5 font-semibold transition ${
+                  performancePeriod === period.id ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+                onClick={() => setPerformancePeriod(period.id)}
+              >
+                {period.label}
+              </button>
+            ))}
+          </div>
           <div className="h-32">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={weekdayPerformance} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
-                <XAxis dataKey="day" tick={{ fill: '#64748b', fontSize: 9 }} axisLine={false} tickLine={false} />
-                <YAxis hide domain={[0, 80]} />
+              <BarChart data={performancePeriodRows} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
+                <XAxis
+                  dataKey="label"
+                  interval={performancePeriod === 'dayOfMonth' ? 4 : 0}
+                  tick={{ fill: '#64748b', fontSize: 9 }}
+                  axisLine={false}
+                  tickLine={false}
+                />
+                <YAxis hide domain={[0, 100]} />
                 <Tooltip contentStyle={tooltipStyle} formatter={v => [`${v}%`, 'Winrate']} />
                 <Bar dataKey="winrate" radius={[3, 3, 0, 0]}>
-                  {weekdayPerformance.map(e => <Cell key={e.day} fill={e.color} />)}
+                  {performancePeriodRows.map(row => <Cell key={row.label} fill={row.color} />)}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="text-[10px] text-slate-400 mt-2 flex justify-between border-t border-slate-800/60 pt-2">
-            <span>Meilleur jour : <strong className="text-emerald-400">Mercredi (67%)</strong></span>
-            <span>Pire : <strong className="text-rose-400">Vendredi (55%)</strong></span>
-          </div>
-          <div className="text-[10px] text-slate-400 mt-1">Lun 58% · Mar 62% · Mer <span className="text-emerald-400 font-bold">67%</span> · Jeu 60% · Ven 55%</div>
+          <p className="mt-2 border-t border-slate-800/60 pt-2 text-[10px] text-slate-400">
+            Taux de réussite illustratifs, à remplacer par vos données de trading.
+          </p>
         </div>
       </div>
 
@@ -1144,7 +1459,7 @@ export default function TechnicalAnalysisPage() {
         </div>
 
         {/* Graphiques setups */}
-        <div className="col-span-5 flex flex-col gap-4">
+        <div className="col-span-5">
           {/* Donut répartition setups */}
           <div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex gap-4 items-center">
             <div className="relative h-28 w-28 shrink-0">
@@ -1171,25 +1486,6 @@ export default function TechnicalAnalysisPage() {
             </div>
           </div>
 
-          {/* Qualité des zones techniques */}
-          <div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex-1">
-            <h4 className="text-xs font-bold text-white mb-3">Qualité des zones techniques</h4>
-            {[
-              { name: 'Order Block', pct: 72, color: '#06b6d4' },
-              { name: 'FVG',         pct: 65, color: '#10b981' },
-              { name: 'Support/Résistance', pct: 58, color: '#3b82f6' },
-              { name: 'Liquidité (Sweep)', pct: 49, color: '#a855f7' },
-              { name: 'Trendline',   pct: 43, color: '#f59e0b' },
-            ].map(item => (
-              <div key={item.name} className="mb-2">
-                <div className="flex justify-between text-[10px] mb-0.5">
-                  <span className="text-slate-300">{item.name}</span>
-                  <span className="text-white font-semibold">{item.pct}%</span>
-                </div>
-                <ProgressBar value={item.pct} color={item.color} />
-              </div>
-            ))}
-          </div>
         </div>
       </div>
 
@@ -1249,7 +1545,7 @@ export default function TechnicalAnalysisPage() {
 
       {/* Indicateurs techniques — taux de réussite & utilisation */}
       <div className="grid grid-cols-12 gap-4">
-        <div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
+        <div className="col-span-12 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
           <h3 className="text-xs font-bold text-white mb-3">Analyse des indicateurs techniques (taux de réussite & utilisation)</h3>
           <div className="technical-analysis-table-scroll">
           <table className="w-full text-xs">
@@ -1285,101 +1581,6 @@ export default function TechnicalAnalysisPage() {
           </div>
         </div>
 
-        {/* Indicateurs clés (4 donuts) */}
-        <div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-3">Indicateurs techniques clés</h3>
-          <div className="grid grid-cols-2 gap-3">
-            {[
-              { name: 'EMA', sub: '(8/21)', value: 68, color: '#10b981' },
-              { name: 'RSI', sub: '(14)',   value: 55, color: '#3b82f6' },
-              { name: 'MACD', sub: '(cross)', value: 48, color: '#a855f7' },
-              { name: 'Bollinger', sub: 'Bands', value: 42, color: '#f59e0b' },
-            ].map(ind => (
-              <div key={ind.name} className="flex flex-col items-center">
-                <div className="relative h-14 w-14">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <Pie data={[{ value: ind.value }, { value: 100 - ind.value }]} dataKey="value" innerRadius={18} outerRadius={26} startAngle={90} endAngle={-270} paddingAngle={2}>
-                        <Cell fill={ind.color} /><Cell fill="#1e293b" />
-                      </Pie>
-                    </PieChart>
-                  </ResponsiveContainer>
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <span className="text-[11px] font-bold text-white">{ind.value}%</span>
-                  </div>
-                </div>
-                <div className="text-[10px] font-bold text-white mt-0.5">{ind.name}</div>
-                <div className="text-[9px] text-slate-400">{ind.sub}</div>
-              </div>
-            ))}
-          </div>
-          {/* Répartition des signaux */}
-          <div className="mt-3 border-t border-slate-800/60 pt-3">
-            <h4 className="text-[10px] font-bold text-slate-400 uppercase mb-2">Répartition des signaux</h4>
-            <div className="grid grid-cols-2 gap-2 text-[10px]">
-              {[
-                { label: 'Tendance', items: [{ name: 'Bullish', pct: 60, color: '#10b981' }, { name: 'Bearish', pct: 40, color: '#f43f5e' }] },
-                { label: 'Momentum', items: [{ name: 'Haussier', pct: 58, color: '#3b82f6' }, { name: 'Baissier', pct: 42, color: '#f43f5e' }] },
-                { label: 'Volatilité', items: [{ name: 'Élevée', pct: 35, color: '#a855f7' }, { name: 'Modérée', pct: 65, color: '#64748b' }] },
-                { label: 'Volume', items: [{ name: 'Augm.', pct: 52, color: '#10b981' }, { name: 'Dimin.', pct: 48, color: '#f43f5e' }] },
-              ].map(group => (
-                <div key={group.label} className="bg-slate-900/50 p-2 rounded-xl">
-                  <div className="text-slate-500 font-semibold mb-1">{group.label}</div>
-                  {group.items.map(item => (
-                    <div key={item.name} className="flex justify-between" style={{ color: item.color }}><span>{item.name}</span><span>{item.pct}%</span></div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Répartition des stratégies + types d'entrées */}
-        <div className="col-span-3 flex flex-col gap-4">
-          <div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex-1">
-            <h3 className="text-xs font-bold text-white mb-2">Répartition des stratégies (100 trades)</h3>
-            <div className="relative h-24">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={strategyDistribution} dataKey="value" innerRadius={26} outerRadius={40} paddingAngle={2}>
-                    {strategyDistribution.map(e => <Cell key={e.name} fill={e.color} />)}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <div className="text-sm font-bold text-white">100</div>
-              </div>
-            </div>
-            {strategyDistribution.map(e => (
-              <div key={e.name} className="flex justify-between text-[10px] py-0.5">
-                <span className="flex items-center gap-1 text-slate-300"><span className="w-2 h-2 rounded-full" style={{ background: e.color }} />{e.name}</span>
-                <span className="font-semibold text-white">{e.value}%</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex-1">
-            <h3 className="text-xs font-bold text-white mb-2">Types d'entrées (40 trades)</h3>
-            <div className="relative h-20">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie data={entryTypeData} dataKey="value" innerRadius={22} outerRadius={34} paddingAngle={2}>
-                    {entryTypeData.map(e => <Cell key={e.name} fill={e.color} />)}
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <div className="text-sm font-bold text-white">40</div>
-              </div>
-            </div>
-            {entryTypeData.map(e => (
-              <div key={e.name} className="flex justify-between text-[10px] py-0.5">
-                <span className="flex items-center gap-1 text-slate-300"><span className="w-2 h-2 rounded-full" style={{ background: e.color }} />{e.name}</span>
-                <span className="font-semibold text-white">{e.value}%</span>
-              </div>
-            ))}
-          </div>
-        </div>
       </div>
 
       {/* ══════════════════════════════════════════════
@@ -1388,16 +1589,15 @@ export default function TechnicalAnalysisPage() {
       <SectionTitle id="sec-risk">Gestion du risque — Analyse complète</SectionTitle>
 
       <div className="grid grid-cols-12 gap-3">
-        {/* Analyse des pourcentages (5 donuts) */}
+        {/* Analyse des trades par tag */}
         <div className="col-span-7 bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-2">Analyse des pourcentages</h3>
-          <div className="grid grid-cols-5 gap-2">
+          <h3 className="text-xs font-bold text-white mb-1">Analyse par tag</h3>
+          <p className="mb-2 text-[10px] text-slate-400">Trades associés aux tags techniques, comme OB, FVG et BOS.</p>
+          <div className="grid grid-cols-3 gap-2">
             {[
-              { label: 'Trades\npayants',    value: 62.5, detail: '25/40', color: '#10b981' },
-              { label: 'Trades\nperdants',   value: 37.5, detail: '15/40', color: '#f43f5e' },
-              { label: 'Trades\navec FVG',   value: 70,   detail: '28/40', color: '#06b6d4' },
-              { label: 'Trades\navec OB',    value: 55,   detail: '22/40', color: '#3b82f6' },
-              { label: 'Trades\navec BOS',   value: 45,   detail: '18/40', color: '#a855f7' },
+              { label: 'Trades avec FVG', value: 70, detail: '28/40', color: '#06b6d4' },
+              { label: 'Trades avec OB', value: 55, detail: '22/40', color: '#3b82f6' },
+              { label: 'Trades avec BOS', value: 45, detail: '18/40', color: '#a855f7' },
             ].map(item => (
               <div key={item.label} className="flex flex-col items-center">
                 <div className="relative h-16 w-16">
@@ -1492,23 +1692,6 @@ export default function TechnicalAnalysisPage() {
                     <div className="h-full rounded-full bg-blue-500" style={{ width: `${r.pct}%` }} />
                   </div>
                   <span className="text-white font-semibold w-6 text-right">{r.pct}%</span>
-                </div>
-              ))}
-            </div>
-            {/* Tendance générale */}
-            <div className="mt-3 border-t border-slate-800/60 pt-3">
-              <h4 className="text-[10px] font-bold text-slate-400 uppercase mb-2">Tendance générale</h4>
-              {[
-                { name: 'Haussière', pct: 50, color: '#10b981' },
-                { name: 'Baissière', pct: 30, color: '#f43f5e' },
-                { name: 'Neutre',    pct: 20, color: '#64748b' },
-              ].map(t => (
-                <div key={t.name} className="flex items-center gap-2 text-[10px] mb-1">
-                  <span className="text-slate-300 w-16">{t.name}</span>
-                  <div className="flex-1 bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                    <div className="h-full rounded-full" style={{ width: `${t.pct}%`, background: t.color }} />
-                  </div>
-                  <span className="font-semibold w-6 text-right" style={{ color: t.color }}>{t.pct}%</span>
                 </div>
               ))}
             </div>
