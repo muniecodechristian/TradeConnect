@@ -28,15 +28,21 @@ import { api } from '../lib/api';
 import './BacktestPage.css';
 
 const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
-const popularPairs = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'DOGEUSDT', 'AVAXUSDT', 'LINKUSDT', 'LTCUSDT'];
+const cryptoPairs = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT', 'ADAUSDT', 'DOGEUSDT', 'AVAXUSDT', 'LINKUSDT', 'LTCUSDT'];
+const forexPairs = ['EURUSD', 'GBPUSD', 'USDJPY', 'AUDUSD', 'USDCAD', 'USDCHF', 'NZDUSD'];
+const metalPairs = ['XAUUSD', 'XAGUSD'];
+const finnhubPairs = new Set([...forexPairs, ...metalPairs]);
+const allPairs = [...cryptoPairs, ...forexPairs, ...metalPairs];
 type MarketTimeframe = (typeof timeframes)[number];
 type TradeSide = 'buy' | 'sell';
 type OrderType = 'market' | 'limit';
 type DataTab = 'candles' | 'simulations';
 type DrawingTool = 'cursor' | 'trendline' | 'fibonacci' | 'horizontal';
 type PersistentDrawingTool = Exclude<DrawingTool, 'cursor'>;
+type LiveStatus = 'connecting' | 'live' | 'reconnecting' | 'paused' | 'offline' | 'historical';
 
 interface MarketCandle {
+  provider: 'binance' | 'finnhub';
   time: number;
   open: number;
   high: number;
@@ -47,6 +53,15 @@ interface MarketCandle {
 
 interface MarketCandlesResponse {
   candles: MarketCandle[];
+}
+
+function getQuoteCurrency(symbol: string): string {
+  return symbol.endsWith('USDT') ? 'USDT' : symbol.slice(-3);
+}
+
+function formatMarketPrice(symbol: string, value: number): string {
+  const formatted = value.toLocaleString('en-US', { maximumFractionDigits: 6 });
+  return symbol.endsWith('USD') || symbol.endsWith('USDT') ? `$${formatted}` : formatted;
 }
 
 interface SimulatedOrder {
@@ -355,7 +370,7 @@ export default function BacktestPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
-  const [liveStatus, setLiveStatus] = useState<'connecting' | 'live' | 'reconnecting' | 'paused' | 'offline'>('connecting');
+  const [liveStatus, setLiveStatus] = useState<LiveStatus>('connecting');
   const [theme, setTheme] = useState<'dark' | 'light'>(() => (
     document.querySelector('.tradeconnect-layout')?.getAttribute('data-theme') === 'light' ? 'light' : 'dark'
   ));
@@ -371,6 +386,8 @@ export default function BacktestPage() {
   const [orders, setOrders] = useState<SimulatedOrder[]>([]);
   const [tradeFeedback, setTradeFeedback] = useState('');
   const [isChartFullscreen, setIsChartFullscreen] = useState(false);
+  const quoteCurrency = getQuoteCurrency(symbol);
+  const marketSource = finnhubPairs.has(symbol) ? 'Finnhub FX' : 'Binance Spot';
 
   useEffect(() => {
     const shell = document.querySelector('.tradeconnect-layout');
@@ -436,6 +453,11 @@ export default function BacktestPage() {
 
   useEffect(() => {
     if (loading || candles.length === 0) return;
+    if (finnhubPairs.has(symbol)) {
+      setLiveStatus('historical');
+      return;
+    }
+
     let active = true;
     let socket: WebSocket | null = null;
     let retryTimer: number | undefined;
@@ -468,6 +490,7 @@ export default function BacktestPage() {
           };
           if (!message.k) return;
           const liveCandle: MarketCandle = {
+            provider: 'binance',
             time: Math.floor(message.k.t / 1000),
             open: Number(message.k.o),
             high: Number(message.k.h),
@@ -475,7 +498,14 @@ export default function BacktestPage() {
             close: Number(message.k.c),
             volume: Number(message.k.v),
           };
-          if (!Object.values(liveCandle).every(Number.isFinite)) return;
+          if (![
+            liveCandle.time,
+            liveCandle.open,
+            liveCandle.high,
+            liveCandle.low,
+            liveCandle.close,
+            liveCandle.volume,
+          ].every(Number.isFinite)) return;
           setCandles((current) => {
             if (current.length === 0) return current;
             const last = current[current.length - 1];
@@ -577,7 +607,7 @@ export default function BacktestPage() {
   function applySymbol(value: string) {
     const nextSymbol = value.trim().toUpperCase();
     if (!/^[A-Z0-9]{5,20}$/.test(nextSymbol)) {
-      setError('Utilisez un symbole Binance valide, par exemple ETHUSDT.');
+      setError('Utilisez un symbole valide, par exemple BTCUSDT, EURUSD ou XAUUSD.');
       return;
     }
     setSymbolInput(nextSymbol);
@@ -596,8 +626,16 @@ export default function BacktestPage() {
               value={symbol}
               onChange={(event) => applySymbol(event.target.value)}
             >
-              {!popularPairs.includes(symbol) && <option value={symbol}>{symbol} · personnalisée</option>}
-              {popularPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
+              {!allPairs.includes(symbol) && <option value={symbol}>{symbol} · personnalisée</option>}
+              <optgroup label="Crypto · Binance">
+                {cryptoPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
+              </optgroup>
+              <optgroup label="Forex · Finnhub">
+                {forexPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
+              </optgroup>
+              <optgroup label="Métaux · Finnhub">
+                {metalPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
+              </optgroup>
             </select>
           </label>
           <form className="backtest-search-box" onSubmit={(event) => { event.preventDefault(); applySymbol(symbolInput); }}>
@@ -605,8 +643,16 @@ export default function BacktestPage() {
             <input aria-label="Symbole de marché" value={symbolInput} onChange={(event) => setSymbolInput(event.target.value)} />
             <button type="submit" className="backtest-search-shortcut" aria-label="Charger la paire"><ArrowUpRight size={13} /></button>
           </form>
-          <span className={`backtest-source-label is-${liveStatus}`} title={`Flux Binance : ${liveStatus}`}>
-            <i /> {liveStatus === 'live' ? 'Temps réel' : liveStatus === 'paused' ? 'En pause' : liveStatus === 'offline' ? 'Hors ligne' : 'Connexion…'}
+          <span className={`backtest-source-label is-${liveStatus}`} title={`${marketSource} · ${liveStatus}`}>
+            <i /> {liveStatus === 'live'
+              ? 'Temps réel'
+              : liveStatus === 'historical'
+                ? 'Données historiques'
+                : liveStatus === 'paused'
+                  ? 'En pause'
+                  : liveStatus === 'offline'
+                    ? 'Hors ligne'
+                    : 'Connexion…'}
           </span>
         </header>
 
@@ -616,12 +662,12 @@ export default function BacktestPage() {
               <div className="backtest-pair-pill">
                 <span className="pair-badge">{symbol}</span>
                 <span className="pair-sub">·</span>
-                <span className="pair-symbol">Binance Spot</span>
+                <span className="pair-symbol">{marketSource}</span>
                 <span className="pair-bullet">•</span>
               </div>
 
               <div className="backtest-price-block">
-                <span className="price">{latestPrice === null ? '—' : `$${latestPrice.toLocaleString('en-US', { maximumFractionDigits: 6 })}`}</span>
+                <span className="price">{latestPrice === null ? '—' : formatMarketPrice(symbol, latestPrice)}</span>
                 <span className={`price-change ${periodChange !== null && periodChange < 0 ? 'negative' : 'positive'}`}>
                   {periodChange === null ? timeframe : `${periodChange >= 0 ? '+' : ''}${periodChange.toFixed(2)}%`}
                 </span>
@@ -695,14 +741,14 @@ export default function BacktestPage() {
                   </>
                 ) : (
                   <>
-                    <thead><tr><th>Heure</th><th>Sens</th><th>Montant USDT</th><th>Prix estimé</th><th>Type</th></tr></thead>
+                    <thead><tr><th>Heure</th><th>Sens</th><th>Montant {quoteCurrency}</th><th>Prix estimé</th><th>Type</th></tr></thead>
                     <tbody>
                       {orders.map((order) => (
                         <tr key={order.id}>
                           <td>{new Date(order.time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
                           <td className={order.side === 'buy' ? 'positive' : 'negative'}>{order.side === 'buy' ? 'Achat' : 'Vente'}</td>
-                          <td>{order.amount.toLocaleString('fr-FR', { style: 'currency', currency: 'USD' })}</td>
-                          <td>{order.price.toLocaleString('en-US', { maximumFractionDigits: 6 })}</td>
+                          <td>{order.amount.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {quoteCurrency}</td>
+                          <td>{formatMarketPrice(symbol, order.price)}</td>
                           <td>Simulation</td>
                         </tr>
                       ))}
@@ -728,10 +774,10 @@ export default function BacktestPage() {
                 </div>
 
                 <label className="trade-field">
-                  <span>Montant en USDT</span>
+                  <span>Montant en {quoteCurrency}</span>
                   <div className="field-box">
-                    <input aria-label="Montant simulé en USDT" type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} />
-                    <span>USDT</span>
+                    <input aria-label={`Montant simulé en ${quoteCurrency}`} type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} />
+                    <span>{quoteCurrency}</span>
                   </div>
                 </label>
 
@@ -754,7 +800,7 @@ export default function BacktestPage() {
                     <span>Prix limite</span>
                     <div className="field-box">
                       <input aria-label="Prix limite" type="number" min="0" step="any" value={limitPrice || (latestPrice ? String(latestPrice) : '')} onChange={(event) => setLimitPrice(event.target.value)} />
-                      <span>USDT</span>
+                      <span>{quoteCurrency}</span>
                     </div>
                   </label>
                 )}
@@ -766,7 +812,7 @@ export default function BacktestPage() {
                 {advancedOpen && (
                   <div className="trade-advanced-fields">
                     <label className="trade-field"><span>Slippage maximal (%)</span><input aria-label="Slippage maximal en pourcentage" type="number" min="0" max="10" step="0.1" value={slippage} onChange={(event) => setSlippage(event.target.value)} /></label>
-                    <div className="trade-estimate"><span>Quantité estimée</span><strong>{previewPrice ? `${(Number(amount) / previewPrice).toLocaleString('en-US', { maximumSignificantDigits: 7 })} ${symbol.replace(/USDT$/, '')}` : '—'}</strong></div>
+                    <div className="trade-estimate"><span>Quantité estimée</span><strong>{previewPrice ? `${(Number(amount) / previewPrice).toLocaleString('en-US', { maximumSignificantDigits: 7 })} ${symbol.endsWith('USDT') ? symbol.slice(0, -4) : symbol.slice(0, 3)}` : '—'}</strong></div>
                   </div>
                 )}
 

@@ -1,5 +1,9 @@
 import { Schema, model } from 'mongoose';
-import { MARKET_TIMEFRAMES, MarketCandle } from '../application/ports/output/MarketDataProviderPort';
+import {
+  MARKET_DATA_PROVIDERS,
+  MARKET_TIMEFRAMES,
+  MarketCandle,
+} from '../application/ports/output/MarketDataProviderPort';
 
 const candleSchema = new Schema<MarketCandle>(
   {
@@ -11,6 +15,7 @@ const candleSchema = new Schema<MarketCandle>(
     low: { type: Number, required: true },
     close: { type: Number, required: true },
     volume: { type: Number, required: true, min: 0 },
+    provider: { type: String, required: true, enum: MARKET_DATA_PROVIDERS },
   },
   { versionKey: false, collection: 'candles' },
 );

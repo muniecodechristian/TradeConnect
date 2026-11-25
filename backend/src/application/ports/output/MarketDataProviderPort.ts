@@ -2,9 +2,14 @@ export const MARKET_TIMEFRAMES = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
 
 export type MarketTimeframe = typeof MARKET_TIMEFRAMES[number];
 
+export const MARKET_DATA_PROVIDERS = ['binance', 'finnhub'] as const;
+
+export type MarketDataProviderName = typeof MARKET_DATA_PROVIDERS[number];
+
 export interface MarketCandle {
   symbol: string;
   timeframe: MarketTimeframe;
+  provider: MarketDataProviderName;
   time: number;
   open: number;
   high: number;

@@ -9,6 +9,10 @@ import { GetMacroDataUseCase } from '../application/use-cases/GetMacroDataUseCas
 import { TradeAssistantService } from '../application/services/TradeAssistantService';
 import { GetMarketCandlesUseCase } from '../application/use-cases/GetMarketCandlesUseCase';
 import { BinanceMarketDataAdapter } from '../infrastructure/adapters/external-apis/BinanceMarketDataAdapter';
+import {
+  FinnhubMarketDataAdapter,
+  MarketDataProviderRouter,
+} from '../infrastructure/adapters/external-apis/FinnhubMarketDataAdapter';
 import { MongoCandleRepository } from '../infrastructure/adapters/persistence/MongoCandleRepository';
 import { MarketController } from '../infrastructure/web/controllers/MarketController';
 import { rabbitMQEventBus } from '../infrastructure/messaging/RabbitMQEventBus';
@@ -19,7 +23,12 @@ export const userRepository = new MongoUserRepository();
 export const tradeRepository = new MongoTradeRepository();
 export const tradeAssistantService = new TradeAssistantService(tradeRepository);
 export const candleRepository = new MongoCandleRepository();
-export const marketDataProvider = new BinanceMarketDataAdapter();
+export const binanceMarketDataProvider = new BinanceMarketDataAdapter();
+export const finnhubMarketDataProvider = new FinnhubMarketDataAdapter();
+export const marketDataProvider = new MarketDataProviderRouter(
+  binanceMarketDataProvider,
+  finnhubMarketDataProvider,
+);
 export const getMarketCandlesUseCase = new GetMarketCandlesUseCase(
   candleRepository,
   marketDataProvider,

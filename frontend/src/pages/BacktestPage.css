@@ -110,7 +110,8 @@
 .backtest-page .backtest-source-label.is-reconnecting i,
 .backtest-page .backtest-source-label.is-connecting i { background: #f0bf55; }
 .backtest-page .backtest-source-label.is-paused i,
-.backtest-page .backtest-source-label.is-offline i { background: var(--bt-muted); box-shadow: none; }
+.backtest-page .backtest-source-label.is-offline i,
+.backtest-page .backtest-source-label.is-historical i { background: var(--bt-muted); box-shadow: none; }
 @keyframes backtest-live-pulse { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--bt-positive) 18%, transparent); } }
 .backtest-page .backtest-layout { grid-template-columns: minmax(0, 1fr) minmax(270px, 304px); gap: 10px; }
 .backtest-page .backtest-main-panel { min-width: 0; }

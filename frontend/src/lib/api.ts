@@ -12,8 +12,12 @@ export async function getAuthToken(): Promise<string | null> {
   return tokenProvider ? tokenProvider() : null;
 }
 
+const hostname = typeof window === 'undefined' ? '' : window.location.hostname;
+const isLocalHost = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname);
+const apiBaseUrl = isLocalHost ? '/api' : import.meta.env.VITE_API_URL?.trim() || '/api';
+
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? '/api',
+  baseURL: apiBaseUrl,
   headers: {
     'Content-Type': 'application/json',
   },

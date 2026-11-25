@@ -8,6 +8,7 @@ export class MongoCandleRepository implements CandleRepositoryPort {
       symbol: range.symbol,
       timeframe: range.timeframe,
       time: { $gte: range.from, $lte: range.to },
+      provider: { $in: ['binance', 'finnhub'] },
     })
       .sort({ time: 1 })
       .lean()
@@ -16,6 +17,7 @@ export class MongoCandleRepository implements CandleRepositoryPort {
     return docs.map((doc) => ({
       symbol: doc.symbol,
       timeframe: doc.timeframe,
+      provider: doc.provider,
       time: doc.time,
       open: doc.open,
       high: doc.high,
