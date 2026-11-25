@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { GlobalSidebar } from './components/GlobalSidebar';
 import { AuthLoadingScreen } from './components/AuthLoadingScreen';
 import { LanguageSelector } from './components/LanguageSelector';
+import { PageLoadingSkeleton } from './components/PageLoadingSkeleton';
 import { useAuthStore } from './store/useAuthStore';
 
 const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })));
@@ -43,7 +44,7 @@ export default function App() {
   }, [i18n, language]);
 
   return (
-    <Suspense fallback={<AuthLoadingScreen />}>
+    <Suspense fallback={<PageLoadingSkeleton fullScreen />}>
       <Routes>
         <Route element={<AuthLoadingScreen />} path="/checkingauth" />
         <Route element={<InitialRoute />} path="/" />

@@ -311,13 +311,14 @@
   pointer-events: auto;
   position: static;
 }
-.tradeconnect-asset-filter select {
+.tradeconnect-asset-filter-trigger {
+  width: 100%;
+  min-height: 24px;
+  border: 0;
+  padding: 0;
   background: transparent;
-  border: none;
   color: inherit;
   font-size: 11px;
-  outline: none;
-  cursor: pointer;
 }
 
 /* ── THEME TOGGLE ──────────────────────────────────────────── */
@@ -438,24 +439,23 @@
   color: #a9bdd9;
 }
 .tc-language-picker > svg { flex: 0 0 auto; }
-.tc-language-picker select {
+.tc-language-picker .tc-language-picker-trigger {
   width: 100%;
   min-width: 0;
   border: 0;
   outline: 0;
+  padding: 0;
   color: inherit;
   background: transparent;
   font: inherit;
   font-size: 10px;
   cursor: pointer;
 }
-.tc-language-picker option { color: #f1f5f9; background: #0a0f1d; }
 .tradeconnect-layout[data-theme="light"] .tc-language-picker {
   border-color: #e4e6e9;
   background: #f7f8f8;
   color: #3e4651;
 }
-.tradeconnect-layout[data-theme="light"] .tc-language-picker option { color: #202124; background: #fff; }
 .landing-header .tc-language-picker { flex: 0 0 auto; }
 .auth-form-panel > .tc-language-picker { align-self: flex-end; }
 

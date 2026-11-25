@@ -26,6 +26,7 @@ import {
 } from 'lightweight-charts';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../components/ui/select';
 import './BacktestPage.css';
 
 const timeframes = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
@@ -631,25 +632,34 @@ export default function BacktestPage() {
     <section className="backtest-page" aria-label={t('backtest.view')}>
       <div className="backtest-shell">
         <header className="backtest-topbar">
-          <label className="backtest-pair-select">
+          <div className="backtest-pair-select">
             <span>{t('backtest.pair')}</span>
-            <select
-              aria-label={t('backtest.choosePair')}
-              value={symbol}
-              onChange={(event) => applySymbol(event.target.value)}
-            >
-              {!allPairs.includes(symbol) && <option value={symbol}>{symbol} · {t('backtest.custom')}</option>}
-              <optgroup label={t('backtest.crypto')}>
-                {cryptoPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
-              </optgroup>
-              <optgroup label={t('backtest.forex')}>
-                {forexPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
-              </optgroup>
-              <optgroup label={t('backtest.metals')}>
-                {metalPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
-              </optgroup>
-            </select>
-          </label>
+            <Select onValueChange={applySymbol} value={symbol}>
+              <SelectTrigger aria-label={t('backtest.choosePair')} className="backtest-pair-select-trigger">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start">
+                {!allPairs.includes(symbol) && (
+                  <SelectGroup>
+                    <SelectLabel>{t('backtest.custom')}</SelectLabel>
+                    <SelectItem value={symbol}>{symbol}</SelectItem>
+                  </SelectGroup>
+                )}
+                <SelectGroup>
+                  <SelectLabel>{t('backtest.crypto')}</SelectLabel>
+                  {cryptoPairs.map((pair) => <SelectItem value={pair} key={pair}>{pair}</SelectItem>)}
+                </SelectGroup>
+                <SelectGroup>
+                  <SelectLabel>{t('backtest.forex')}</SelectLabel>
+                  {forexPairs.map((pair) => <SelectItem value={pair} key={pair}>{pair}</SelectItem>)}
+                </SelectGroup>
+                <SelectGroup>
+                  <SelectLabel>{t('backtest.metals')}</SelectLabel>
+                  {metalPairs.map((pair) => <SelectItem value={pair} key={pair}>{pair}</SelectItem>)}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </div>
           <form className="backtest-search-box" onSubmit={(event) => { event.preventDefault(); applySymbol(symbolInput); }}>
             <Search className="backtest-search-icon" size={14} />
             <input aria-label={t('backtest.marketSymbol')} value={symbolInput} onChange={(event) => setSymbolInput(event.target.value)} />

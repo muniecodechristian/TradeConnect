@@ -21,8 +21,7 @@
 .backtest-page .backtest-shell { width: 100%; min-width: 0; }
 .backtest-page .backtest-layout { display: grid; }
 .backtest-page .backtest-pair-select { display: inline-flex; min-width: 154px; align-items: center; gap: 7px; padding: 5px 8px; border: 1px solid var(--bt-border); border-radius: 6px; background: var(--bt-field); color: var(--bt-muted); font-size: 9px; }
-.backtest-page .backtest-pair-select select { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--bt-text); font: inherit; font-size: 10px; cursor: pointer; }
-.backtest-page .backtest-pair-select option { color: #e8eef2; background: #0c1219; }
+.backtest-page .backtest-pair-select-trigger { width: 100%; min-width: 0; min-height: 26px; border: 0; border-radius: 4px; padding: 0 2px; background: transparent; color: var(--bt-text); font-size: 10px; }
 .backtest-page .backtest-header-row { display: flex; align-items: center; }
 .backtest-page .backtest-pair-pill { display: inline-flex; align-items: center; }
 .backtest-page .backtest-price-block { display: flex; align-items: center; }

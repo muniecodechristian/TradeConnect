@@ -12,6 +12,7 @@ import {
   useContext,
   useEffect,
   useLayoutEffect,
+  Suspense,
   useState,
   useCallback,
   type ReactNode,
@@ -44,8 +45,11 @@ import { useClerk } from '@clerk/react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../store/useAuthStore';
 import { getIntlLocale } from '../i18n';
+import { prefetchRoute } from '../lib/prefetchRoute';
 import { AiAssistantModal } from './AiAssistantModal';
 import { LanguageSelector } from './LanguageSelector';
+import { PageLoadingSkeleton } from './PageLoadingSkeleton';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import './GlobalSidebar.css';
 
 /* ─────────────────────────────────────────────────────────────
@@ -593,6 +597,8 @@ function AppSidebarContent() {
           <div className="flex items-center justify-between w-full px-1 min-h-[38px]">
             <NavLink
               to="/dashboard"
+              onMouseEnter={() => prefetchRoute('/dashboard')}
+              onFocus={() => prefetchRoute('/dashboard')}
               onClick={close}
               className="flex items-center gap-2.5 overflow-hidden"
             >
@@ -638,7 +644,13 @@ function AppSidebarContent() {
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <NavLink to="/dashboard" onClick={close} className="block">
+              <NavLink
+                to="/dashboard"
+                onMouseEnter={() => prefetchRoute('/dashboard')}
+                onFocus={() => prefetchRoute('/dashboard')}
+                onClick={close}
+                className="block"
+              >
                 {({ isActive }) => (
                   <SidebarMenuButton isActive={isActive} tooltip={t('navigation.dashboard')}>
                     <LayoutDashboard size={16} className="shrink-0" />
@@ -654,7 +666,13 @@ function AppSidebarContent() {
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <NavLink to="/communautes" onClick={close} className="block">
+              <NavLink
+                to="/communautes"
+                onMouseEnter={() => prefetchRoute('/communautes')}
+                onFocus={() => prefetchRoute('/communautes')}
+                onClick={close}
+                className="block"
+              >
                 {({ isActive }) => (
                   <SidebarMenuButton isActive={isActive} tooltip={t('navigation.communities')}>
                     <UsersRound size={16} className="shrink-0" />
@@ -703,7 +721,13 @@ function AppSidebarContent() {
                     <SidebarMenuSub>
                       {group.items.map((item) => (
                         <SidebarMenuSubItem key={item.to}>
-                          <NavLink to={item.to} onClick={close} className="block">
+                          <NavLink
+                            to={item.to}
+                            onMouseEnter={() => prefetchRoute(item.to)}
+                            onFocus={() => prefetchRoute(item.to)}
+                            onClick={close}
+                            className="block"
+                          >
                             {({ isActive }) => (
                               <SidebarMenuSubButton isActive={isActive}>
                                 {t(item.labelKey)}
@@ -724,7 +748,13 @@ function AppSidebarContent() {
         <SidebarGroup>
           <SidebarMenu>
             <SidebarMenuItem>
-              <NavLink to="/settings" onClick={close} className="block">
+              <NavLink
+                to="/settings"
+                onMouseEnter={() => prefetchRoute('/settings')}
+                onFocus={() => prefetchRoute('/settings')}
+                onClick={close}
+                className="block"
+              >
                 {({ isActive }) => (
                   <SidebarMenuButton isActive={isActive} tooltip={t('navigation.settings')}>
                     <Settings size={16} className="shrink-0" />
@@ -750,7 +780,13 @@ function AppSidebarContent() {
           {/* Branding footer */}
           <SidebarMenu>
             <SidebarMenuItem>
-              <NavLink to="/settings" onClick={close} className="block">
+              <NavLink
+                to="/settings"
+                onMouseEnter={() => prefetchRoute('/settings')}
+                onFocus={() => prefetchRoute('/settings')}
+                onClick={close}
+                className="block"
+              >
                 {() => (
                   <SidebarMenuButton isActive={false} className="!py-2 !px-2 hover:bg-slate-800/40">
                     <div className="w-7 h-7 rounded-lg border border-slate-700 bg-blue-600/10 flex items-center justify-center text-[10px] font-bold text-blue-400 shrink-0">
@@ -870,13 +906,18 @@ export function GlobalSidebar() {
               </div>
               {/* Filtre actif */}
               <div className="tradeconnect-filter-control tradeconnect-asset-filter">
-                <select aria-label={t('navigation.assetFilter')} onChange={(e) => setSelectedAsset(e.target.value)} value={selectedAsset}>
-                  <option value="ALL">{t('navigation.allAssets')}</option>
-                  <option value="XAUUSD">XAUUSD · Or</option>
-                  <option value="EURUSD">EURUSD</option>
-                  <option value="GBPUSD">GBPUSD</option>
-                  <option value="USDJPY">USDJPY</option>
-                </select>
+                <Select onValueChange={setSelectedAsset} value={selectedAsset}>
+                  <SelectTrigger aria-label={t('navigation.assetFilter')} className="tradeconnect-asset-filter-trigger">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent align="end">
+                    <SelectItem value="ALL">{t('navigation.allAssets')}</SelectItem>
+                    <SelectItem value="XAUUSD">XAUUSD · Or</SelectItem>
+                    <SelectItem value="EURUSD">EURUSD</SelectItem>
+                    <SelectItem value="GBPUSD">GBPUSD</SelectItem>
+                    <SelectItem value="USDJPY">USDJPY</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <LanguageSelector />
               {/* Thème */}
@@ -889,7 +930,13 @@ export function GlobalSidebar() {
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-              <Link aria-label={t('navigation.createTrade')} className="tradeconnect-create-trade-top" to="/trades/new">
+              <Link
+                aria-label={t('navigation.createTrade')}
+                className="tradeconnect-create-trade-top"
+                onMouseEnter={() => prefetchRoute('/trades/new')}
+                onFocus={() => prefetchRoute('/trades/new')}
+                to="/trades/new"
+              >
                 <Plus className="w-4 h-4" />
                 <span>{t('navigation.createTrade')}</span>
               </Link>
@@ -939,7 +986,9 @@ export function GlobalSidebar() {
 
           {/* ── PAGE CONTENT ── */}
           <main className="tc-page-content tradeconnect-page-content flex-1 min-w-0 bg-[#070b14]">
-            <Outlet context={{ selectedDate, selectedAsset }} />
+            <Suspense fallback={<PageLoadingSkeleton />}>
+              <Outlet context={{ selectedDate, selectedAsset }} />
+            </Suspense>
           </main>
 
         </SidebarInset>
@@ -1016,6 +1065,8 @@ function MobileTabbar({
         title={t('navigation.home')}
         aria-current={pathname === '/dashboard' ? 'page' : undefined}
         className={`tradeconnect-mobile-tab${pathname === '/dashboard' ? ' is-active' : ''}`}
+        onMouseEnter={() => prefetchRoute('/dashboard')}
+        onFocus={() => prefetchRoute('/dashboard')}
         onClick={() => setNotificationsOpen(false)}
         to="/dashboard"
       >
@@ -1026,6 +1077,8 @@ function MobileTabbar({
         title={t('pages.technical.title')}
         aria-current={pathname === '/analysis/technical' ? 'page' : undefined}
         className={`tradeconnect-mobile-tab${pathname === '/analysis/technical' ? ' is-active' : ''}`}
+        onMouseEnter={() => prefetchRoute('/analysis/technical')}
+        onFocus={() => prefetchRoute('/analysis/technical')}
         onClick={() => setNotificationsOpen(false)}
         to="/analysis/technical"
       >
@@ -1036,6 +1089,8 @@ function MobileTabbar({
         title={t('pages.psychological.title')}
         aria-current={pathname === '/analysis/psychological' ? 'page' : undefined}
         className={`tradeconnect-mobile-tab${pathname === '/analysis/psychological' ? ' is-active' : ''}`}
+        onMouseEnter={() => prefetchRoute('/analysis/psychological')}
+        onFocus={() => prefetchRoute('/analysis/psychological')}
         onClick={() => setNotificationsOpen(false)}
         to="/analysis/psychological"
       >
@@ -1056,6 +1111,8 @@ function MobileTabbar({
         aria-label={t('navigation.settings')}
         title={t('navigation.settings')}
         className={`tradeconnect-mobile-tab${pathname === '/settings' ? ' is-active' : ''}`}
+        onMouseEnter={() => prefetchRoute('/settings')}
+        onFocus={() => prefetchRoute('/settings')}
         onClick={() => setNotificationsOpen(false)}
         to="/settings"
       >

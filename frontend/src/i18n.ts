@@ -355,7 +355,7 @@ const translations = {
       eventCommunityWorkshop: 'Community workshop',
     },
     sidebar: { quote: 'Every trade is a lesson; every mistake is a chance to improve.' },
-    common: { vsPreviousPeriod: 'vs. previous period' },
+    common: { vsPreviousPeriod: 'vs. previous period', loading: 'Loading page' },
   },
   fr: {
     language: { select: 'Choisir la langue' },
@@ -698,7 +698,7 @@ const translations = {
       eventCommunityWorkshop: 'Atelier communautaire',
     },
     sidebar: { quote: 'Chaque trade est une leçon, chaque erreur est une occasion de progresser.' },
-    common: { vsPreviousPeriod: 'vs période précédente' },
+    common: { vsPreviousPeriod: 'vs période précédente', loading: 'Chargement de la page' },
   },
   sw: {
     language: { select: 'Chagua lugha' },
@@ -1041,7 +1041,7 @@ const translations = {
       eventCommunityWorkshop: 'Warsha ya jumuiya',
     },
     sidebar: { quote: 'Kila biashara ni somo; kila kosa ni nafasi ya kuboresha.' },
-    common: { vsPreviousPeriod: 'ikilinganishwa na kipindi kilichopita' },
+    common: { vsPreviousPeriod: 'ikilinganishwa na kipindi kilichopita', loading: 'Inapakia ukurasa' },
   },
   ln: {
     language: { select: 'Pona monoko' },
@@ -1384,7 +1384,7 @@ const translations = {
       eventCommunityWorkshop: 'Atelier ya lisanga',
     },
     sidebar: { quote: 'Mombongo nyonso ezali liteya; libunga nyonso ezali libaku ya kobongisa.' },
-    common: { vsPreviousPeriod: 'na eleko oyo eleki' },
+    common: { vsPreviousPeriod: 'na eleko oyo eleki', loading: 'Kozwa lokasa' },
   },
   ar: {
     language: { select: 'اختر اللغة' },
@@ -1727,7 +1727,7 @@ const translations = {
       eventCommunityWorkshop: 'ورشة مجتمعية',
     },
     sidebar: { quote: 'كل صفقة درس، وكل خطأ فرصة للتحسن.' },
-    common: { vsPreviousPeriod: 'مقارنة بالفترة السابقة' },
+    common: { vsPreviousPeriod: 'مقارنة بالفترة السابقة', loading: 'جارٍ تحميل الصفحة' },
   },
   'zh-CN': {
     language: { select: '选择语言' },
@@ -2070,7 +2070,7 @@ const translations = {
       eventCommunityWorkshop: '社区工作坊',
     },
     sidebar: { quote: '每一笔交易都是经验，每一次失误都是改进的机会。' },
-    common: { vsPreviousPeriod: '较上一周期' },
+    common: { vsPreviousPeriod: '较上一周期', loading: '正在加载页面' },
   },
 } as const;
 

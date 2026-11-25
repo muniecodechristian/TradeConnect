@@ -803,7 +803,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
-.form-group input, .form-group select, .form-group textarea {
+.form-group input, .form-group .trade-modal-select, .form-group textarea {
   width: 100%;
   background: #17202c;
   border: 1px solid #28374a;
@@ -814,7 +814,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   outline: none;
   transition: border-color 0.2s;
 }
-.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+.form-group input:focus, .form-group .trade-modal-select:focus-visible, .form-group textarea:focus {
   border-color: var(--green);
 }
 
@@ -1693,8 +1693,8 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .news-card p, .workspace-disclaimer { color: #7f8c9a; font-size: 9px; line-height: 1.6; }
 .news-card .text-button { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; }
 .calculator-fields { display: grid; gap: 14px; }
-.calculator-fields label, .settings-list label { display: grid; gap: 7px; color: #9eabb9; font-size: 10px; }
-.calculator-fields input, .settings-list select { min-height: 37px; padding: 8px 10px; color: #e9eef3; border: 1px solid #293442; border-radius: 7px; background: #0b1118; font: inherit; }
+.calculator-fields label, .settings-list label, .settings-select-field { display: grid; gap: 7px; color: #9eabb9; font-size: 10px; }
+.calculator-fields input, .settings-list .settings-select-trigger { min-height: 37px; padding: 8px 10px; color: #e9eef3; border: 1px solid #293442; border-radius: 7px; background: #0b1118; font: inherit; }
 .calculator-result { display: grid; grid-template-columns: 1fr auto; gap: 13px; align-items: center; color: #9aa6b3; font-size: 10px; }
 .calculator-result strong { color: #70ddb2; font-size: 17px; }
 .settings-list { display: grid; gap: 16px; }
@@ -3807,7 +3807,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .tc-app-shell .macro-card,
 .tc-app-shell .news-card,
 .tc-app-shell .calculator-fields input,
-.tc-app-shell .settings-list select,
+.tc-app-shell .settings-list .settings-select-trigger,
 .tc-app-shell .workspace-search,
 .tc-app-shell .discipline-tip {
   background-color: var(--tc-surface);
@@ -3997,7 +3997,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .tc-app-shell .ai-modal { color: var(--tc-text); background: var(--tc-bg); background-image: none; }
 .tc-app-shell .ai-composer-wrap { background-color: var(--tc-surface); background-image: none; }
 .tc-app-shell .calculator-fields input,
-.tc-app-shell .settings-list select,
+.tc-app-shell .settings-list .settings-select-trigger,
 .tc-app-shell .workspace-search { color: var(--tc-text); }
 .tc-app-shell .workspace-search input { color: var(--tc-text); }
 .tc-app-shell[data-theme="light"] .tc-dashboard-side.buy { color: #16785f; background-color: #e3f3ed; }
@@ -4740,9 +4740,12 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   background: var(--tc-surface-raised);
   font-size: 10px;
 }
-.tc-app-shell .journal-filter select {
+.tc-app-shell .journal-filter .journal-select-trigger {
+  min-height: 24px;
+  padding: 0 3px;
   max-width: 145px;
   border: 0;
+  border-radius: 4px;
   color: var(--tc-text);
   background: transparent;
   font: inherit;
@@ -4841,7 +4844,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   .tc-app-shell .journal-metrics article > small { font-size: 8px; }
   .tc-app-shell .journal-toolbar .workspace-search { flex-basis: 100%; }
   .tc-app-shell .journal-filter { flex: 1 1 130px; justify-content: space-between; }
-  .tc-app-shell .journal-filter select { max-width: 120px; }
+  .tc-app-shell .journal-filter .journal-select-trigger { max-width: 120px; }
   .tc-app-shell .journal-result-count { margin-left: auto; }
   .tc-app-shell .journal-table-wrap { max-height: none; }
   .tc-app-shell .journal-table { min-width: 940px; }
@@ -5310,17 +5313,18 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   background: var(--journal-panel);
   font-size: 8px;
 }
-.journal-period select {
+.journal-period .journal-select-trigger {
   max-width: 115px;
+  min-height: 25px;
   padding: 0;
   color: #c5c1d1;
   border: 0;
+  border-radius: 0;
   outline: 0;
   background: transparent;
   font: inherit;
   cursor: pointer;
 }
-.journal-period select option { color: #e8e7f0; background: #111219; }
 .tc-app-shell .journal-header-actions .primary-button,
 .tc-app-shell .journal-header-actions .secondary-button {
   min-height: 31px;
@@ -5520,7 +5524,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   background: #090910;
   font-size: 7px;
 }
-.tc-app-shell .journal-filter select { max-width: 120px; font-size: 7px; }
+.tc-app-shell .journal-filter .journal-select-trigger { max-width: 120px; min-height: 20px; font-size: 7px; }
 .tc-app-shell .journal-date-control {
   display: inline-flex;
   min-height: 29px;
@@ -5534,11 +5538,12 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   font-size: 8px;
 }
 .tc-app-shell .journal-date-control input,
-.tc-app-shell .journal-date-control select {
+.tc-app-shell .journal-date-control .journal-select-trigger {
   width: 126px;
   max-width: 142px;
   color: var(--journal-text);
   border: 0;
+  border-radius: 0;
   outline: 0;
   background: transparent;
   color-scheme: dark;
@@ -5546,7 +5551,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 }
 .tc-app-shell .journal-date-control input[type="month"] { width: 112px; }
 .tc-app-shell .journal-date-control input[type="date"] { width: 124px; }
-.tc-app-shell .journal-date-control select { width: auto; }
+.tc-app-shell .journal-date-control .journal-year-select-trigger { width: auto; max-width: 110px; min-height: 22px; padding: 0; }
 .tc-app-shell .journal-result-count { color: #878497; font-size: 7px; }
 .tc-app-shell .journal-table-wrap { max-height: min(45vh, 410px); overflow: auto; border-top: 1px solid var(--journal-line); }
 .tc-app-shell .journal-table { min-width: 1050px; border-collapse: separate; border-spacing: 0; font-size: 8px; }
@@ -5625,17 +5630,12 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .tc-app-shell[data-theme="light"] .journal-terminal .workspace-panel > .panel-heading p {
   color: var(--journal-muted);
 }
-.tc-app-shell[data-theme="light"] .journal-period select,
+.tc-app-shell[data-theme="light"] .journal-period .journal-select-trigger,
 .tc-app-shell[data-theme="light"] .journal-date-control input,
-.tc-app-shell[data-theme="light"] .journal-date-control select,
+.tc-app-shell[data-theme="light"] .journal-date-control .journal-select-trigger,
 .tc-app-shell[data-theme="light"] .journal-toolbar .workspace-search input {
   color: var(--journal-text);
   color-scheme: light;
-}
-.tc-app-shell[data-theme="light"] .journal-period select option,
-.tc-app-shell[data-theme="light"] .journal-date-control select option {
-  color: var(--journal-text);
-  background: #fff;
 }
 .tc-app-shell[data-theme="light"] .journal-calendar-day {
   border-color: var(--journal-line);
@@ -5769,7 +5769,7 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   .tc-app-shell .journal-review-panel { grid-column: auto; }
   .tc-app-shell .journal-toolbar .workspace-search { flex-basis: 100%; }
   .tc-app-shell .journal-filter { flex: 1 1 120px; justify-content: space-between; }
-  .tc-app-shell .journal-filter select { max-width: 105px; }
+  .tc-app-shell .journal-filter .journal-select-trigger { max-width: 105px; }
   .tc-app-shell .journal-table-wrap { max-height: none; }
   .tc-app-shell .journal-date-control { flex: 1 1 130px; justify-content: space-between; }
   .tc-app-shell .journal-date-control input { max-width: 115px; }
@@ -5893,17 +5893,18 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   cursor: pointer;
 }
 .tradeconnect-filter-date-label { pointer-events: none; }
-.tradeconnect-asset-filter select {
+.tradeconnect-asset-filter .tradeconnect-asset-filter-trigger {
+  min-height: 24px;
   max-width: 136px;
-  padding: 0 15px 0 0;
+  padding: 0;
   color: inherit;
   border: 0;
+  border-radius: 0;
   outline: 0;
   background: transparent;
   font: inherit;
   cursor: pointer;
 }
-.tradeconnect-asset-filter option { color: #e7edf5; background: #0c1726; }
 .tradeconnect-create-trade-top {
   display: inline-flex;
   min-height: 34px;
@@ -6397,19 +6398,48 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 
 @media (max-width: 760px) {
   .tradeconnect-topbar { flex-wrap: wrap; }
-  .tradeconnect-topbar > div:first-child { flex: 1 1 100%; }
+  .tradeconnect-topbar > div:first-child { flex: 1 1 100%; padding-right: 46px; }
   .tradeconnect-topbar-actions {
     display: grid;
     width: 100%;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
-    gap: 6px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 8px;
   }
-  .tradeconnect-filter-control { min-width: 0; justify-content: center; padding: 0 6px; }
-  .tradeconnect-filter-date-label { overflow: hidden; text-overflow: ellipsis; }
-  .tradeconnect-asset-filter select { width: 100%; max-width: 100%; }
-  .tradeconnect-topbar-actions > .tc-language-picker { grid-column: 1 / 3; grid-row: 2; justify-self: start; }
+  .tradeconnect-filter-control {
+    min-width: 0;
+    min-height: 44px;
+    justify-content: center;
+    gap: 6px;
+    padding: 0 8px;
+    border-radius: 12px;
+  }
+  .tradeconnect-layout .tradeconnect-filter-date-label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tradeconnect-asset-filter-trigger { width: 100%; max-width: 100%; min-height: 42px; }
+  .tradeconnect-topbar-actions > .tc-language-picker {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    height: auto;
+    justify-content: center;
+    padding: 0 8px;
+    border-radius: 12px;
+  }
+  .tradeconnect-topbar-actions > .tc-language-picker .tc-language-picker-trigger {
+    min-height: 42px;
+  }
   .tradeconnect-create-trade-top { display: none; }
-  .tradeconnect-theme-toggle { grid-column: 3; grid-row: 1; }
+  .tradeconnect-theme-toggle {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    width: 42px;
+    height: 42px;
+  }
   .tradeconnect-topbar .tradeconnect-glass-actions { display: none; }
   .tradeconnect-layout > .tradeconnect-main-column { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .tradeconnect-layout .legacy-dashboard-page,

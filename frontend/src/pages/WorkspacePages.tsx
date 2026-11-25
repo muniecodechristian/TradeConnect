@@ -7,7 +7,6 @@ import {
   Brain,
   CalendarDays,
   ChevronLeft,
-  ChevronDown,
   ChevronRight,
   Download,
   Gauge,
@@ -25,6 +24,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import type { ReactNode } from 'react';
 import type { TradeItem } from '../store/useTradesStore';
 import { useMacroStore } from '../store/useMacroStore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../components/ui/select';
 
 const MarketFlow3D = lazy(() => import('./MarketFlow3D'));
 
@@ -1590,15 +1590,37 @@ function SimpleWorkspacePage({
           <p className="journal-terminal-subtitle">Chaque exécution, chaque résultat, une seule vue.</p>
         </div>
         <div className="journal-header-actions">
-          <label className="journal-period"><CalendarDays size={13} />
-            <select aria-label="Période du journal" value={journalPeriod} onChange={(event) => setJournalPeriod(event.target.value as typeof journalPeriod)}>
-              <option value="all">Tout l’historique</option><option value="day">Par jour</option><option value="month">Par mois</option><option value="year">Par année</option><option value="custom">Période personnalisée</option>
-            </select>
-            <ChevronDown size={13} />
-          </label>
+          <div className="journal-period"><CalendarDays size={13} />
+            <Select
+              onValueChange={(value) => {
+                const nextPeriod = (['all', 'day', 'month', 'year', 'custom'] as const).find((period) => period === value);
+                if (nextPeriod) setJournalPeriod(nextPeriod);
+              }}
+              value={journalPeriod}
+            >
+              <SelectTrigger aria-label="Période du journal" className="journal-select-trigger">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent align="start">
+                <SelectItem value="all">Tout l’historique</SelectItem>
+                <SelectItem value="day">Par jour</SelectItem>
+                <SelectItem value="month">Par mois</SelectItem>
+                <SelectItem value="year">Par année</SelectItem>
+                <SelectItem value="custom">Période personnalisée</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           {journalPeriod === 'day' && <label className="journal-date-control"><span>Jour</span><input aria-label="Jour du journal" type="date" value={journalDay} onChange={(event) => setJournalDay(event.target.value)} /></label>}
           {journalPeriod === 'month' && <label className="journal-date-control"><span>Mois</span><input aria-label="Mois du journal" type="month" value={journalMonth} onChange={(event) => setJournalMonth(event.target.value)} /></label>}
-          {journalPeriod === 'year' && <label className="journal-date-control"><span>Année</span><select aria-label="Année du journal" value={journalYear} onChange={(event) => setJournalYear(event.target.value)}>{yearOptions.map((year) => <option key={year} value={year}>{year}</option>)}</select></label>}
+          {journalPeriod === 'year' && (
+            <label className="journal-date-control">
+              <span>Année</span>
+              <Select onValueChange={setJournalYear} value={journalYear}>
+                <SelectTrigger aria-label="Année du journal" className="journal-select-trigger journal-year-select-trigger"><SelectValue /></SelectTrigger>
+                <SelectContent align="end">{yearOptions.map((year) => <SelectItem key={year} value={String(year)}>{year}</SelectItem>)}</SelectContent>
+              </Select>
+            </label>
+          )}
           {journalPeriod === 'custom' && <>
             <label className="journal-date-control"><span>Du</span><input aria-label="Date de début du journal" type="date" value={journalDateFrom} onChange={(event) => setJournalDateFrom(event.target.value)} /></label>
             <label className="journal-date-control"><span>Au</span><input aria-label="Date de fin du journal" type="date" value={journalDateTo} onChange={(event) => setJournalDateTo(event.target.value)} /></label>
@@ -1669,12 +1691,36 @@ function SimpleWorkspacePage({
       <Panel title="Historique des exécutions" subtitle="Vos trades · exportables en CSV">
         <div className="journal-toolbar">
           <label className="workspace-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rechercher un actif…" /></label>
-          <label className="journal-filter"><span>Sens</span><select aria-label="Filtrer par direction" value={journalSide} onChange={(event) => setJournalSide(event.target.value as typeof journalSide)}>
-            <option value="all">Tous les sens</option><option value="buy">Achats</option><option value="sell">Ventes</option>
-          </select></label>
-          <label className="journal-filter"><span>Résultat</span><select aria-label="Filtrer par résultat" value={journalOutcome} onChange={(event) => setJournalOutcome(event.target.value as typeof journalOutcome)}>
-            <option value="all">Tous les résultats</option><option value="win">Gagnants</option><option value="loss">Perdants</option>
-          </select></label>
+          <div className="journal-filter"><span>Sens</span>
+            <Select
+              onValueChange={(value) => {
+                if (value === 'all' || value === 'buy' || value === 'sell') setJournalSide(value);
+              }}
+              value={journalSide}
+            >
+              <SelectTrigger aria-label="Filtrer par direction" className="journal-select-trigger"><SelectValue /></SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="all">Tous les sens</SelectItem>
+                <SelectItem value="buy">Achats</SelectItem>
+                <SelectItem value="sell">Ventes</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="journal-filter"><span>Résultat</span>
+            <Select
+              onValueChange={(value) => {
+                if (value === 'all' || value === 'win' || value === 'loss') setJournalOutcome(value);
+              }}
+              value={journalOutcome}
+            >
+              <SelectTrigger aria-label="Filtrer par résultat" className="journal-select-trigger"><SelectValue /></SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="all">Tous les résultats</SelectItem>
+                <SelectItem value="win">Gagnants</SelectItem>
+                <SelectItem value="loss">Perdants</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
           <span className="journal-result-count">{journalTrades.length} résultat(s)</span>
         </div>
         {journalTrades.length ? <div className="workspace-table-wrap journal-table-wrap">
@@ -1736,7 +1782,11 @@ function SimpleWorkspacePage({
   }
   if (page === 'Paramètres') {
     return <div className="workspace-page"><PageHeading title="Paramètres" subtitle="Gérez vos préférences et la configuration de votre espace de trading." />
-      <div className="workspace-grid two-thirds"><Panel title="Préférences"><div className="settings-list"><label>Devise d’affichage<select defaultValue="USD"><option>USD</option><option>EUR</option><option>GBP</option></select></label><label>Fuseau horaire<select defaultValue="Automatique"><option>Automatique</option><option>UTC</option><option>Europe/Paris</option></select></label><label>Notifications de session<input type="checkbox" defaultChecked /></label></div></Panel><Panel title="Espace de trading"><div className="settings-note"><SlidersHorizontal size={19} /><p>Votre journal conserve les trades associés à votre compte. Les analyses s’appuient sur les informations que vous renseignez.</p></div><button className="secondary-button" type="button" onClick={() => onNavigate('Connecter un broker')}>Gérer les connexions broker <ArrowUpRight size={14} /></button></Panel></div>
+      <div className="workspace-grid two-thirds"><Panel title="Préférences"><div className="settings-list">
+        <div className="settings-select-field"><span>Devise d’affichage</span><Select defaultValue="USD"><SelectTrigger aria-label="Devise d’affichage" className="settings-select-trigger"><SelectValue /></SelectTrigger><SelectContent align="start"><SelectItem value="USD">USD</SelectItem><SelectItem value="EUR">EUR</SelectItem><SelectItem value="GBP">GBP</SelectItem></SelectContent></Select></div>
+        <div className="settings-select-field"><span>Fuseau horaire</span><Select defaultValue="Automatique"><SelectTrigger aria-label="Fuseau horaire" className="settings-select-trigger"><SelectValue /></SelectTrigger><SelectContent align="start"><SelectItem value="Automatique">Automatique</SelectItem><SelectItem value="UTC">UTC</SelectItem><SelectItem value="Europe/Paris">Europe/Paris</SelectItem></SelectContent></Select></div>
+        <label>Notifications de session<input type="checkbox" defaultChecked /></label>
+      </div></Panel><Panel title="Espace de trading"><div className="settings-note"><SlidersHorizontal size={19} /><p>Votre journal conserve les trades associés à votre compte. Les analyses s’appuient sur les informations que vous renseignez.</p></div><button className="secondary-button" type="button" onClick={() => onNavigate('Connecter un broker')}>Gérer les connexions broker <ArrowUpRight size={14} /></button></Panel></div>
     </div>;
   }
   if (page === 'Télécharger les Trades') {

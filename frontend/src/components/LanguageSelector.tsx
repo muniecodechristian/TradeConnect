@@ -1,6 +1,7 @@
 import { Languages } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { languageOptions } from '../i18n';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 
 export function LanguageSelector({ className = '' }: { className?: string }) {
   const { t, i18n } = useTranslation();
@@ -9,18 +10,22 @@ export function LanguageSelector({ className = '' }: { className?: string }) {
     : 'fr';
 
   return (
-    <label className={`tc-language-picker ${className}`}>
+    <div className={`tc-language-picker ${className}`}>
       <Languages aria-hidden="true" size={15} />
       <span className="sr-only">{t('language.select')}</span>
-      <select
-        aria-label={t('language.select')}
-        onChange={(event) => { void i18n.changeLanguage(event.target.value); }}
+      <Select
+        onValueChange={(language) => { void i18n.changeLanguage(language); }}
         value={currentLanguage}
       >
-        {languageOptions.map(({ code, label }) => (
-          <option key={code} value={code}>{label}</option>
-        ))}
-      </select>
-    </label>
+        <SelectTrigger aria-label={t('language.select')} className="tc-language-picker-trigger">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent align="end">
+          {languageOptions.map(({ code, label }) => (
+            <SelectItem key={code} value={code}>{label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
   );
 }

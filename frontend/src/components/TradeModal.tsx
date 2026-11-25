@@ -1,6 +1,25 @@
 import { useState, type FormEvent } from 'react';
 import { X, AlertCircle, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { type TradeItem, useTradesStore } from '../store/useTradesStore';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+
+const symbolOptions = [
+  { value: 'XAUUSD', label: 'XAUUSD (Or)' },
+  { value: 'NAS100', label: 'NAS100 (NASDAQ)' },
+  { value: 'EURUSD', label: 'EURUSD' },
+  { value: 'GBPUSD', label: 'GBPUSD' },
+  { value: 'US30', label: 'US30 (Dow Jones)' },
+  { value: 'BTCUSD', label: 'BTCUSD (Bitcoin)' },
+];
+
+const emotionOptions = [
+  { value: 'calm', label: '🧘 Calme & Maîtrise' },
+  { value: 'fomo', label: '⚡ FOMO (Peur de rater le move)' },
+  { value: 'revenge', label: '🔥 Revenge Trading (Rattrapage)' },
+  { value: 'greed', label: '🤑 Greed (Appât du gain)' },
+  { value: 'fear', label: '😰 Peur / Hésitation' },
+  { value: 'confident', label: '🎯 Confiant (A+ Setup)' },
+] as const;
 
 interface TradeModalProps {
   isOpen: boolean;
@@ -93,14 +112,16 @@ export function TradeModal({ isOpen, onClose, tradeToEdit }: TradeModalProps) {
           <div className="form-row-grid">
             <div className="form-group">
               <label>Actif / Symbole</label>
-              <select value={symbol} onChange={(e) => setSymbol(e.target.value)}>
-                <option value="XAUUSD">XAUUSD (Or)</option>
-                <option value="NAS100">NAS100 (NASDAQ)</option>
-                <option value="EURUSD">EURUSD</option>
-                <option value="GBPUSD">GBPUSD</option>
-                <option value="US30">US30 (Dow Jones)</option>
-                <option value="BTCUSD">BTCUSD (Bitcoin)</option>
-              </select>
+              <Select onValueChange={setSymbol} value={symbol}>
+                <SelectTrigger aria-label="Actif / Symbole" className="trade-modal-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="start">
+                  {symbolOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="form-group">
@@ -201,14 +222,22 @@ export function TradeModal({ isOpen, onClose, tradeToEdit }: TradeModalProps) {
           <div className="form-row-grid">
             <div className="form-group">
               <label>Émotion ressentie (Qualitatif)</label>
-              <select value={emotion || ''} onChange={(e) => setEmotion(e.target.value as any)}>
-                <option value="calm">🧘 Calme & Maîtrise</option>
-                <option value="fomo">⚡ FOMO (Peur de rater le move)</option>
-                <option value="revenge">🔥 Revenge Trading (Rattrapage)</option>
-                <option value="greed">🤑 Greed (Appât du gain)</option>
-                <option value="fear">😰 Peur / Hésitation</option>
-                <option value="confident">🎯 Confiant (A+ Setup)</option>
-              </select>
+              <Select
+                onValueChange={(value) => {
+                  const selectedEmotion = emotionOptions.find((option) => option.value === value)?.value;
+                  if (selectedEmotion) setEmotion(selectedEmotion);
+                }}
+                value={emotion ?? 'calm'}
+              >
+                <SelectTrigger aria-label="Émotion ressentie (Qualitatif)" className="trade-modal-select">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent align="start">
+                  {emotionOptions.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="form-group">
               <label>Plan de trading respecté ?</label>
