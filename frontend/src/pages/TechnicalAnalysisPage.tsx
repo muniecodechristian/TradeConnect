@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   TrendingDown,
   TrendingUp,
@@ -14,6 +14,8 @@ import {
   XCircle,
 } from 'lucide-react';
 import { AssetIllustration } from '../components/AssetIllustration';
+import { useTradesStore } from '../store/useTradesStore';
+import type { TradeItem } from '../store/useTradesStore';
 import {
   Area,
   AreaChart,
@@ -168,6 +170,73 @@ const setupsData = [
   { setup: 'Rejet de prix',    trades: 3,  winrate: 66.7, rr: 1.9,  pnl:  78.40, nombre: 2,  winrateTech: 50.0, rrTech: 1.20, pnlTech: -32.15, qualite: 43, color: '#f43f5e' },
 ];
 
+interface StrategyComparisonRow {
+  strategy: string;
+  trades: number;
+  winRate: number;
+  profitFactor: number | null;
+  averageRiskReward: number | null;
+}
+
+function buildStrategyComparison(trades: TradeItem[]): StrategyComparisonRow[] {
+  const groupedTrades = new Map<string, {
+    strategy: string;
+    count: number;
+    wins: number;
+    grossProfit: number;
+    grossLoss: number;
+    riskRewardTotal: number;
+    riskRewardCount: number;
+  }>();
+
+  for (const trade of trades) {
+    const strategy = trade.setup?.trim();
+    const isClosed = Boolean(trade.closedAt) || trade.exitPrice !== undefined;
+    if (!strategy || !isClosed || !Number.isFinite(trade.netPnL)) continue;
+
+    const key = strategy.toLocaleLowerCase();
+    const stats = groupedTrades.get(key) ?? {
+      strategy,
+      count: 0,
+      wins: 0,
+      grossProfit: 0,
+      grossLoss: 0,
+      riskRewardTotal: 0,
+      riskRewardCount: 0,
+    };
+
+    stats.count += 1;
+    if (trade.netPnL > 0) {
+      stats.wins += 1;
+      stats.grossProfit += trade.netPnL;
+    } else if (trade.netPnL < 0) {
+      stats.grossLoss += Math.abs(trade.netPnL);
+    }
+
+    const riskReward = trade.aiAnalysis?.riskRewardRatio;
+    if (riskReward !== undefined && Number.isFinite(riskReward) && riskReward > 0) {
+      stats.riskRewardTotal += riskReward;
+      stats.riskRewardCount += 1;
+    }
+
+    groupedTrades.set(key, stats);
+  }
+
+  return Array.from(groupedTrades.values())
+    .map(stats => ({
+      strategy: stats.strategy,
+      trades: stats.count,
+      winRate: (stats.wins / stats.count) * 100,
+      profitFactor: stats.grossLoss > 0
+        ? stats.grossProfit / stats.grossLoss
+        : stats.grossProfit > 0 ? Infinity : null,
+      averageRiskReward: stats.riskRewardCount > 0
+        ? stats.riskRewardTotal / stats.riskRewardCount
+        : null,
+    }))
+    .sort((left, right) => right.trades - left.trades);
+}
+
 const indicatorHistory = [
   { indicateur: 'EMA (8/21)',      trades: 32, pct: 68.8, pnl: 1248.50, gainMoy: 54.20,  perteMoy: -28.70, perf: 18.7, utilisation: 40 },
   { indicateur: 'RSI (14)',        trades: 28, pct: 64.3, pnl:  987.30, gainMoy: 46.10,  perteMoy: -31.50, perf: 16.3, utilisation: 45 },
@@ -300,6 +369,10 @@ function AssetIcon({ asset }: { asset: string }) {
    MAIN PAGE
 ====================================================== */
 export default function TechnicalAnalysisPage() {
+  const trades = useTradesStore(state => state.trades);
+  const fetchTrades = useTradesStore(state => state.fetchTrades);
+  const tradesLoading = useTradesStore(state => state.isLoading);
+  const tradesError = useTradesStore(state => state.error);
   const [activeTab, setActiveTab] = useState('vue-ensemble');
   const [chartView, setChartView] = useState<'pnl' | 'winrate' | 'drawdown' | 'pips' | 'balance'>('pnl');
   const [sessionTab, setSessionTab] = useState<'London' | 'New York' | 'Asie' | 'Autres'>('London');
@@ -324,6 +397,7 @@ export default function TechnicalAnalysisPage() {
   };
 
   const curSession = sessionPerformance.find(s => s.session === sessionTab) ?? sessionPerformance[0];
+  const strategyComparisonRows = useMemo(() => buildStrategyComparison(trades), [trades]);
   const startDay = Number(monthDayStart);
   const endDay = Number(monthDayEnd);
   const validDayRange = Number.isInteger(startDay) && Number.isInteger(endDay)
@@ -380,6 +454,10 @@ export default function TechnicalAnalysisPage() {
   const hasTradeCounts = assetAnalysisRows.some(row => row.trades !== undefined);
   const hasWinRates = assetAnalysisRows.some(row => row.winrate !== undefined);
   const hasPnL = assetAnalysisRows.some(row => row.pnl !== undefined);
+
+  useEffect(() => {
+    void fetchTrades({ limit: 1000 });
+  }, [fetchTrades]);
 
   return (
     <div className="technical-analysis-page text-slate-100 font-sans pb-16 space-y-5">
@@ -1564,6 +1642,61 @@ export default function TechnicalAnalysisPage() {
           </div>
         </div>
       </div>
+
+      <SectionTitle id="sec-strategy-comparison">Comparaison des stratégies</SectionTitle>
+      <section
+        aria-labelledby="strategy-comparison-title"
+        className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg"
+      >
+        <h3 id="strategy-comparison-title" className="sr-only">Comparaison des stratégies</h3>
+        <p className="mb-3 text-[11px] text-slate-400">
+          Statistiques calculées sur les trades clôturés avec une stratégie renseignée.
+        </p>
+        {tradesLoading ? (
+          <p aria-live="polite" className="py-4 text-center text-xs text-slate-400">
+            Chargement des performances par stratégie…
+          </p>
+        ) : tradesError ? (
+          <p role="alert" className="py-4 text-center text-xs text-rose-400">
+            Impossible de charger les performances : {tradesError}
+          </p>
+        ) : strategyComparisonRows.length > 0 ? (
+          <div className="technical-analysis-table-scroll">
+            <table className="w-full min-w-[560px] text-left text-xs">
+              <thead>
+                <tr className="border-b border-slate-800/80 text-slate-400">
+                  <th scope="col" className="pb-2 font-medium">Stratégie</th>
+                  <th scope="col" className="pb-2 text-right font-medium">Nombre de trades</th>
+                  <th scope="col" className="pb-2 text-right font-medium">Win rate</th>
+                  <th scope="col" className="pb-2 text-right font-medium">Profit Factor</th>
+                  <th scope="col" className="pb-2 text-right font-medium">R/R moyen</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/40 text-slate-300">
+                {strategyComparisonRows.map(row => (
+                  <tr key={row.strategy}>
+                    <th scope="row" className="py-2.5 text-left font-semibold text-white">{row.strategy}</th>
+                    <td className="py-2.5 text-right tabular-nums">{row.trades}</td>
+                    <td className="py-2.5 text-right font-semibold tabular-nums text-cyan-300">{row.winRate.toFixed(1)}%</td>
+                    <td className="py-2.5 text-right tabular-nums">
+                      {row.profitFactor === null
+                        ? '—'
+                        : Number.isFinite(row.profitFactor) ? row.profitFactor.toFixed(2) : '∞'}
+                    </td>
+                    <td className="py-2.5 text-right tabular-nums">
+                      {row.averageRiskReward === null ? '—' : `${row.averageRiskReward.toFixed(2)}:1`}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p aria-live="polite" className="py-4 text-center text-xs text-slate-400">
+            Aucun trade clôturé avec une stratégie renseignée.
+          </p>
+        )}
+      </section>
 
     </div>
   );
