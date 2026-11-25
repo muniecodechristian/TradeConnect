@@ -17,13 +17,20 @@ export interface IUserDocument extends Document {
 
 const userSchema = new Schema<IUserDocument>(
   {
-    email: { type: String, required: true, unique: true, trim: true, lowercase: true, index: true },
-    clerkId: { type: String, unique: true, sparse: true },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      lowercase: true,
+      maxlength: 254,
+    },
+    clerkId: { type: String, unique: true, sparse: true, trim: true, maxlength: 255 },
     webhookSecretEncrypted: { type: String, select: false },
     webhookSecretIv: { type: String, select: false },
     webhookSecretAuthTag: { type: String, select: false },
     passwordHash: { type: String, select: false },
-    displayName: { type: String, required: true, trim: true },
+    displayName: { type: String, required: true, trim: true, minlength: 1, maxlength: 120 },
     credits: { type: Number, required: true, default: 3, min: 0 },
     plan: { type: String, enum: ['free', 'pro'], default: 'free' },
     onboardingCompleted: { type: Boolean, default: false },

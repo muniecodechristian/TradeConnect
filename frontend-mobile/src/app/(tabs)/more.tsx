@@ -1,4 +1,5 @@
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Switch, Alert } from 'react-native';
+import { useState } from 'react';
 import { router } from 'expo-router';
 import { useAuth, useUser } from '@clerk/expo';
 import {
@@ -16,10 +17,12 @@ export default function MoreScreen() {
   const { signOut, isSignedIn } = useAuth();
   const { user: clerkUser } = useUser();
   const { user } = useAuthStore();
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState<string | null>(null);
 
-  const displayName = clerkUser?.firstName ?? user?.displayName ?? 'Trader';
+  const displayName = user?.displayName ?? clerkUser?.fullName ?? clerkUser?.firstName ?? 'Trader';
   const initial = displayName[0]?.toUpperCase() ?? 'T';
-  const email = clerkUser?.emailAddresses[0]?.emailAddress ?? user?.email ?? '';
+  const email = user?.email ?? clerkUser?.emailAddresses[0]?.emailAddress ?? '';
   const credits = user?.credits ?? 0;
 
   const languages = [
@@ -28,9 +31,23 @@ export default function MoreScreen() {
     { code: 'ar', label: 'العربية' }, { code: 'zh-CN', label: '中文' },
   ];
 
+  const performSignOut = async () => {
+    setIsSigningOut(true);
+    setSignOutError(null);
+    try {
+      await signOut();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Sign out failed. Please try again.';
+      setSignOutError(message);
+      Alert.alert('Sign Out Failed', message);
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
   const handleSignOut = () => Alert.alert('Sign Out', 'Sign out of your account?', [
     { text: 'Cancel', style: 'cancel' },
-    { text: 'Sign Out', style: 'destructive', onPress: () => signOut() },
+    { text: 'Sign Out', style: 'destructive', onPress: () => { void performSignOut(); } },
   ]);
 
   const handleLang = () => Alert.alert('Language', 'Select language', [
@@ -53,6 +70,7 @@ export default function MoreScreen() {
     menuRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderTopWidth: 1, borderTopColor: colors.border },
     menuIcon: { width: 36, height: 36, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
     menuLabel: { flex: 1, color: colors.text, fontSize: 15 },
+    signOutError: { color: colors.rose, fontSize: 12, paddingHorizontal: 14, paddingBottom: 12 },
     version: { color: colors.textMuted, fontSize: 11, textAlign: 'center', paddingBottom: 20, paddingTop: 8 },
   });
 
@@ -130,12 +148,19 @@ export default function MoreScreen() {
 
         {/* Auth */}
         <View style={st.section}>
+          {signOutError && <Text accessibilityRole="alert" style={st.signOutError}>{signOutError}</Text>}
           {isSignedIn ? (
-            <TouchableOpacity style={st.menuRow} onPress={handleSignOut} activeOpacity={0.7}>
+            <TouchableOpacity
+              accessibilityState={{ disabled: isSigningOut }}
+              disabled={isSigningOut}
+              style={[st.menuRow, isSigningOut && { opacity: 0.6 }]}
+              onPress={handleSignOut}
+              activeOpacity={0.7}
+            >
               <View style={[st.menuIcon, { backgroundColor: colors.roseSoft }]}>
                 <LogOut size={18} color={colors.rose} />
               </View>
-              <Text style={[st.menuLabel, { color: colors.rose }]}>Sign Out</Text>
+              <Text style={[st.menuLabel, { color: colors.rose }]}>{isSigningOut ? 'Signing out…' : 'Sign Out'}</Text>
             </TouchableOpacity>
           ) : (
             <TouchableOpacity style={st.menuRow} onPress={() => router.push('/sign-in')} activeOpacity={0.7}>

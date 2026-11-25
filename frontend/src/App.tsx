@@ -32,7 +32,8 @@ const BrokerConnectionPage = lazy(() =>
   import('./pages/BrokerConnectionPage').then((module) => ({ default: module.BrokerConnectionPage })),
 );
 
-const allowGuestMode = String(import.meta.env.VITE_ENABLE_GUEST_MODE ?? '').toLowerCase() === 'true';
+const allowGuestMode = import.meta.env.DEV
+  && String(import.meta.env.VITE_ENABLE_GUEST_MODE ?? '').toLowerCase() === 'true';
 
 export default function App() {
   const { i18n } = useTranslation();
@@ -50,7 +51,7 @@ export default function App() {
         <Route element={<InitialRoute />} path="/" />
         <Route element={<AuthenticationRoute />} path="/login/*" />
         <Route element={<AuthenticationRoute />} path="/register/*" />
-        <Route element={<GlobalSidebar />}>
+        <Route element={<ProtectedWorkspace />}>
           <Route element={<DashboardRoute />} path="/dashboard" />
           <Route element={<TechnicalAnalysisPage />} path="/analysis/technical" />
           <Route element={<PsychologicalAnalysisPage />} path="/analysis/psychological" />
@@ -82,6 +83,13 @@ function InitialRoute() {
     return <Navigate replace to="/backtest" />;
   }
   return isAuthenticated ? <Navigate replace to="/dashboard" /> : <LandingPage />;
+}
+
+function ProtectedWorkspace() {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  return allowGuestMode || isAuthenticated
+    ? <GlobalSidebar />
+    : <Navigate replace to="/login" />;
 }
 
 function DashboardRoute() {

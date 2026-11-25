@@ -10,6 +10,10 @@ export const env = {
   rabbitMqUrl: process.env.RABBITMQ_URL || 'amqp://127.0.0.1:5672',
   clerkSecretKey: process.env.CLERK_SECRET_KEY,
   clerkPublishableKey: process.env.CLERK_PUBLISHABLE_KEY,
+  clerkAuthorizedParties: (process.env.CLERK_AUTHORIZED_PARTIES ?? '')
+    .split(',')
+    .map((party) => party.trim())
+    .filter(Boolean),
   webhookEncryptionKey: process.env.WEBHOOK_ENCRYPTION_KEY ?? '',
   geminiApiKey: process.env.GEMINI_API_KEY,
   fredApiKey: process.env.FRED_API_KEY,
@@ -31,6 +35,9 @@ if (guestAssistantPreviewEnabled && process.env.NODE_ENV === 'production') {
 }
 if (!hasClerkConfiguration && !guestAssistantPreviewEnabled) {
   throw new Error('CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY must be configured before starting the API.');
+}
+if (env.clerkAuthorizedParties.includes('*')) {
+  throw new Error('CLERK_AUTHORIZED_PARTIES must contain explicit trusted origins, not a wildcard.');
 }
 
 const webhookEncryptionKeyBytes = Buffer.from(env.webhookEncryptionKey, 'base64');

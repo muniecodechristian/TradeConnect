@@ -173,6 +173,7 @@ interface TradesState {
   error: string | null;
 
   fetchTrades: (filters?: { symbol?: string; emotion?: string; source?: string; limit?: number }) => Promise<void>;
+  clearUserData: () => void;
   loadDemoTrades: () => void;
   createTrade: (trade: Partial<TradeItem>) => Promise<TradeItem>;
   updateTrade: (id: string, trade: Partial<TradeItem>) => Promise<TradeItem>;
@@ -180,6 +181,8 @@ interface TradesState {
   analyzeTrade: (tradeId: string) => Promise<AiAnalysisData>;
   fetchStats: () => Promise<void>;
 }
+
+let userDataRequestGeneration = 0;
 
 export const useTradesStore = create<TradesState>((set, get) => ({
   trades: DEMO_TRADES,
@@ -190,7 +193,21 @@ export const useTradesStore = create<TradesState>((set, get) => ({
   isDemoMode: true,
   error: null,
 
+  clearUserData: () => {
+    userDataRequestGeneration += 1;
+    set({
+      trades: [],
+      total: 0,
+      stats: null,
+      isDemoMode: false,
+      isLoading: false,
+      isAnalyzing: false,
+      error: null,
+    });
+  },
+
   loadDemoTrades: () => {
+    userDataRequestGeneration += 1;
     set({
       trades: DEMO_TRADES,
       total: DEMO_TRADES.length,
@@ -208,9 +225,11 @@ export const useTradesStore = create<TradesState>((set, get) => ({
       return;
     }
 
+    const requestGeneration = userDataRequestGeneration;
     set({ isLoading: true, error: null });
     try {
       const res = await api.get<{ trades: TradeItem[]; total: number }>('/trades', { params: filters });
+      if (requestGeneration !== userDataRequestGeneration) return;
       set({
         trades: res.data.trades,
         total: res.data.total,
@@ -218,10 +237,12 @@ export const useTradesStore = create<TradesState>((set, get) => ({
         isLoading: false,
       });
     } catch (err: any) {
-      set({
-        error: err.response?.data?.message || 'Erreur lors du chargement des trades.',
-        isLoading: false,
-      });
+      if (requestGeneration === userDataRequestGeneration) {
+        set({
+          error: err.response?.data?.message || 'Erreur lors du chargement des trades.',
+          isLoading: false,
+        });
+      }
     }
   },
 
@@ -258,10 +279,12 @@ export const useTradesStore = create<TradesState>((set, get) => ({
       return localTrade;
     }
 
+    const requestGeneration = userDataRequestGeneration;
     set({ isLoading: true, error: null });
     try {
       const res = await api.post<TradeItem>('/trades', tradeData);
       const newTrade = res.data;
+      if (requestGeneration !== userDataRequestGeneration) return newTrade;
       set((state) => ({
         trades: [newTrade, ...state.trades],
         total: state.total + 1,
@@ -270,10 +293,12 @@ export const useTradesStore = create<TradesState>((set, get) => ({
       void get().fetchStats();
       return newTrade;
     } catch (err: any) {
-      set({
-        error: err.response?.data?.message || 'Erreur lors de la création du trade.',
-        isLoading: false,
-      });
+      if (requestGeneration === userDataRequestGeneration) {
+        set({
+          error: err.response?.data?.message || 'Erreur lors de la création du trade.',
+          isLoading: false,
+        });
+      }
       throw err;
     }
   },
@@ -303,10 +328,12 @@ export const useTradesStore = create<TradesState>((set, get) => ({
       return updatedLocal;
     }
 
+    const requestGeneration = userDataRequestGeneration;
     set({ isLoading: true, error: null });
     try {
       const res = await api.put<TradeItem>(`/trades/${id}`, tradeData);
       const updated = res.data;
+      if (requestGeneration !== userDataRequestGeneration) return updated;
       set((state) => ({
         trades: state.trades.map((t) => (t.id === id ? updated : t)),
         isLoading: false,
@@ -314,10 +341,12 @@ export const useTradesStore = create<TradesState>((set, get) => ({
       void get().fetchStats();
       return updated;
     } catch (err: any) {
-      set({
-        error: err.response?.data?.message || 'Erreur lors de la mise à jour du trade.',
-        isLoading: false,
-      });
+      if (requestGeneration === userDataRequestGeneration) {
+        set({
+          error: err.response?.data?.message || 'Erreur lors de la mise à jour du trade.',
+          isLoading: false,
+        });
+      }
       throw err;
     }
   },
@@ -332,9 +361,11 @@ export const useTradesStore = create<TradesState>((set, get) => ({
       return;
     }
 
+    const requestGeneration = userDataRequestGeneration;
     set({ isLoading: true, error: null });
     try {
       await api.delete(`/trades/${id}`);
+      if (requestGeneration !== userDataRequestGeneration) return;
       set((state) => ({
         trades: state.trades.filter((t) => t.id !== id),
         total: Math.max(0, state.total - 1),
@@ -342,10 +373,12 @@ export const useTradesStore = create<TradesState>((set, get) => ({
       }));
       void get().fetchStats();
     } catch (err: any) {
-      set({
-        error: err.response?.data?.message || 'Erreur lors de la suppression.',
-        isLoading: false,
-      });
+      if (requestGeneration === userDataRequestGeneration) {
+        set({
+          error: err.response?.data?.message || 'Erreur lors de la suppression.',
+          isLoading: false,
+        });
+      }
       throw err;
     }
   },
@@ -359,11 +392,13 @@ export const useTradesStore = create<TradesState>((set, get) => ({
       throw new Error('Connectez-vous pour déclencher une analyse IA Gemini sur vos trades.');
     }
 
+    const requestGeneration = userDataRequestGeneration;
     set({ isAnalyzing: true, error: null });
     try {
       const wasAlreadyAnalyzed = Boolean(existing?.aiAnalysis?.summary);
       const res = await api.post<{ analysis: AiAnalysisData }>(`/trades/${tradeId}/analyze`);
       const analysis = res.data.analysis;
+      if (requestGeneration !== userDataRequestGeneration) return analysis;
 
       set((state) => ({
         trades: state.trades.map((t) => (t.id === tradeId ? { ...t, aiAnalysis: analysis } : t)),
@@ -376,7 +411,7 @@ export const useTradesStore = create<TradesState>((set, get) => ({
 
       return analysis;
     } catch (err: any) {
-      set({ isAnalyzing: false });
+      if (requestGeneration === userDataRequestGeneration) set({ isAnalyzing: false });
       const code = err.response?.data?.code;
       if (code === 'INSUFFICIENT_CREDITS' || err.response?.status === 403) {
         throw new Error('Crédits insuffisants (403) : solde de crédits épuisé.');
@@ -390,8 +425,10 @@ export const useTradesStore = create<TradesState>((set, get) => ({
       set({ stats: DEMO_STATS });
       return;
     }
+    const requestGeneration = userDataRequestGeneration;
     try {
       const res = await api.get<TradeStats>('/trades/stats');
+      if (requestGeneration !== userDataRequestGeneration) return;
       set({ stats: res.data });
     } catch {
       // Keep existing stats if endpoint is unavailable

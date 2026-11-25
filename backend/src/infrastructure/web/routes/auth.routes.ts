@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { authController } from '../controllers/AuthController';
-import { authMiddleware } from '../middlewares/authMiddleware';
+import { authMiddleware, syncClerkProfileMiddleware } from '../middlewares/authMiddleware';
 
 const router = Router();
 
-router.get('/me', authMiddleware, (req, res, next) => authController.me(req, res, next));
+router.get('/me', syncClerkProfileMiddleware, (req, res, next) => authController.me(req, res, next));
 router.post('/webhook-secret', authMiddleware, (req, res, next) =>
   authController.rotateWebhookSecret(req, res, next));
 

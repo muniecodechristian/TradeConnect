@@ -17,25 +17,65 @@ export default function SignInScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
+  const [verificationCode, setVerificationCode] = useState('');
+  const [pendingVerification, setPendingVerification] = useState(false);
   const [loading, setLoading] = useState(false);
 
   async function handleAuth() {
-    if (!email || !password) {
-      Alert.alert('Missing fields', 'Please fill in all fields');
+    const normalizedEmail = email.trim().toLowerCase();
+    if ((!pendingVerification && (!normalizedEmail || !password))
+      || (mode === 'signup' && !pendingVerification && !name.trim())
+      || (pendingVerification && !verificationCode.trim())) {
+      Alert.alert('Missing fields', pendingVerification
+        ? 'Enter the verification code sent to your email.'
+        : 'Please fill in all required fields.');
       return;
     }
+
     setLoading(true);
     try {
-      if (mode === 'signin') {
-        await clerk.client.signIn.create({ identifier: email, password });
+      if (pendingVerification) {
+        const verification = await clerk.client.signUp.attemptEmailAddressVerification({
+          code: verificationCode.trim(),
+        });
+        if (verification.status !== 'complete' || !verification.createdSessionId) {
+          throw new Error('Email verification is not complete. Check the code and try again.');
+        }
+        await clerk.setActive({ session: verification.createdSessionId });
+      } else if (mode === 'signin') {
+        const signIn = await clerk.client.signIn.create({ identifier: normalizedEmail, password });
+        if (signIn.status !== 'complete' || !signIn.createdSessionId) {
+          throw new Error('Additional verification is required. Complete sign-in on the web app.');
+        }
+        await clerk.setActive({ session: signIn.createdSessionId });
       } else {
-        await clerk.client.signUp.create({ emailAddress: email, password, firstName: name });
+        const [firstName, ...lastNameParts] = name.trim().split(/\s+/);
+        const lastName = lastNameParts.join(' ');
+        const signUp = await clerk.client.signUp.create({
+          emailAddress: normalizedEmail,
+          password,
+          firstName,
+          ...(lastName ? { lastName } : {}),
+        });
+
+        if (signUp.status === 'complete' && signUp.createdSessionId) {
+          await clerk.setActive({ session: signUp.createdSessionId });
+        } else {
+          await clerk.client.signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+          setPendingVerification(true);
+          Alert.alert('Verify your email', 'Enter the verification code sent to your email address.');
+          return;
+        }
       }
       router.replace('/(tabs)');
-    } catch (e: any) {
-      const msg = e.errors?.[0]?.longMessage ?? e.errors?.[0]?.message ?? e.message ?? 'Authentication failed';
-      Alert.alert(mode === 'signin' ? 'Sign In Failed' : 'Sign Up Failed', msg);
-    } finally { setLoading(false); }
+    } catch (error: unknown) {
+      Alert.alert(
+        pendingVerification ? 'Verification Failed' : mode === 'signin' ? 'Sign In Failed' : 'Sign Up Failed',
+        getAuthErrorMessage(error),
+      );
+    } finally {
+      setLoading(false);
+    }
   }
 
   const st = StyleSheet.create({
@@ -63,26 +103,91 @@ export default function SignInScreen() {
             {mode === 'signin' ? 'Welcome back, trader' : 'Create your trading account'}
           </Text>
         </View>
-        {mode === 'signup' && (
+        {mode === 'signup' && !pendingVerification && (
           <>
             <Text style={st.label}>Full Name</Text>
-            <TextInput style={st.input} value={name} onChangeText={setName} placeholder="John Doe" placeholderTextColor={colors.textMuted} autoCapitalize="words" />
+            <TextInput
+              style={st.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="John Doe"
+              placeholderTextColor={colors.textMuted}
+              autoCapitalize="words"
+              maxLength={120}
+            />
           </>
         )}
-        <Text style={st.label}>Email</Text>
-        <TextInput style={st.input} value={email} onChangeText={setEmail} placeholder="trader@example.com" placeholderTextColor={colors.textMuted} keyboardType="email-address" autoCapitalize="none" />
-        <Text style={st.label}>Password</Text>
-        <TextInput style={st.input} value={password} onChangeText={setPassword} placeholder="••••••••" placeholderTextColor={colors.textMuted} secureTextEntry />
+        {pendingVerification ? (
+          <>
+            <Text style={st.label}>Email verification code</Text>
+            <TextInput
+              style={st.input}
+              value={verificationCode}
+              onChangeText={setVerificationCode}
+              placeholder="123456"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="number-pad"
+              autoCapitalize="none"
+              maxLength={10}
+            />
+          </>
+        ) : (
+          <>
+            <Text style={st.label}>Email</Text>
+            <TextInput
+              style={st.input}
+              value={email}
+              onChangeText={setEmail}
+              placeholder="trader@example.com"
+              placeholderTextColor={colors.textMuted}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              maxLength={254}
+            />
+            <Text style={st.label}>Password</Text>
+            <TextInput
+              style={st.input}
+              value={password}
+              onChangeText={setPassword}
+              placeholder="••••••••"
+              placeholderTextColor={colors.textMuted}
+              secureTextEntry
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+            />
+          </>
+        )}
         <TouchableOpacity style={st.btn} onPress={handleAuth} disabled={loading}>
-          {loading ? <ActivityIndicator color="#000" /> : <Text style={st.btnTxt}>{mode === 'signin' ? 'Sign In' : 'Create Account'}</Text>}
+          {loading
+            ? <ActivityIndicator color="#000" />
+            : <Text style={st.btnTxt}>{pendingVerification ? 'Verify Email' : mode === 'signin' ? 'Sign In' : 'Create Account'}</Text>}
         </TouchableOpacity>
-        <TouchableOpacity style={st.switchBtn} onPress={() => setMode(mode === 'signin' ? 'signup' : 'signin')}>
-          <Text style={st.switchTxt}>{mode === 'signin' ? "Don't have an account? Sign Up" : 'Already have an account? Sign In'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={st.demoBtn} onPress={() => router.replace('/(tabs)')}>
-          <Text style={st.demoTxt}>Continue in Demo Mode →</Text>
-        </TouchableOpacity>
+        {!pendingVerification && (
+          <TouchableOpacity style={st.switchBtn} onPress={() => setMode(mode === 'signin' ? 'signup' : 'signin')}>
+            <Text style={st.switchTxt}>{mode === 'signin' ? "Don't have an account? Sign Up" : 'Already have an account? Sign In'}</Text>
+          </TouchableOpacity>
+        )}
+        {!pendingVerification && (
+          <TouchableOpacity style={st.demoBtn} onPress={() => router.replace('/(tabs)')}>
+            <Text style={st.demoTxt}>Continue in Demo Mode →</Text>
+          </TouchableOpacity>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
+}
+
+function getAuthErrorMessage(error: unknown): string {
+  if (typeof error === 'object' && error !== null && 'errors' in error && Array.isArray(error.errors)) {
+    const firstError = error.errors[0];
+    if (typeof firstError === 'object' && firstError !== null) {
+      if ('longMessage' in firstError && typeof firstError.longMessage === 'string') {
+        return firstError.longMessage;
+      }
+      if ('message' in firstError && typeof firstError.message === 'string') {
+        return firstError.message;
+      }
+    }
+  }
+  return error instanceof Error ? error.message : 'Authentication failed.';
 }

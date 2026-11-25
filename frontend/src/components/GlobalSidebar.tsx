@@ -41,13 +41,13 @@ import {
   Settings,
   UsersRound,
 } from 'lucide-react';
-import { useClerk } from '@clerk/react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../store/useAuthStore';
 import { getIntlLocale } from '../i18n';
 import { prefetchRoute } from '../lib/prefetchRoute';
 import { AiAssistantModal } from './AiAssistantModal';
 import { LanguageSelector } from './LanguageSelector';
+import { SignOutButton } from './SignOutButton';
 import { PageLoadingSkeleton } from './PageLoadingSkeleton';
 import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
@@ -498,18 +498,14 @@ function BrandMark() {
 }
 
 function AccountSignOut() {
-  const { signOut } = useClerk();
   const { t } = useTranslation();
   return (
-    <button
-      aria-label={t('navigation.signOut')}
+    <SignOutButton
+      ariaLabel={t('navigation.signOut')}
       className="p-2 rounded-xl bg-[#111827] border border-slate-800 text-slate-400 hover:text-rose-400 transition"
-      onClick={() => void signOut()}
-      title={t('navigation.signOut')}
-      type="button"
     >
       <LogOut size={16} />
-    </button>
+    </SignOutButton>
   );
 }
 
@@ -829,6 +825,7 @@ export function GlobalSidebar() {
   const { t, i18n } = useTranslation();
   const direction = i18n.dir(i18n.resolvedLanguage ?? 'fr');
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const user = useAuthStore((state) => state.user);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => {
@@ -969,8 +966,8 @@ export function GlobalSidebar() {
                 >
                   <span className="tradeconnect-profile-avatar"><UserRound className="w-4 h-4" /></span>
                   <span className="tradeconnect-profile-copy">
-                    <strong>Trade Connect</strong>
-                    <small>{t('navigation.trades')}</small>
+                    <strong>{user?.displayName ?? 'Trade Connect'}</strong>
+                    <small>{user?.email ?? t('navigation.trades')}</small>
                   </span>
                 </Link>
               </div>

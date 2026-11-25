@@ -23,7 +23,7 @@ if (hasClerkConfiguration) {
   app.use(clerkMiddleware({
     publishableKey: env.clerkPublishableKey,
     secretKey: env.clerkSecretKey,
-    authorizedParties: [env.frontendUrl],
+    authorizedParties: [env.frontendUrl, ...env.clerkAuthorizedParties],
   }));
 }
 

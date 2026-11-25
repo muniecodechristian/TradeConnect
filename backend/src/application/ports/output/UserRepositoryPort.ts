@@ -12,6 +12,12 @@ export interface UserRepositoryPort {
   findByEmail(email: string): Promise<UserAggregate | null>;
   findByClerkId(clerkId: string): Promise<UserAggregate | null>;
   linkClerkId(id: string, clerkId: string, displayName: string): Promise<UserAggregate | null>;
+  syncClerkProfile(
+    id: string,
+    clerkId: string,
+    email: string,
+    displayName: string,
+  ): Promise<UserAggregate | null>;
   hasWebhookSecret(userId: string): Promise<boolean>;
   getWebhookSecret(userId: string): Promise<EncryptedWebhookSecret | null>;
   saveWebhookSecret(userId: string, secret: EncryptedWebhookSecret): Promise<boolean>;

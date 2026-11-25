@@ -87,13 +87,13 @@ const timeframeColors: Record<string, string> = {
 };
 
 const weekdayPerformance = [
-  { day: 'Lun', winrate: 58, trades: 5,  color: '#06b6d4' },
-  { day: 'Mar', winrate: 62, trades: 18, color: '#10b981' },
-  { day: 'Mer', winrate: 67, trades: 6,  color: '#a855f7' },
-  { day: 'Jeu', winrate: 60, trades: 8,  color: '#f59e0b' },
-  { day: 'Ven', winrate: 55, trades: 3,  color: '#f43f5e' },
-  { day: 'Sam', winrate: 8,  trades: 0,  color: '#64748b' },
-  { day: 'Dim', winrate: 2,  trades: 0,  color: '#64748b' },
+  { day: 'Lun', winrate: 58, trades: 5,  pnl: 120.50, color: '#06b6d4' },
+  { day: 'Mar', winrate: 62, trades: 18, pnl: 612.20, color: '#10b981' },
+  { day: 'Mer', winrate: 67, trades: 6,  pnl: 208.75, color: '#a855f7' },
+  { day: 'Jeu', winrate: 60, trades: 8,  pnl: 240.90, color: '#f59e0b' },
+  { day: 'Ven', winrate: 55, trades: 3,  pnl: 66.15,  color: '#f43f5e' },
+  { day: 'Sam', winrate: 8,  trades: 0,  pnl: 0,      color: '#64748b' },
+  { day: 'Dim', winrate: 2,  trades: 0,  pnl: 0,      color: '#64748b' },
 ];
 
 const dayOfMonthPerformance = Array.from({ length: 31 }, (_, index) => ({
@@ -170,9 +170,9 @@ const assetAnalysisTabs: Array<{ id: AssetAnalysisView; label: string }> = [
 ];
 
 const hourlyPerformance = [
-  { category: 'Londres · 08–11 h', winrate: 68 },
-  { category: 'New York · 13–16 h', winrate: 52 },
-  { category: 'Asie · 01–07 h', winrate: 34 },
+  { category: '08–11 h', winrate: 68 },
+  { category: '13–16 h', winrate: 52 },
+  { category: '01–07 h', winrate: 34 },
 ];
 
 const sidePerformance = [
@@ -302,27 +302,6 @@ const timeframeDemoData: TimeframePerformanceRow[] = [
   { timeframe: 'H1', trades: 35, pnl: 642.80, winRate: 74, color: timeframeColors.H1 },
   { timeframe: 'H4', trades: 16, pnl: -32.50, winRate: 48, color: timeframeColors.H4 },
   { timeframe: 'D1', trades: 9, pnl: -118.20, winRate: 42, color: timeframeColors.D1 },
-];
-
-const indicatorHistory = [
-  { indicateur: 'EMA (8/21)',      trades: 32, pct: 68.8, pnl: 1248.50, gainMoy: 54.20,  perteMoy: -28.70, perf: 18.7, utilisation: 40 },
-  { indicateur: 'RSI (14)',        trades: 28, pct: 64.3, pnl:  987.30, gainMoy: 46.10,  perteMoy: -31.50, perf: 16.3, utilisation: 45 },
-  { indicateur: 'MACD',           trades: 24, pct: 58.3, pnl:  712.60, gainMoy: 38.40,  perteMoy: -32.80, perf: 12.6, utilisation: 50 },
-  { indicateur: 'FVG',            trades: 20, pct: 70.0, pnl:  864.20, gainMoy: 52.30,  perteMoy: -26.10, perf: 14.9, utilisation: 32 },
-  { indicateur: 'Bollinger Bands',trades: 16, pct: 56.3, pnl:  498.70, gainMoy: 31.20,  perteMoy: -27.60, perf: 10.2, utilisation: 28 },
-  { indicateur: 'Ichimoku',       trades: 12, pct: 50.0, pnl:  276.30, gainMoy: 23.80,  perteMoy: -30.40, perf:  7.8, utilisation: 20 },
-  { indicateur: 'Stochastique',   trades: 10, pct: 60.0, pnl:  312.50, gainMoy: 27.10,  perteMoy: -22.30, perf:  6.4, utilisation: 18 },
-  { indicateur: 'ADX',            trades: 8,  pct: 62.5, pnl:  198.40, gainMoy: 21.30,  perteMoy: -18.90, perf:  4.3, utilisation: 46 },
-];
-
-const indicatorsTechnical = [
-  { name: 'RSI (divergence)',   tauxReussite: 68, utilisation: 45 },
-  { name: 'MACD (cross)',       tauxReussite: 62, utilisation: 50 },
-  { name: 'Moyenne mobile(EMA)',tauxReussite: 58, utilisation: 40 },
-  { name: 'Fibonacci',          tauxReussite: 54, utilisation: 32 },
-  { name: 'Bollinger Bands',    tauxReussite: 50, utilisation: 28 },
-  { name: 'Ichimoku',           tauxReussite: 48, utilisation: 20 },
-  { name: 'Prix / Volume',      tauxReussite: 46, utilisation: 18 },
 ];
 
 const chronologieTrades = [
@@ -459,7 +438,6 @@ export default function TechnicalAnalysisPage() {
     session:        'sec-sessions',
     setups:         'sec-setups',
     risque:         'sec-risk',
-    indicateurs:    'sec-indicators',
     graphiques:     'sec-graphiques',
   };
   const selectTab = (tabId: string) => {
@@ -566,7 +544,7 @@ export default function TechnicalAnalysisPage() {
       case 'par-jour':
         return weekdayPerformance
           .filter(({ trades }) => trades > 0)
-          .map(({ day, trades, winrate }) => ({ category: day, trades, winrate }));
+          .map(({ day, trades, winrate, pnl }) => ({ category: day, trades, winrate, pnl }));
       case 'par-mois':
         return validDayRange
           ? technicalHistory
@@ -615,7 +593,6 @@ export default function TechnicalAnalysisPage() {
           { id: 'session',      label: 'Analyse par session' },
           { id: 'setups',       label: 'Setup & Patterns' },
           { id: 'risque',       label: 'Gestion du risque' },
-          { id: 'indicateurs',  label: 'Indicateurs techniques' },
           { id: 'graphiques',   label: 'Graphiques avancés' },
         ].map(tab => (
           <button
@@ -1016,8 +993,11 @@ export default function TechnicalAnalysisPage() {
 
         {/* Analyse interactive par dimension */}
         <div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <div className="mb-3">
-            <h3 className="text-xs font-bold text-white">Analyse des actifs</h3>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h3 className="text-xs font-bold text-white">Analyse générale</h3>
+            <span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-1 text-[9px] font-semibold text-amber-300">
+              Données démo
+            </span>
             <div aria-label="Choisir le regroupement des actifs" className="mt-2 flex gap-1 overflow-x-auto scrollbar-none text-[10px]">
               {assetAnalysisTabs.map(({ id, label }) => (
                 <button
@@ -1490,101 +1470,7 @@ export default function TechnicalAnalysisPage() {
       </div>
 
       {/* ══════════════════════════════════════════════
-          SECTION 6 — INDICATEURS TECHNIQUES
-      ══════════════════════════════════════════════ */}
-      <SectionTitle id="sec-indicators">Indicateurs Techniques — Analyse complète</SectionTitle>
-
-      <div className="grid grid-cols-12 gap-4">
-        {/* Historique trades par indicateur (Top 8) */}
-        <div className="col-span-7 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-3">Historique des trades par indicateur (Top 8)</h3>
-          <div className="technical-analysis-table-scroll">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="text-slate-400 border-b border-slate-800/80">
-                <th className="pb-2 font-medium">Indicateur</th>
-                <th className="pb-2 font-medium">Trades</th>
-                <th className="pb-2 font-medium">% Réussite</th>
-                <th className="pb-2 font-medium text-right">P&L total</th>
-                <th className="pb-2 font-medium text-right">G. moy</th>
-                <th className="pb-2 font-medium text-right">P. moy</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/40 text-slate-300">
-              {indicatorHistory.map(ind => (
-                <tr key={ind.indicateur}>
-                  <td className="py-2 font-semibold text-white">{ind.indicateur}</td>
-                  <td className="py-2">{ind.trades}</td>
-                  <td className={`py-2 font-bold ${ind.pct >= 65 ? 'text-emerald-400' : ind.pct >= 55 ? 'text-amber-400' : 'text-rose-400'}`}>{ind.pct}%</td>
-                  <td className="py-2 text-right font-semibold text-emerald-400">+${ind.pnl.toFixed(2)}</td>
-                  <td className="py-2 text-right text-emerald-400">+${ind.gainMoy.toFixed(2)}</td>
-                  <td className="py-2 text-right text-rose-400">${ind.perteMoy.toFixed(2)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        </div>
-
-        {/* Performance indicateurs (barres) + meilleur par indicateur */}
-        <div className="col-span-5 flex flex-col gap-4">
-          <div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-            <h3 className="text-xs font-bold text-white mb-3">Performance par indicateur (% gain)</h3>
-            {indicatorHistory.map(ind => (
-              <div key={ind.indicateur} className="mb-2">
-                <div className="flex justify-between text-[10px] mb-0.5">
-                  <span className="text-slate-300">{ind.indicateur}</span>
-                  <span className="text-emerald-400 font-bold">+{ind.perf}%</span>
-                </div>
-                <ProgressBar value={ind.perf} max={22} color={`hsl(${150 - ind.perf * 5}, 70%, 50%)`} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Indicateurs techniques — taux de réussite & utilisation */}
-      <div className="grid grid-cols-12 gap-4">
-        <div className="col-span-12 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
-          <h3 className="text-xs font-bold text-white mb-3">Analyse des indicateurs techniques (taux de réussite & utilisation)</h3>
-          <div className="technical-analysis-table-scroll">
-          <table className="w-full text-xs">
-            <thead>
-              <tr className="text-slate-400 border-b border-slate-800/60">
-                <th className="pb-2 font-medium text-left">Indicateur</th>
-                <th className="pb-2 font-medium">Taux réussite</th>
-                <th className="pb-2 font-medium text-right">Utilisation</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/40">
-              {indicatorsTechnical.map(ind => (
-                <tr key={ind.name}>
-                  <td className="py-2 text-slate-300 font-medium">{ind.name}</td>
-                  <td className="py-2">
-                    <div className="flex items-center gap-1.5">
-                      <ProgressBar value={ind.tauxReussite} color="#10b981" />
-                      <span className="text-emerald-400 font-bold w-8 text-right text-[10px]">{ind.tauxReussite}%</span>
-                    </div>
-                  </td>
-                  <td className="py-2 text-right">
-                    <div className="flex items-center gap-1 justify-end">
-                      <div className="w-12 bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                        <div className="h-full rounded-full bg-blue-500" style={{ width: `${ind.utilisation}%` }} />
-                      </div>
-                      <span className="text-blue-400 font-bold text-[10px]">{ind.utilisation}%</span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        </div>
-
-      </div>
-
-      {/* ══════════════════════════════════════════════
-          SECTION 7 — GESTION DU RISQUE
+          SECTION 6 — GESTION DU RISQUE
       ══════════════════════════════════════════════ */}
       <SectionTitle id="sec-risk">Gestion du risque — Analyse complète</SectionTitle>
 
@@ -1700,7 +1586,7 @@ export default function TechnicalAnalysisPage() {
       </div>
 
       {/* ══════════════════════════════════════════════
-          SECTION 8 — CHRONOLOGIE & GRAPHIQUES AVANCÉS
+          SECTION 7 — CHRONOLOGIE & GRAPHIQUES AVANCÉS
       ══════════════════════════════════════════════ */}
       <SectionTitle>Chronologie des trades & Répartition P&L</SectionTitle>
 
@@ -1779,7 +1665,7 @@ export default function TechnicalAnalysisPage() {
       </div>
 
       {/* ══════════════════════════════════════════════
-          SECTION 9 — PRINCIPALES LEÇONS TECHNIQUES
+          SECTION 8 — PRINCIPALES LEÇONS TECHNIQUES
       ══════════════════════════════════════════════ */}
       <div className="grid grid-cols-2 gap-4">
         {/* Principales leçons */}

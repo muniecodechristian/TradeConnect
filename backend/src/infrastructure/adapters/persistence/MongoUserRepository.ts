@@ -70,6 +70,22 @@ export class MongoUserRepository implements UserRepositoryPort {
     return doc ? this.toAggregate(doc) : null;
   }
 
+  public async syncClerkProfile(
+    id: string,
+    clerkId: string,
+    email: string,
+    displayName: string,
+  ): Promise<UserAggregate | null> {
+    if (!Types.ObjectId.isValid(id)) return null;
+
+    const doc = await UserModel.findOneAndUpdate(
+      { _id: new Types.ObjectId(id), clerkId },
+      { $set: { email: email.toLowerCase().trim(), displayName: displayName.trim() } },
+      { new: true, runValidators: true },
+    );
+    return doc ? this.toAggregate(doc) : null;
+  }
+
   public async hasWebhookSecret(userId: string): Promise<boolean> {
     if (!Types.ObjectId.isValid(userId)) return false;
     return Boolean(await UserModel.exists({
