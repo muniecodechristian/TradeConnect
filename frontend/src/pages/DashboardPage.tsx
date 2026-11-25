@@ -135,21 +135,19 @@ export default function DashboardPage() {
           </div>
         </motion.div>
 
-        {/* Card 4: Gain moyen */}
+        {/* Card 4: Profit factor */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.165, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Gain moyen</span>
-            <div className="w-7 h-7 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center">
+            <span className="text-xs font-medium">Profit factor</span>
+            <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
               </svg>
             </div>
           </div>
           <div>
-            <div className="text-xl font-bold tracking-tight text-emerald-400">+$49.94</div>
-            <div className="text-[11px] text-slate-400 mt-1">
-              vs perte moyenne <span className="text-red-400 font-medium">-$32.17</span>
-            </div>
+            <div className="text-xl font-bold tracking-tight text-emerald-400">4.67</div>
+            <div className="text-[11px] text-slate-400 mt-1">Gains bruts ÷ pertes brutes</div>
           </div>
         </motion.div>
 
@@ -169,20 +167,20 @@ export default function DashboardPage() {
           </div>
         </motion.div>
 
-        {/* Card 6: Drawdown max */}
+        {/* Card 6: Taux de FOMO */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.275, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Drawdown max</span>
-            <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+            <span className="text-xs font-medium">Taux de FOMO</span>
+            <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
               </svg>
             </div>
           </div>
           <div>
-            <div className="text-xl font-bold tracking-tight text-white">8.7%</div>
+            <div className="text-xl font-bold tracking-tight text-white">22%</div>
             <div className="flex items-center gap-1 text-[11px] text-emerald-400 font-medium mt-1">
-              <span>▲ +12.4%</span>
+              <span>▼ -14%</span>
               <span className="text-slate-500">vs période précédente</span>
             </div>
           </div>
@@ -342,7 +340,9 @@ export default function DashboardPage() {
                   <th className="pb-2.5 font-medium">Sens</th>
                   <th className="pb-2.5 font-medium">Résultat</th>
                   <th className="pb-2.5 font-medium">R/R</th>
-                  <th className="pb-2.5 font-medium text-right">P&L</th>
+                  <th className="pb-2.5 font-medium text-right">
+                    <Link className="text-cyan-400 hover:text-cyan-300" to="/trades">Voir tout →</Link>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/40 text-slate-300">
@@ -495,9 +495,9 @@ export default function DashboardPage() {
           </div>
         </motion.div>
 
-        {/* Performance par type de setup */}
+        {/* Performance par stratégie */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-4">Performance par type de setup</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-4">Performance par stratégie</h3>
           <div className="space-y-3 text-xs">
             <div>
               <div className="flex justify-between mb-1">
@@ -668,9 +668,9 @@ export default function DashboardPage() {
           <div></div>
         </motion.div>
 
-        {/* Principales forces */}
+        {/* Force psychologique */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Principales forces</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Force psychologique</h3>
           <div className="space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-slate-300 flex items-center gap-2">✓ Discipline</span>
@@ -692,9 +692,9 @@ export default function DashboardPage() {
           <div></div>
         </motion.div>
 
-        {/* Principales faiblesses */}
+        {/* Faiblesse psychologique */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Principales faiblesses</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Faiblesse psychologique</h3>
           <div className="space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-slate-300 flex items-center gap-2">✕ FOMO</span>

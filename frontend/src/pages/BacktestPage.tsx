@@ -431,7 +431,16 @@ export default function BacktestPage() {
       } catch (loadError) {
         if (controller.signal.aborted) return;
         const status = axios.isAxiosError(loadError) ? loadError.response?.status : undefined;
-        if (status === 401) {
+        const responseMessage = axios.isAxiosError<{ message?: unknown }>(loadError)
+          ? loadError.response?.data?.message
+          : undefined;
+        if (
+          status === 401
+          && typeof responseMessage === 'string'
+          && responseMessage.toLowerCase().includes('finnhub')
+        ) {
+          setError('Finnhub a refusé la clé API. Vérifiez FINNHUB_API_KEY côté backend et l’accès de votre offre aux bougies Forex/métaux.');
+        } else if (status === 401) {
           setError('L’API marché refuse la requête publique. Vérifiez le déploiement du backend.');
         } else {
           const statusLabel = status ? ` (HTTP ${status})` : '';

@@ -37,6 +37,7 @@ import {
   LogOut,
   Plus,
   Settings,
+  UsersRound,
 } from 'lucide-react';
 import { useClerk } from '@clerk/react';
 import { useAuthStore } from '../store/useAuthStore';
@@ -59,6 +60,7 @@ const pageDetails: Record<string, { title: string; subtitle: string }> = {
   '/tools/prices':           { title: 'Prix et Comparaisons',        subtitle: 'Prix et comparaisons des marchés.' },
   '/tools/backtest':         { title: 'Backtest',                    subtitle: 'Simulation de stratégie de trading.' },
   '/backtest':               { title: 'Backtest',                    subtitle: 'Simulation de stratégie de trading.' },
+  '/communautes':            { title: 'Communautés',                 subtitle: 'Échangez vos analyses et progressez avec les autres traders.' },
   '/reports/weekly':         { title: 'Hebdomadaire',                subtitle: 'Consultez votre rapport hebdomadaire.' },
   '/reports/monthly':        { title: 'Mensuel (Téléchargeable)',    subtitle: 'Consultez et téléchargez votre rapport mensuel.' },
   '/settings':               { title: 'Profil',                      subtitle: 'Votre identité de trader et un aperçu de votre journal.' },
@@ -637,6 +639,22 @@ function AppSidebarContent() {
                   <SidebarMenuButton isActive={isActive} tooltip="Dashboard">
                     <LayoutDashboard size={16} className="shrink-0" />
                     {!collapsed && <span>Dashboard</span>}
+                  </SidebarMenuButton>
+                )}
+              </NavLink>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+
+        {/* Communautés */}
+        <SidebarGroup>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <NavLink to="/communautes" onClick={close} className="block">
+                {({ isActive }) => (
+                  <SidebarMenuButton isActive={isActive} tooltip="Communautés">
+                    <UsersRound size={16} className="shrink-0" />
+                    {!collapsed && <span>Communautés</span>}
                   </SidebarMenuButton>
                 )}
               </NavLink>
