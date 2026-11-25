@@ -1,0 +1,171 @@
+.tc-pwa-install-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(440px, calc(100vw - 28px));
+  max-width: calc(100vw - 28px);
+  max-height: calc(100dvh - 28px);
+  margin: auto;
+  overflow: auto;
+  border: 1px solid #293852;
+  border-radius: 24px;
+  padding: 0;
+  background: #0c1422;
+  color: #eef3fb;
+  box-shadow: 0 28px 90px #0009;
+  font: inherit;
+}
+.tc-pwa-install-dialog::backdrop {
+  background: #030712b8;
+  backdrop-filter: blur(7px);
+  animation: tc-pwa-backdrop-in 180ms ease-out;
+}
+.tc-pwa-install-card {
+  position: relative;
+  padding: 30px;
+  background:
+    radial-gradient(ellipse at 92% 0, #7560ff20, transparent 48%),
+    linear-gradient(155deg, #121d30, #0b1320 70%);
+}
+.tc-pwa-install-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid #33425a;
+  border-radius: 12px;
+  background: #ffffff08;
+  color: #aab8ca;
+  cursor: pointer;
+}
+.tc-pwa-install-close:hover { background: #ffffff12; color: #fff; }
+.tc-pwa-install-close:focus-visible,
+.tc-pwa-install-actions button:focus-visible {
+  outline: 3px solid #8e84ff;
+  outline-offset: 3px;
+}
+.tc-pwa-install-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  place-items: center;
+  border: 1px solid #7666ff66;
+  border-radius: 18px;
+  background: linear-gradient(145deg, #7a5cff30, #2563eb20);
+  color: #afa4ff;
+  box-shadow: inset 0 1px #ffffff18, 0 12px 30px #4c35b329;
+}
+.tc-pwa-install-eyebrow {
+  margin: 22px 0 8px;
+  color: #a99dff;
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .12em;
+}
+.tc-pwa-install-card h2 {
+  max-width: 340px;
+  margin: 0;
+  color: #f7f8fc;
+  font-size: clamp(22px, 6vw, 28px);
+  font-weight: 750;
+  line-height: 1.18;
+  letter-spacing: -.035em;
+}
+.tc-pwa-install-description {
+  margin: 12px 0 0;
+  color: #a7b3c5;
+  font-size: 14px;
+  line-height: 1.65;
+}
+.tc-pwa-install-steps {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding-inline-start: 22px;
+  color: #d3dced;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.tc-pwa-install-error {
+  margin: 14px 0 0;
+  color: #ff9a9a;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.tc-pwa-install-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+}
+.tc-pwa-install-actions button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 14px;
+  padding: 0 18px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.tc-pwa-install-actions button:active { transform: scale(.98); }
+.tc-pwa-install-primary {
+  flex: 1 1 190px;
+  border: 1px solid #7e72ff;
+  background: linear-gradient(135deg, #7666f4, #5b52d8);
+  color: #fff;
+  box-shadow: 0 8px 20px #6555df38;
+}
+.tc-pwa-install-primary:hover { background: linear-gradient(135deg, #887aff, #685ee7); }
+.tc-pwa-install-secondary {
+  border: 1px solid #35435a;
+  background: #ffffff08;
+  color: #b7c3d3;
+}
+.tc-pwa-install-secondary:hover { border-color: #53647d; background: #ffffff10; color: #fff; }
+.tradeconnect-layout[data-theme="light"] .tc-pwa-install-dialog {
+  border-color: #dce2ed;
+  background: #fff;
+  color: #1c2738;
+  box-shadow: 0 28px 90px #18243838;
+}
+.tradeconnect-layout[data-theme="light"] .tc-pwa-install-card {
+  background:
+    radial-gradient(ellipse at 92% 0, #7560ff13, transparent 48%),
+    linear-gradient(155deg, #fff, #f7f8fc 70%);
+}
+.tradeconnect-layout[data-theme="light"] .tc-pwa-install-close {
+  border-color: #dce2ed;
+  background: #f6f7fb;
+  color: #536176;
+}
+.tradeconnect-layout[data-theme="light"] .tc-pwa-install-close:hover { background: #eceffa; color: #1c2738; }
+.tradeconnect-layout[data-theme="light"] .tc-pwa-install-card h2 { color: #182235; }
+.tradeconnect-layout[data-theme="light"] .tc-pwa-install-description,
+.tradeconnect-layout[data-theme="light"] .tc-pwa-install-steps { color: #59677c; }
+.tradeconnect-layout[data-theme="light"] .tc-pwa-install-secondary {
+  border-color: #dce2ed;
+  background: #fff;
+  color: #526078;
+}
+.tradeconnect-layout[data-theme="light"] .tc-pwa-install-secondary:hover { border-color: #bbc4d4; background: #f5f6fa; color: #1c2738; }
+@keyframes tc-pwa-backdrop-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@media (max-width: 480px) {
+  .tc-pwa-install-card { padding: 26px 22px 22px; }
+  .tc-pwa-install-actions { display: grid; grid-template-columns: 1fr; }
+  .tc-pwa-install-actions button { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tc-pwa-install-dialog::backdrop { animation: none; }
+  .tc-pwa-install-actions button { transition: none; }
+}

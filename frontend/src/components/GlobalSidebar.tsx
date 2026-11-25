@@ -49,6 +49,7 @@ import { prefetchRoute } from '../lib/prefetchRoute';
 import { AiAssistantModal } from './AiAssistantModal';
 import { LanguageSelector } from './LanguageSelector';
 import { PageLoadingSkeleton } from './PageLoadingSkeleton';
+import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
 import './GlobalSidebar.css';
 
@@ -992,6 +993,8 @@ export function GlobalSidebar() {
           </main>
 
         </SidebarInset>
+
+        <PwaInstallPrompt />
 
         {/* ── FAB IA COACH ── */}
         <button
