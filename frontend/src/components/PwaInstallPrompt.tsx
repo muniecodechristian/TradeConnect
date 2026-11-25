@@ -8,9 +8,29 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
+type InstallPromptListener = (event: BeforeInstallPromptEvent | null) => void;
+
 const DISMISSED_UNTIL_KEY = 'tradeconnect-pwa-install-dismissed-until';
 const REMIND_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 const INVITATION_DELAY_MS = 20_000;
+const installPromptListeners = new Set<InstallPromptListener>();
+const appInstalledListeners = new Set<() => void>();
+let deferredInstallPrompt: BeforeInstallPromptEvent | null = null;
+let appWasInstalled = false;
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    deferredInstallPrompt = event as BeforeInstallPromptEvent;
+    installPromptListeners.forEach((listener) => listener(deferredInstallPrompt));
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    appWasInstalled = true;
+    installPromptListeners.forEach((listener) => listener(null));
+    appInstalledListeners.forEach((listener) => listener());
+  });
+}
 
 export function PwaInstallPrompt() {
   const { t } = useTranslation();
@@ -19,27 +39,27 @@ export function PwaInstallPrompt() {
   const [isOpen, setIsOpen] = useState(false);
   const [showInstructions, setShowInstructions] = useState(false);
   const [installError, setInstallError] = useState(false);
+  const [isInstalling, setIsInstalling] = useState(false);
   const [isStandalone, setIsStandalone] = useState(() => (
     typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches
   ));
 
   useEffect(() => {
-    const handleBeforeInstallPrompt = (event: Event) => {
-      event.preventDefault();
-      setInstallPrompt(event as BeforeInstallPromptEvent);
-    };
     const handleAppInstalled = () => {
       setInstallPrompt(null);
       setIsStandalone(true);
       setIsOpen(false);
     };
 
-    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-    window.addEventListener('appinstalled', handleAppInstalled);
+    const handleInstallPrompt = (event: BeforeInstallPromptEvent | null) => setInstallPrompt(event);
+    installPromptListeners.add(handleInstallPrompt);
+    appInstalledListeners.add(handleAppInstalled);
+    if (deferredInstallPrompt) setInstallPrompt(deferredInstallPrompt);
+    if (appWasInstalled) handleAppInstalled();
 
     return () => {
-      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
-      window.removeEventListener('appinstalled', handleAppInstalled);
+      installPromptListeners.delete(handleInstallPrompt);
+      appInstalledListeners.delete(handleAppInstalled);
     };
   }, []);
 
@@ -84,9 +104,11 @@ export function PwaInstallPrompt() {
       return;
     }
 
+    setIsInstalling(true);
     try {
-      await installPrompt.prompt();
-      const { outcome } = await installPrompt.userChoice;
+      const currentPrompt = installPrompt;
+      await currentPrompt.prompt();
+      const { outcome } = await currentPrompt.userChoice;
       setInstallPrompt(null);
       if (outcome === 'accepted') {
         setIsOpen(false);
@@ -95,8 +117,11 @@ export function PwaInstallPrompt() {
       }
     } catch (error) {
       console.error('Could not open the PWA installation prompt.', error);
+      setInstallPrompt(null);
       setInstallError(true);
       setShowInstructions(true);
+    } finally {
+      setIsInstalling(false);
     }
   };
 
@@ -144,7 +169,9 @@ export function PwaInstallPrompt() {
         <div className="tc-pwa-install-actions">
           <button
             autoFocus
+            aria-busy={isInstalling}
             className="tc-pwa-install-primary"
+            disabled={isInstalling}
             onClick={showInstructions ? dismiss : handleInstall}
             type="button"
           >
