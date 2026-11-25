@@ -985,7 +985,7 @@ export function GlobalSidebar() {
           {/* ── PAGE CONTENT ── */}
           <main className="tc-page-content tradeconnect-page-content flex-1 min-w-0 bg-[#070b14]">
             <Suspense fallback={<PageLoadingSkeleton />}>
-              <Outlet context={{ selectedDate, selectedAsset }} />
+              <Outlet context={{ selectedDate, selectedAsset, theme }} />
             </Suspense>
           </main>
 

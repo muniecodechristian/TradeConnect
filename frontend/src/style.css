@@ -8702,3 +8702,35 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
     opacity: .88 !important;
   }
 }
+
+.tradeconnect-layout .trade-journal-shell {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  padding: clamp(12px, 2vw, 24px);
+}
+.tradeconnect-layout .trade-journal-shell .trade-journal-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  color: #ff9aab;
+  border: 1px solid #6b2e3a;
+  border-radius: 8px;
+  background: #2a151b;
+  font-size: 13px;
+}
+.tradeconnect-layout[data-theme="light"] .trade-journal-shell .trade-journal-error {
+  color: #9c2f45;
+  border-color: #efc4cd;
+  background: #fff1f3;
+}
+.tradeconnect-layout .trade-journal-shell .trade-detail-state {
+  display: grid;
+  min-height: 50vh;
+  place-items: center;
+  color: var(--tc-muted);
+  font-size: 14px;
+}
+@media (max-width: 600px) {
+  .tradeconnect-layout .trade-journal-shell { padding: 10px; }
+}
