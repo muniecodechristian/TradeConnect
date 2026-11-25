@@ -54,6 +54,17 @@ const pnlDistribution = [
   { name: 'Pertes', value: 17.6, color: '#f43f5e' },
 ];
 
+// Illustrative 100,000-path simulation using the dashboard's sample win rate and payoff ratio.
+const ruinDrawdownScenarios = [
+  { risk: '0,5%', drawdown20: 0 },
+  { risk: '1%', drawdown20: 0 },
+  { risk: '1,5%', drawdown20: 0.023 },
+  { risk: '2%', drawdown20: 0.304 },
+  { risk: '3%', drawdown20: 6.797 },
+  { risk: '4%', drawdown20: 28.68 },
+  { risk: '5%', drawdown20: 53.219 },
+];
+
 export default function DashboardPage() {
   const shouldReduceMotion = useReducedMotion();
   const { selectedDate, selectedAsset } = useOutletContext<DashboardFilters>();
@@ -430,23 +441,36 @@ export default function DashboardPage() {
           </div>
         </motion.div>
 
-        {/* Banner Motivation / Montagne (col-span-3) */}
-        <div className="dashboard-promo-card col-span-3 bg-[#08172b] border border-[#17385f] p-5 rounded-2xl shadow-lg relative overflow-hidden flex flex-col justify-between">
-          <div className="dashboard-promo-art" aria-hidden="true" />
-          <div className="dashboard-promo-copy relative z-10 space-y-3">
-            <span className="dashboard-promo-eyebrow">TRADECONNECT · TRADING EDGE</span>
-            <span className="text-2xl">❝</span>
-            <h4 className="font-bold text-sm text-white leading-snug">
-              La discipline transforme un plan en résultats.
-            </h4>
-            <p className="text-xs text-slate-400">Continue, tu es sur la bonne voie !</p>
-            <p className="dashboard-promo-message">Analyse mieux. Décide avec méthode. Progresse à chaque trade.</p>
-            <Link className="dashboard-promo-link" to="/analysis/technical">Découvrir mon analyse <span aria-hidden="true">→</span></Link>
+        {/* Risk of ruin, with drawdown stress scenarios by risk per trade */}
+        <motion.div className="col-span-3 bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <span className="text-[9px] uppercase tracking-wider text-slate-400">Probabilité de perdre le compte</span>
+              <div className="mt-1 text-2xl font-bold tracking-tight text-emerald-400">&lt;0,01%</div>
+              <p className="mt-1 text-[9px] leading-relaxed text-slate-400">0 cas sur 100 000 scénarios · risque de 1% par trade · 100 trades</p>
+            </div>
+            <span className="shrink-0 rounded-md border border-slate-700 px-2 py-1 text-[8px] font-semibold text-slate-400">SIMULATION</span>
           </div>
-          <div className="relative z-10 pt-4 flex items-center justify-between">
-            <span className="dashboard-promo-footnote">JOURNAL · ANALYSE · DISCIPLINE</span>
+
+          <p className="mt-2 text-[8px] leading-relaxed text-slate-500">Ruine définie ici comme une baisse de 50% depuis un sommet de capital. La courbe montre le risque d'atteindre −20% de drawdown selon le risque par trade.</p>
+
+          <div className="mt-3 h-28 min-h-28">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={ruinDrawdownScenarios} margin={{ top: 5, right: 3, bottom: 0, left: -22 }}>
+                <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
+                <XAxis dataKey="risk" tick={{ fill: 'var(--chart-axis-color)', fontSize: 8 }} axisLine={false} tickLine={false} />
+                <YAxis domain={[0, 60]} ticks={[0, 20, 40, 60]} tick={{ fill: 'var(--chart-axis-color)', fontSize: 8 }} tickFormatter={(value) => `${value}%`} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${Number(value).toFixed(2)}%`, 'Probabilité de DD ≥20%']} labelFormatter={(label) => `Risque par trade : ${label}`} />
+                <Area type="monotone" dataKey="drawdown20" name="Drawdown ≥20%" stroke="#f59e0b" strokeWidth={2} fill="#f59e0b" fillOpacity={0.16} />
+              </AreaChart>
+            </ResponsiveContainer>
           </div>
-        </div>
+
+          <div className="mt-2 border-t border-slate-800/70 pt-2">
+            <p className="text-[9px] font-medium text-amber-300">À 3% de risque/trade : ~6,8% de risque de drawdown ≥20%.</p>
+            <p className="mt-1 text-[8px] leading-relaxed text-slate-500">Basée sur 62,5% de trades gagnants et gain/perte de 1,55 (40 trades). Suppose des trades indépendants et un risque fixe ; illustration, pas prévision.</p>
+          </div>
+        </motion.div>
 
       </div>
 
