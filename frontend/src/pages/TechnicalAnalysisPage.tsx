@@ -348,15 +348,15 @@ export default function TechnicalAnalysisPage() {
         <KpiCard label="P&L Total" value="+$1,248.50" sub="▲ +12.4% du compte" icon={<Activity size={14} />} iconBg="bg-emerald-500/10 text-emerald-400" valueColor="text-emerald-400" />
         <KpiCard label="Ratio Gain/Perte" value="1.83" sub="▲ +26.2% vs 1.45" icon={<BarChart2 size={14} />} iconBg="bg-blue-500/10 text-blue-400" />
         <KpiCard label="Profit Factor" value="1.74" sub="▲ +9.3% · ≥1.5 Bon" valueColor="text-blue-400" icon={<Gauge size={14} />} iconBg="bg-blue-500/10 text-blue-400" />
-        <KpiCard label="Gain moyen" value="+$49.94" sub="▲ +255.7% vs -$32.17" icon={<TrendingUp size={14} />} iconBg="bg-emerald-500/10 text-emerald-400" valueColor="text-emerald-400" />
+        <KpiCard label="Sharpe" value="0.48" sub="Par trade · non annualisé" subColor="text-amber-400" icon={<Gauge size={14} />} iconBg="bg-blue-500/10 text-blue-400" valueColor="text-white" />
         <KpiCard label="Drawdown max" value="8.7%" sub="▼ -38.7% maîtrisé (-$322.40)" subColor="text-emerald-400" icon={<TrendingDown size={14} />} iconBg="bg-rose-500/10 text-rose-400" />
       </div>
 
       <div className="technical-analysis-secondary-metrics" aria-label="Indicateurs complémentaires">
         <SecondaryMetric label="Risque moyen / trade" value="1.2%" detail="▼ 4.1% du capital" valueClassName="text-rose-400" />
-        <SecondaryMetric label="Précision des signaux" value="68.3%" detail="▲ 11.7% sur la période" valueClassName="text-cyan-400" />
-        <SecondaryMetric label="Trades par jour" value="1.2" detail="Moyenne quotidienne" />
-        <SecondaryMetric label="Rendement moyen" value="+12.6 pips" detail="Par trade" valueClassName="text-emerald-400" />
+        <SecondaryMetric label="Cohérence" value="68.3%" detail="▲ 11.7% sur la période" valueClassName="text-cyan-400" />
+        <SecondaryMetric label="Expectancy" value="+$19.15" detail="Espérance moyenne par trade" valueClassName="text-emerald-400" />
+        <SecondaryMetric label="Facteur de récupération" value="3.87" detail="P&L net / drawdown max" valueClassName="text-emerald-400" />
       </div>
 
       {/* ══════════════════════════════════════════════

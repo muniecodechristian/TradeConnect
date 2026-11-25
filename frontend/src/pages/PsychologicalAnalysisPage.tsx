@@ -69,6 +69,17 @@ const emotionPerformance: EmotionPerformance[] = [
   { emotion: 'anxious', tradeCount: 4, winRate: 25, profitFactor: 0.8, netPnL: -10 },
 ];
 
+const emotionCategories = [
+  'Peur, stress, doute',
+  'Frustration',
+  'Surconfiance',
+  'FOMO',
+  'Impatience / ennui',
+  'Cupidité',
+  'Confiance normale',
+  'Patience, calme',
+];
+
 function formatNetPnL(value: number): string {
   const sign = value >= 0 ? '+' : '−';
   return `${sign}$${Math.abs(value).toLocaleString('en-US', {
@@ -258,15 +269,7 @@ export default function PsychologicalAnalysisPage() {
 
       </div>
 
-      <section aria-labelledby="psychological-execution-title" className="psychological-analysis-execution">
-        <div className="psychological-analysis-execution-heading">
-          <div>
-            <h2 id="psychological-execution-title">Lecture du plan et du risque</h2>
-            <p>Exemples pour illustrer le suivi de votre discipline de trading.</p>
-          </div>
-          <span className="psychological-demo-badge">DONNÉES DÉMO</span>
-        </div>
-
+      <section aria-label="Statistiques de discipline et de risque" className="psychological-analysis-execution">
         <div className="psychological-analysis-execution-cards">
           <div className="psychological-analysis-execution-card bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
             <div className="psychological-execution-label">
@@ -274,7 +277,6 @@ export default function PsychologicalAnalysisPage() {
               <Brain aria-hidden="true" size={16} />
             </div>
             <strong className="psychological-execution-context">Calme + plan respecté</strong>
-            <p>72% de réussite · 18 trades fictifs</p>
           </div>
 
           <div className="psychological-analysis-execution-card bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg">
@@ -283,7 +285,6 @@ export default function PsychologicalAnalysisPage() {
               <CheckCircle2 aria-hidden="true" size={16} />
             </div>
             <strong className="psychological-execution-value">72%</strong>
-            <p>+8 pts sur la période précédente · démo</p>
             <div aria-label="Win rate avec plan respecté : 72%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={72} className="psychological-execution-meter" role="progressbar">
               <span className="psychological-execution-meter-positive" style={{ width: '72%' }} />
             </div>
@@ -295,7 +296,7 @@ export default function PsychologicalAnalysisPage() {
               <Activity aria-hidden="true" size={16} />
             </div>
             <strong className="psychological-execution-value">33%</strong>
-            <p>12 trades fictifs · gardez le risque fixe</p>
+            <p>Conservez un risque fixe sur chaque trade.</p>
             <div aria-label="Win rate sans respect du plan : 33%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={33} className="psychological-execution-meter" role="progressbar">
               <span className="psychological-execution-meter-caution" style={{ width: '33%' }} />
             </div>
@@ -307,8 +308,7 @@ export default function PsychologicalAnalysisPage() {
               <ShieldCheck aria-hidden="true" size={16} />
             </div>
             <strong className="psychological-execution-value">20%</strong>
-            <p>Valeur illustrative, non prédictive</p>
-            <div aria-label="Risque fictif de perte du compte : 20%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={20} className="psychological-execution-meter" role="progressbar">
+            <div aria-label="Risque de perte du compte : 20%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={20} className="psychological-execution-meter" role="progressbar">
               <span className="psychological-execution-meter-risk" style={{ width: '20%' }} />
             </div>
           </div>
@@ -319,8 +319,7 @@ export default function PsychologicalAnalysisPage() {
               <Target aria-hidden="true" size={16} />
             </div>
             <strong className="psychological-execution-value">62%</strong>
-            <p>Scénario fictif si le plan est respecté · sans garantie</p>
-            <div aria-label="Probabilité fictive d’atteindre l’objectif : 62%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={62} className="psychological-execution-meter" role="progressbar">
+            <div aria-label="Probabilité d’atteindre l’objectif : 62%" aria-valuemax={100} aria-valuemin={0} aria-valuenow={62} className="psychological-execution-meter" role="progressbar">
               <span className="psychological-execution-meter-target" style={{ width: '62%' }} />
             </div>
           </div>
@@ -387,16 +386,10 @@ export default function PsychologicalAnalysisPage() {
           </div>
         </div>
 
-        {/* Données fictives par émotion (col-span-4) */}
+        {/* Résultats par émotion (col-span-4) */}
         <div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between">
-          <div className="mb-3 flex items-start justify-between gap-2">
-            <div>
-              <h3 className="text-sm font-bold text-white tracking-wide">Résultats par émotion</h3>
-              <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-                Exemple fictif pour illustrer la comparaison entre vos émotions et vos résultats.
-              </p>
-            </div>
-            <span className="psychological-demo-badge">DÉMO</span>
+          <div className="mb-3">
+            <h3 className="text-sm font-bold text-white tracking-wide">Résultats par émotion</h3>
           </div>
 
           <div className="overflow-x-auto">
@@ -441,7 +434,7 @@ export default function PsychologicalAnalysisPage() {
             </table>
           </div>
           <p className="mt-3 border-t border-slate-800/65 pt-3 text-[10px] leading-relaxed text-slate-500">
-            Valeurs fictives. Le P&amp;L est monétaire ; un multiple R fiable nécessite le risque initial du trade.
+            Le P&amp;L est monétaire ; un multiple R fiable nécessite le risque initial du trade.
           </p>
         </div>
 
@@ -609,6 +602,35 @@ export default function PsychologicalAnalysisPage() {
           </div>
         </div>
 
+      </div>
+
+      <div className="psychological-analysis-emotion-categories grid grid-cols-12 gap-4">
+        <section
+          aria-labelledby="psychological-emotion-categories-title"
+          className="col-span-12 md:col-span-6 xl:col-span-4 bg-[#111827] border border-slate-800/80 rounded-2xl shadow-lg flex flex-col justify-between"
+        >
+          <div className="mb-3">
+            <h3 id="psychological-emotion-categories-title" className="text-sm font-bold text-white tracking-wide">
+              Émotions
+            </h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table aria-label="Liste des émotions" className="psychological-emotion-outcomes-table w-full table-fixed text-left text-[9px] sm:text-[10px]">
+              <thead>
+                <tr className="border-b border-slate-800/80 text-slate-400">
+                  <th scope="col" className="py-2 pr-1 font-medium">Émotion</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/50">
+                {emotionCategories.map((emotion) => (
+                  <tr key={emotion} className="text-slate-300">
+                    <th scope="row" className="py-2.5 pr-1 text-left font-medium">{emotion}</th>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </div>
 
     </div>

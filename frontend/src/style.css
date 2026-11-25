@@ -6085,10 +6085,8 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   color: #202124;
   background: #f7f8f8;
 }
-.tradeconnect-layout[data-theme="light"] .psychological-analysis-execution-heading h2,
 .tradeconnect-layout[data-theme="light"] .psychological-execution-value,
 .tradeconnect-layout[data-theme="light"] .psychological-execution-context { color: #202124; }
-.tradeconnect-layout[data-theme="light"] .psychological-analysis-execution-heading p,
 .tradeconnect-layout[data-theme="light"] .psychological-execution-label,
 .tradeconnect-layout[data-theme="light"] .psychological-analysis-execution-card p { color: #687386; }
 .tradeconnect-layout[data-theme="light"] .psychological-execution-meter { background: #e9ebee; }
@@ -6583,36 +6581,6 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
     #070b14;
 }
 .psychological-analysis-page > * { min-width: 0; margin: 0 !important; }
-.psychological-analysis-execution-heading {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-}
-.psychological-analysis-execution-heading h2 {
-  margin: 0;
-  color: #eef4fa;
-  font-size: 14px;
-  font-weight: 700;
-}
-.psychological-analysis-execution-heading p {
-  margin: 4px 0 0;
-  color: #8fa0b4;
-  font-size: 11px;
-  line-height: 1.5;
-}
-.psychological-demo-badge {
-  flex: 0 0 auto;
-  border: 1px solid #45c39b44;
-  border-radius: 999px;
-  padding: 5px 8px;
-  background: #45c39b12;
-  color: #78ddb6;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: .06em;
-}
 .psychological-analysis-execution-cards {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -6620,6 +6588,10 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 }
 .psychological-analysis-execution-card {
   min-width: 0;
+  border-color: #17385f;
+  border-radius: 12px;
+  background-color: #08172b;
+  box-shadow: 0 8px 24px #02091655;
   animation: technical-card-enter 520ms cubic-bezier(.2, .75, .25, 1) both;
 }
 .psychological-execution-label {
@@ -6676,7 +6648,8 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .psychological-analysis-page > .psychological-analysis-metrics,
 .psychological-analysis-page > .psychological-analysis-trends,
 .psychological-analysis-page > .psychological-analysis-journal,
-.psychological-analysis-page > .psychological-analysis-insights {
+.psychological-analysis-page > .psychological-analysis-insights,
+.psychological-analysis-page > .psychological-analysis-emotion-categories {
   min-width: 0;
   gap: 12px;
 }
@@ -6685,6 +6658,15 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 .psychological-analysis-page > .psychological-analysis-journal > div,
 .psychological-analysis-page > .psychological-analysis-insights > div {
   min-width: 0;
+  border-color: #17385f;
+  border-radius: 12px;
+  background-color: #08172b;
+  box-shadow: 0 8px 24px #02091655;
+  animation: technical-card-enter 520ms cubic-bezier(.2, .75, .25, 1) both;
+}
+.psychological-analysis-page > .psychological-analysis-emotion-categories > section {
+  min-width: 0;
+  padding: 14px;
   border-color: #17385f;
   border-radius: 12px;
   background-color: #08172b;
@@ -6731,14 +6713,14 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   .psychological-analysis-page > .psychological-analysis-trends > :first-child,
   .psychological-analysis-page > .psychological-analysis-trends > :last-child { grid-column: 1 / -1; }
   .psychological-analysis-page > .psychological-analysis-journal,
-  .psychological-analysis-page > .psychological-analysis-insights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .psychological-analysis-page > .psychological-analysis-insights,
+  .psychological-analysis-page > .psychological-analysis-emotion-categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .psychological-analysis-page > .psychological-analysis-journal > :first-child,
   .psychological-analysis-page > .psychological-analysis-insights > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 600px) {
   .psychological-analysis-page { gap: 10px; padding: 10px 9px max(20px, env(safe-area-inset-bottom)); }
   .psychological-analysis-page > .psychological-analysis-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .psychological-analysis-execution-heading { align-items: flex-start; }
   .psychological-analysis-execution-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .psychological-analysis-execution-cards > div { padding: 11px; }
   .psychological-execution-label { min-height: 29px; font-size: 9px; }
@@ -6750,16 +6732,20 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   .psychological-analysis-page > .psychological-analysis-metrics .text-\[11px\] { flex-wrap: wrap; font-size: 9px; }
   .psychological-analysis-page > .psychological-analysis-trends,
   .psychological-analysis-page > .psychological-analysis-journal,
-  .psychological-analysis-page > .psychological-analysis-insights { grid-template-columns: minmax(0, 1fr); gap: 9px; }
+  .psychological-analysis-page > .psychological-analysis-insights,
+  .psychological-analysis-page > .psychological-analysis-emotion-categories { grid-template-columns: minmax(0, 1fr); gap: 9px; }
   .psychological-analysis-page > .psychological-analysis-trends > *,
   .psychological-analysis-page > .psychological-analysis-journal > *,
-  .psychological-analysis-page > .psychological-analysis-insights > * { grid-column: 1 / -1; }
+  .psychological-analysis-page > .psychological-analysis-insights > *,
+  .psychological-analysis-page > .psychological-analysis-emotion-categories > * { grid-column: 1 / -1; }
   .psychological-analysis-page :is(.psychological-analysis-trends, .psychological-analysis-journal, .psychological-analysis-insights) > div { padding: 12px; border-radius: 10px; }
+  .psychological-analysis-page > .psychological-analysis-emotion-categories > section { padding: 12px; border-radius: 10px; }
   .psychological-analysis-trends > :first-child > div:first-child { flex-wrap: wrap; gap: 8px; }
   .psychological-analysis-page > .psychological-analysis-metrics > div,
   .psychological-analysis-page > .psychological-analysis-trends > div,
   .psychological-analysis-page > .psychological-analysis-journal > div,
   .psychological-analysis-page > .psychological-analysis-insights > div { animation-name: psych-card-mobile-left; }
+  .psychological-analysis-page > .psychological-analysis-emotion-categories > section { animation-name: psych-card-mobile-left; }
   .psychological-analysis-page > .psychological-analysis-metrics > :nth-child(even),
   .psychological-analysis-page > .psychological-analysis-trends > :nth-child(even),
   .psychological-analysis-page > .psychological-analysis-journal > :nth-child(even),
@@ -6782,7 +6768,8 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   .psychological-analysis-page > .psychological-analysis-metrics > div,
   .psychological-analysis-page > .psychological-analysis-trends > div,
   .psychological-analysis-page > .psychological-analysis-journal > div,
-  .psychological-analysis-page > .psychological-analysis-insights > div {
+  .psychological-analysis-page > .psychological-analysis-insights > div,
+  .psychological-analysis-page > .psychological-analysis-emotion-categories > section {
     animation-duration: .01ms;
     animation-iteration-count: 1;
   }
