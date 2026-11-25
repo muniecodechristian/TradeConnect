@@ -1,7 +1,9 @@
 import { Activity, ArrowLeft, BarChart3, Brain, ShieldCheck } from 'lucide-react';
 import { SignIn, SignUp } from '@clerk/react';
 import { Link, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import TradingBackground from '../components/TradingBackground';
+import { LanguageSelector } from '../components/LanguageSelector';
 
 const authAppearance = {
   variables: {
@@ -41,13 +43,14 @@ const authAppearance = {
 };
 
 const onboardingSteps = [
-  { icon: ShieldCheck, title: 'Créez votre compte', detail: 'Inscription sécurisée avec Clerk' },
-  { icon: BarChart3, title: 'Configurez votre espace', detail: 'Ajoutez vos trades à votre rythme' },
-  { icon: Brain, title: 'Suivez votre progression', detail: 'Analysez votre processus et vos habitudes' },
+  { icon: ShieldCheck, titleKey: 'auth.stepAccount', detailKey: 'auth.stepSecure' },
+  { icon: BarChart3, titleKey: 'auth.stepWorkspace', detailKey: 'auth.stepTrades' },
+  { icon: Brain, titleKey: 'auth.stepProgress', detailKey: 'auth.stepHabits' },
 ];
 
 export function AuthPage() {
   const isRegister = useLocation().pathname.startsWith('/register');
+  const { t } = useTranslation();
 
   return (
     <main className="auth-page-container">
@@ -55,38 +58,37 @@ export function AuthPage() {
       <div className={`auth-experience ${isRegister ? 'auth-experience-register' : 'auth-experience-login'}`}>
         <section className="auth-story-panel">
           <div className="auth-story-glow" />
-          <Link className="auth-back-link" to="/"><ArrowLeft size={14} /> Retour au site</Link>
+          <Link className="auth-back-link" to="/"><ArrowLeft size={14} /> {t('auth.back')}</Link>
           <div className="auth-story-content">
             <Link aria-label="TradeConnect, accueil" className="auth-brand" to="/">
               <span className="brand-mark"><Activity size={21} strokeWidth={2.5} /></span>
               <span className="brand-title">trade<span className="brand-light">connect</span></span>
             </Link>
             <div className="auth-story-message">
-              <div className="auth-story-kicker"><Activity size={13} /> JOURNAL DE TRADING · ANALYSE · DISCIPLINE</div>
-              <h1>{isRegister ? 'Le prochain chapitre de votre trading commence ici.' : 'Ravi de vous retrouver.'}</h1>
-              <p>{isRegister
-                ? 'Créez votre espace pour journaliser vos trades et mieux comprendre votre processus.'
-                : 'Retrouvez votre journal, vos analyses et votre progression au même endroit.'}</p>
+              <div className="auth-story-kicker"><Activity size={13} /> {t('auth.kicker')}</div>
+              <h1>{isRegister ? t('auth.registerTitle') : t('auth.loginTitle')}</h1>
+              <p>{isRegister ? t('auth.registerBody') : t('auth.loginBody')}</p>
             </div>
             <div className="auth-steps">
-              {onboardingSteps.map(({ icon: Icon, title, detail }, index) => (
-                <div className={`auth-step ${index === 0 ? 'current' : ''}`} key={title}>
+              {onboardingSteps.map(({ icon: Icon, titleKey, detailKey }, index) => (
+                <div className={`auth-step ${index === 0 ? 'current' : ''}`} key={titleKey}>
                   <span className="auth-step-number">{index === 0 ? <CheckMark /> : index + 1}</span>
                   <span className="auth-step-icon"><Icon size={15} /></span>
-                  <span className="auth-step-copy"><strong>{title}</strong><small>{detail}</small></span>
+                  <span className="auth-step-copy"><strong>{t(titleKey)}</strong><small>{t(detailKey)}</small></span>
                 </div>
               ))}
             </div>
           </div>
-          <div className="auth-story-footer"><ShieldCheck size={14} /> Vos identifiants sont gérés par Clerk. Votre mot de passe n’est pas stocké par TradeConnect.</div>
+          <div className="auth-story-footer"><ShieldCheck size={14} /> {t('auth.credentials')}</div>
         </section>
 
-        <section aria-label={isRegister ? 'Créer un compte' : 'Se connecter'} className="auth-form-panel">
+        <section aria-label={isRegister ? t('auth.createAccount') : t('auth.signIn')} className="auth-form-panel">
+          <LanguageSelector />
           <div className="auth-mobile-brand"><Activity size={19} /><span>Trade<span>Connect</span></span></div>
           <div className="auth-form-heading">
-            <span className="auth-form-kicker">{isRegister ? 'REJOIGNEZ TRADECONNECT' : 'VOTRE ESPACE TRADECONNECT'}</span>
-            <h2>{isRegister ? 'Créer un compte' : 'Connexion'}</h2>
-            <p>{isRegister ? 'Quelques instants pour créer votre espace de trading.' : 'Connectez-vous pour retrouver votre espace de trading.'}</p>
+            <span className="auth-form-kicker">{isRegister ? t('auth.createAccount').toLocaleUpperCase() : t('auth.signIn').toLocaleUpperCase()}</span>
+            <h2>{isRegister ? t('auth.createAccount') : t('auth.signIn')}</h2>
+            <p>{isRegister ? t('auth.registerPrompt') : t('auth.loginPrompt')}</p>
           </div>
           <div className="auth-clerk-widget">
             {isRegister ? (

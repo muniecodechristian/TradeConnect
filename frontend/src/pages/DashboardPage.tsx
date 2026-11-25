@@ -1,5 +1,6 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { Link, useOutletContext } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   Area,
   AreaChart,
@@ -15,6 +16,7 @@ import {
   YAxis,
 } from 'recharts';
 import { AssetIllustration } from '../components/AssetIllustration';
+import { getIntlLocale } from '../i18n';
 
 const capitalHistory = [
   { date: '2026-09-01', balance: 4120, equity: 4080 },
@@ -67,13 +69,14 @@ const ruinDrawdownScenarios = [
 
 export default function DashboardPage() {
   const shouldReduceMotion = useReducedMotion();
+  const { t, i18n } = useTranslation();
   const { selectedDate, selectedAsset } = useOutletContext<DashboardFilters>();
   const visibleCapitalHistory = capitalHistory.filter((entry) => entry.date <= selectedDate);
   const visibleAssetDistribution = selectedAsset === 'ALL'
     ? assetDistribution
     : assetDistribution.filter((entry) => entry.name === selectedAsset);
   const selectedAssets = selectedAsset === 'ALL' ? assetSymbols : [selectedAsset];
-  const formatChartDate = (date: string) => new Intl.DateTimeFormat('fr-FR', {
+  const formatChartDate = (date: string) => new Intl.DateTimeFormat(getIntlLocale(i18n.resolvedLanguage ?? 'fr'), {
     day: '2-digit',
     month: 'short',
     timeZone: 'UTC',
@@ -87,7 +90,7 @@ export default function DashboardPage() {
         {/* Card 1: Solde actuel */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.000, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Solde actuel</span>
+            <span className="text-xs font-medium">{t('dashboard.currentBalance')}</span>
             <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
@@ -98,7 +101,7 @@ export default function DashboardPage() {
             <div className="text-xl font-bold tracking-tight text-white">$5,230.00</div>
             <div className="flex items-center gap-1 text-[11px] text-emerald-400 font-medium mt-1">
               <span>▲ +12.4%</span>
-              <span className="text-slate-500">vs période précédente</span>
+              <span className="text-slate-500">{t('dashboard.previousPeriod')}</span>
             </div>
           </div>
         </motion.div>
@@ -106,7 +109,7 @@ export default function DashboardPage() {
         {/* Card 2: P&L Total */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.055, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">P&L Total</span>
+            <span className="text-xs font-medium">{t('dashboard.totalPnl')}</span>
             <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -117,7 +120,7 @@ export default function DashboardPage() {
             <div className="text-xl font-bold tracking-tight text-emerald-400">+$1,248.50</div>
             <div className="flex items-center gap-1 text-[11px] text-emerald-400 font-medium mt-1">
               <span>▲ +12.4%</span>
-              <span className="text-slate-500">vs période précédente</span>
+              <span className="text-slate-500">{t('dashboard.previousPeriod')}</span>
             </div>
           </div>
         </motion.div>
@@ -125,7 +128,7 @@ export default function DashboardPage() {
         {/* Card 3: Taux de réussite */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.110, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Taux de réussite</span>
+            <span className="text-xs font-medium">{t('dashboard.winRate')}</span>
             <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -149,7 +152,7 @@ export default function DashboardPage() {
         {/* Card 4: Profit factor */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.165, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Profit factor</span>
+            <span className="text-xs font-medium">{t('dashboard.profitFactor')}</span>
             <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
@@ -158,14 +161,14 @@ export default function DashboardPage() {
           </div>
           <div>
             <div className="text-xl font-bold tracking-tight text-emerald-400">4.67</div>
-            <div className="text-[11px] text-slate-400 mt-1">Gains bruts ÷ pertes brutes</div>
+            <div className="text-[11px] text-slate-400 mt-1">{t('dashboard.grossProfitLoss')}</div>
           </div>
         </motion.div>
 
         {/* Card 5: Ratio Risk/Reward */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.220, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Ratio Risk/Reward</span>
+            <span className="text-xs font-medium">{t('dashboard.riskReward')}</span>
             <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
@@ -174,14 +177,14 @@ export default function DashboardPage() {
           </div>
           <div className="flex items-end justify-between">
             <div className="text-xl font-bold tracking-tight text-white">1.83</div>
-            <span className="text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-medium">Moyen</span>
+            <span className="text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-medium">{t('dashboard.moderate')}</span>
           </div>
         </motion.div>
 
         {/* Card 6: Taux de FOMO */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl flex flex-col justify-between shadow-lg relative overflow-hidden" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.275, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-xs font-medium">Taux de FOMO</span>
+            <span className="text-xs font-medium">{t('dashboard.fomoRate')}</span>
             <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center">
               <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -192,7 +195,7 @@ export default function DashboardPage() {
             <div className="text-xl font-bold tracking-tight text-white">22%</div>
             <div className="flex items-center gap-1 text-[11px] text-emerald-400 font-medium mt-1">
               <span>▼ -14%</span>
-              <span className="text-slate-500">vs période précédente</span>
+              <span className="text-slate-500">{t('dashboard.previousPeriod')}</span>
             </div>
           </div>
         </motion.div>
@@ -205,7 +208,7 @@ export default function DashboardPage() {
         {/* Évolution du capital (col-span-5) */}
         <motion.div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.330, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-sm font-bold text-white tracking-wide">Évolution du capital</h3>
+            <h3 className="text-sm font-bold text-white tracking-wide">{t('dashboard.capitalEvolution')}</h3>
             <span className="text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-md font-semibold">▲ +12.4%</span>
           </div>
 
@@ -232,12 +235,12 @@ export default function DashboardPage() {
                 <YAxis domain={[3500, 6000]} hide />
                 <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`$${Number(value).toLocaleString()}`, '']} />
                 {visibleCapitalHistory.length > 0 && <>
-                  <Area type="monotone" data={visibleCapitalHistory} dataKey="balance" name="Solde" stroke="#10b981" strokeWidth={2.5} fill="url(#capitalGradient)" />
-                  <Area type="monotone" data={visibleCapitalHistory} dataKey="equity" name="Équité" stroke="#06b6d4" strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
+                  <Area type="monotone" data={visibleCapitalHistory} dataKey="balance" name={t('dashboard.balance')} stroke="#10b981" strokeWidth={2.5} fill="url(#capitalGradient)" />
+                  <Area type="monotone" data={visibleCapitalHistory} dataKey="equity" name={t('dashboard.equity')} stroke="#06b6d4" strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
                 </>}
               </AreaChart>
             </ResponsiveContainer>
-            {visibleCapitalHistory.length === 0 && <div className="dashboard-chart-empty">Aucune donnée avant cette date.</div>}
+            {visibleCapitalHistory.length === 0 && <div className="dashboard-chart-empty">{t('dashboard.noDataBeforeDate')}</div>}
           </div>
 
           <div className="flex justify-between text-[10px] text-slate-500 pt-2 border-t border-slate-800/60">
@@ -247,7 +250,7 @@ export default function DashboardPage() {
 
         {/* Répartition des trades (col-span-3) */}
         <motion.div className="col-span-3 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.385, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition des trades</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.tradeDistribution')}</h3>
           <div className="relative h-36">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -259,7 +262,7 @@ export default function DashboardPage() {
             </ResponsiveContainer>
             <div className="absolute inset-0 grid place-content-center text-center pointer-events-none">
               <div className="text-xl font-bold text-white">40</div>
-              <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">Trades</div>
+              <div className="text-[10px] text-slate-400 uppercase tracking-wider font-medium">{t('dashboard.trades')}</div>
             </div>
           </div>
 
@@ -267,14 +270,14 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-cyan-400"></span>
-                <span className="text-slate-300">Gagnants</span>
+                <span className="text-slate-300">{t('dashboard.winners')}</span>
               </div>
               <span className="font-semibold text-white">25 (62.5%)</span>
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-rose-500"></span>
-                <span className="text-slate-300">Perdants</span>
+                <span className="text-slate-300">{t('dashboard.losers')}</span>
               </div>
               <span className="font-semibold text-white">15 (37.5%)</span>
             </div>
@@ -283,7 +286,7 @@ export default function DashboardPage() {
 
         {/* Meilleurs actifs (col-span-2) */}
         <motion.div className="col-span-2 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.440, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-4">{selectedAsset === 'ALL' ? 'Meilleurs actifs' : `Actif sélectionné · ${selectedAsset}`}</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-4">{selectedAsset === 'ALL' ? t('dashboard.topAssets') : t('dashboard.selectedAsset', { asset: selectedAsset })}</h3>
           <div className="space-y-4 text-xs">
             {assetDistribution.filter((asset) => selectedAssets.includes(asset.name)).map((asset) => (
               <div key={asset.name}>
@@ -302,14 +305,14 @@ export default function DashboardPage() {
 
         {/* Performance par session (col-span-2) */}
         <motion.div className="col-span-2 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.495, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-2">Performance par session</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-2">{t('dashboard.sessionPerformance')}</h3>
           <div className="h-36 border-b border-slate-800/60">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[{ session: 'Asie', winrate: 12 }, { session: 'Londres', winrate: 34 }, { session: 'New York', winrate: 54 }]} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+              <BarChart data={[{ session: t('dashboard.asia'), winrate: 12 }, { session: t('dashboard.london'), winrate: 34 }, { session: t('dashboard.newYork'), winrate: 54 }]} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
                 <XAxis dataKey="session" tick={{ fill: 'var(--chart-axis-color)', fontSize: 9 }} axisLine={false} tickLine={false} />
                 <YAxis hide domain={[0, 60]} />
-                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, 'Winrate']} />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, t('dashboard.winRate')]} />
                 <Bar dataKey="winrate" radius={[5, 5, 0, 0]}>
                   <Cell fill="#38bdf8" />
                   <Cell fill="#f59e0b" />
@@ -320,15 +323,15 @@ export default function DashboardPage() {
           </div>
           <div className="grid grid-cols-3 text-center text-[10px] text-slate-400 pt-3">
             <div>
-              <div className="font-semibold text-white">Asie</div>
+              <div className="font-semibold text-white">{t('dashboard.asia')}</div>
               <div className="text-cyan-400 font-bold mt-0.5">12%</div>
             </div>
             <div>
-              <div className="font-semibold text-white">Londres</div>
+              <div className="font-semibold text-white">{t('dashboard.london')}</div>
               <div className="text-amber-400 font-bold mt-0.5">34%</div>
             </div>
             <div>
-              <div className="font-semibold text-white">New York</div>
+              <div className="font-semibold text-white">{t('dashboard.newYork')}</div>
               <div className="text-purple-400 font-bold mt-0.5">54%</div>
             </div>
           </div>
@@ -341,18 +344,18 @@ export default function DashboardPage() {
 
         {/* Derniers trades ($) (col-span-5) */}
         <motion.div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-4">Derniers trades ($)</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-4">{t('dashboard.latestTrades')} ($)</h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="text-slate-400 border-b border-slate-800/80 pb-2">
-                  <th className="pb-2.5 font-medium">Date / Heure</th>
-                  <th className="pb-2.5 font-medium">Paire</th>
-                  <th className="pb-2.5 font-medium">Sens</th>
-                  <th className="pb-2.5 font-medium">Résultat</th>
-                  <th className="pb-2.5 font-medium">R/R</th>
+                  <th className="pb-2.5 font-medium">{t('dashboard.dateTime')}</th>
+                  <th className="pb-2.5 font-medium">{t('dashboard.pair')}</th>
+                  <th className="pb-2.5 font-medium">{t('dashboard.direction')}</th>
+                  <th className="pb-2.5 font-medium">{t('dashboard.result')}</th>
+                  <th className="pb-2.5 font-medium">{t('dashboard.rr')}</th>
                   <th className="pb-2.5 font-medium text-right">
-                    <Link className="text-cyan-400 hover:text-cyan-300" to="/trades">Voir tout →</Link>
+                    <Link className="text-cyan-400 hover:text-cyan-300" to="/trades">{t('dashboard.seeAll')} →</Link>
                   </th>
                 </tr>
               </thead>
@@ -363,7 +366,7 @@ export default function DashboardPage() {
                   <td className="py-2.5"><span className="text-emerald-400 font-bold text-[11px]">BUY</span></td>
                   <td className="py-2.5 text-emerald-400">+48.20$</td>
                   <td className="py-2.5">1:2.1</td>
-                  <td className="py-2.5 text-right font-semibold text-emerald-400">+48.20$</td>
+                  <td className="py-2.5 text-right font-semibold"><Link className="text-cyan-400 hover:text-cyan-300" to="/trades">{t('dashboard.viewDetail')}</Link></td>
                 </tr>
                 <tr>
                   <td className="py-2.5 text-[11px] text-slate-400">25 Sep 2025 10:12</td>
@@ -371,7 +374,7 @@ export default function DashboardPage() {
                   <td className="py-2.5"><span className="text-rose-500 font-bold text-[11px]">SELL</span></td>
                   <td className="py-2.5 text-rose-400">-22.50$</td>
                   <td className="py-2.5">1:1.2</td>
-                  <td className="py-2.5 text-right font-semibold text-rose-400">-22.50$</td>
+                  <td className="py-2.5 text-right font-semibold"><Link className="text-cyan-400 hover:text-cyan-300" to="/trades">{t('dashboard.viewDetail')}</Link></td>
                 </tr>
                 <tr>
                   <td className="py-2.5 text-[11px] text-slate-400">24 Sep 2025 16:45</td>
@@ -379,7 +382,7 @@ export default function DashboardPage() {
                   <td className="py-2.5"><span className="text-emerald-400 font-bold text-[11px]">BUY</span></td>
                   <td className="py-2.5 text-emerald-400">+64.30$</td>
                   <td className="py-2.5">1:2.8</td>
-                  <td className="py-2.5 text-right font-semibold text-emerald-400">+64.30$</td>
+                  <td className="py-2.5 text-right font-semibold"><Link className="text-cyan-400 hover:text-cyan-300" to="/trades">{t('dashboard.viewDetail')}</Link></td>
                 </tr>
                 <tr>
                   <td className="py-2.5 text-[11px] text-slate-400">23 Sep 2025 11:30</td>
@@ -387,7 +390,7 @@ export default function DashboardPage() {
                   <td className="py-2.5"><span className="text-rose-500 font-bold text-[11px]">SELL</span></td>
                   <td className="py-2.5 text-emerald-400">+37.10$</td>
                   <td className="py-2.5">1:1.8</td>
-                  <td className="py-2.5 text-right font-semibold text-emerald-400">+37.10$</td>
+                  <td className="py-2.5 text-right font-semibold"><Link className="text-cyan-400 hover:text-cyan-300" to="/trades">{t('dashboard.viewDetail')}</Link></td>
                 </tr>
                 <tr>
                   <td className="py-2.5 text-[11px] text-slate-400">22 Sep 2025 15:20</td>
@@ -395,7 +398,7 @@ export default function DashboardPage() {
                   <td className="py-2.5"><span className="text-emerald-400 font-bold text-[11px]">BUY</span></td>
                   <td className="py-2.5 text-rose-400">-18.40$</td>
                   <td className="py-2.5">1:1.3</td>
-                  <td className="py-2.5 text-right font-semibold text-rose-400">-18.40$</td>
+                  <td className="py-2.5 text-right font-semibold"><Link className="text-cyan-400 hover:text-cyan-300" to="/trades">{t('dashboard.viewDetail')}</Link></td>
                 </tr>
               </tbody>
             </table>
@@ -403,39 +406,39 @@ export default function DashboardPage() {
         </motion.div>
 
         {/* Statistiques globales (col-span-4) */}
-        <motion.div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Statistiques globales</h3>
+        <motion.div className="col-span-4 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.globalStats')}</h3>
           <div className="grid grid-cols-4 gap-3 text-xs">
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
-              <div className="text-[11px] text-slate-400 mb-1">Total trades</div>
+              <div className="text-[11px] text-slate-400 mb-1">{t('dashboard.totalTrades')}</div>
               <div className="text-lg font-bold text-white">{visibleAssetDistribution.length === 1 ? `${visibleAssetDistribution[0].value}%` : '40'}</div>
             </div>
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
-              <div className="text-[11px] text-slate-400 mb-1">Gagnants</div>
+              <div className="text-[11px] text-slate-400 mb-1">{t('dashboard.winners')}</div>
               <div className="text-lg font-bold text-emerald-400">25</div>
             </div>
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
-              <div className="text-[11px] text-slate-400 mb-1">Perdants</div>
+              <div className="text-[11px] text-slate-400 mb-1">{t('dashboard.losers')}</div>
               <div className="text-lg font-bold text-rose-500">15</div>
             </div>
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
-              <div className="text-[11px] text-slate-400 mb-1">Winrate</div>
+              <div className="text-[11px] text-slate-400 mb-1">{t('dashboard.winRate')}</div>
               <div className="text-lg font-bold text-cyan-400">62.5%</div>
             </div>
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
-              <div className="text-[11px] text-slate-400 mb-1">R/R moyen</div>
+              <div className="text-[11px] text-slate-400 mb-1">{t('dashboard.averageRR')}</div>
               <div className="text-lg font-bold text-white">1.83</div>
             </div>
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
-              <div className="text-[11px] text-slate-400 mb-1">P&L moyen</div>
+              <div className="text-[11px] text-slate-400 mb-1">{t('dashboard.averagePnl')}</div>
               <div className="text-base font-bold text-emerald-400">+$49.94</div>
             </div>
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
-              <div className="text-[11px] text-slate-400 mb-1">Perte moyenne</div>
+              <div className="text-[11px] text-slate-400 mb-1">{t('dashboard.averageLoss')}</div>
               <div className="text-base font-bold text-rose-400">-$32.17</div>
             </div>
             <div className="bg-[#0b101c] border border-slate-800/80 p-3 rounded-xl">
-              <div className="text-[11px] text-slate-400 mb-1">Durée moyenne</div>
+              <div className="text-[11px] text-slate-400 mb-1">{t('dashboard.averageDuration')}</div>
               <div className="text-sm font-bold text-white">2h 14m</div>
             </div>
           </div>
@@ -445,14 +448,14 @@ export default function DashboardPage() {
         <motion.div className="col-span-3 bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-start justify-between gap-2">
             <div>
-              <span className="text-[9px] uppercase tracking-wider text-slate-400">Probabilité de perdre le compte</span>
-              <div className="mt-1 text-2xl font-bold tracking-tight text-emerald-400">&lt;0,01%</div>
-              <p className="mt-1 text-[9px] leading-relaxed text-slate-400">0 cas sur 100 000 scénarios · risque de 1% par trade · 100 trades</p>
+              <span className="text-[9px] uppercase tracking-wider text-slate-400">{t('dashboard.accountRiskTitle')}</span>
+              <div className="mt-1 text-2xl font-bold tracking-tight text-emerald-400">{t('dashboard.ruinProbability')}</div>
+              <p className="mt-1 text-[9px] leading-relaxed text-slate-400">{t('dashboard.ruinAssumption')}</p>
             </div>
-            <span className="shrink-0 rounded-md border border-slate-700 px-2 py-1 text-[8px] font-semibold text-slate-400">SIMULATION</span>
+            <span className="shrink-0 rounded-md border border-slate-700 px-2 py-1 text-[8px] font-semibold text-slate-400">{t('dashboard.riskEstimate')}</span>
           </div>
 
-          <p className="mt-2 text-[8px] leading-relaxed text-slate-500">Ruine définie ici comme une baisse de 50% depuis un sommet de capital. La courbe montre le risque d'atteindre −20% de drawdown selon le risque par trade.</p>
+          <p className="mt-2 text-[8px] leading-relaxed text-slate-500">{t('dashboard.ruinDescription')} {t('dashboard.drawdownCurve')}</p>
 
           <div className="mt-3 h-28 min-h-28">
             <ResponsiveContainer width="100%" height="100%">
@@ -460,15 +463,15 @@ export default function DashboardPage() {
                 <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
                 <XAxis dataKey="risk" tick={{ fill: 'var(--chart-axis-color)', fontSize: 8 }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, 60]} ticks={[0, 20, 40, 60]} tick={{ fill: 'var(--chart-axis-color)', fontSize: 8 }} tickFormatter={(value) => `${value}%`} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${Number(value).toFixed(2)}%`, 'Probabilité de DD ≥20%']} labelFormatter={(label) => `Risque par trade : ${label}`} />
-                <Area type="monotone" dataKey="drawdown20" name="Drawdown ≥20%" stroke="#f59e0b" strokeWidth={2} fill="#f59e0b" fillOpacity={0.16} />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${Number(value).toFixed(2)}%`, t('dashboard.drawdownTooltip')]} labelFormatter={(label) => `${t('dashboard.riskPerTrade')} : ${label}`} />
+                <Area type="monotone" dataKey="drawdown20" name={t('dashboard.drawdownTooltip')} stroke="#f59e0b" strokeWidth={2} fill="#f59e0b" fillOpacity={0.16} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
 
           <div className="mt-2 border-t border-slate-800/70 pt-2">
-            <p className="text-[9px] font-medium text-amber-300">À 3% de risque/trade : ~6,8% de risque de drawdown ≥20%.</p>
-            <p className="mt-1 text-[8px] leading-relaxed text-slate-500">Basée sur 62,5% de trades gagnants et gain/perte de 1,55 (40 trades). Suppose des trades indépendants et un risque fixe ; illustration, pas prévision.</p>
+            <p className="text-[9px] font-medium text-amber-300">{t('dashboard.atThreePercent')}</p>
+            <p className="mt-1 text-[8px] leading-relaxed text-slate-500">{t('dashboard.simulationDisclaimer')}</p>
           </div>
         </motion.div>
 
@@ -479,7 +482,7 @@ export default function DashboardPage() {
 
         {/* Répartition du P&L */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition du P&L</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.pnlBreakdown')}</h3>
           <div className="relative h-28">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
@@ -491,7 +494,7 @@ export default function DashboardPage() {
             </ResponsiveContainer>
             <div className="absolute inset-0 grid place-content-center text-center pointer-events-none">
               <div className="text-sm font-bold text-emerald-400">$1,248.50</div>
-              <div className="text-[9px] text-slate-400 uppercase tracking-wider">P&L total</div>
+              <div className="text-[9px] text-slate-400 uppercase tracking-wider">{t('dashboard.totalPnl')}</div>
             </div>
           </div>
 
@@ -499,7 +502,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
-                <span className="text-slate-300">Gains</span>
+                <span className="text-slate-300">{t('dashboard.gains')}</span>
               </div>
               <div className="text-right">
                 <span className="font-semibold text-white">82.4%</span>
@@ -509,7 +512,7 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                <span className="text-slate-300">Pertes</span>
+                <span className="text-slate-300">{t('dashboard.losses')}</span>
               </div>
               <div className="text-right">
                 <span className="font-semibold text-white">17.6%</span>
@@ -521,7 +524,7 @@ export default function DashboardPage() {
 
         {/* Performance par stratégie */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-4">Performance par stratégie</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-4">{t('dashboard.strategyPerformance')}</h3>
           <div className="space-y-3 text-xs">
             <div>
               <div className="flex justify-between mb-1">
@@ -574,19 +577,19 @@ export default function DashboardPage() {
 
         {/* Répartition des paires */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition des paires</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.pairDistribution')}</h3>
           <div className="relative h-32">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={visibleAssetDistribution} dataKey="value" nameKey="name" innerRadius={34} outerRadius={50} paddingAngle={2}>
                   {visibleAssetDistribution.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
                 </Pie>
-                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, 'Trades']} />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, t('dashboard.trades')]} />
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 grid place-content-center text-center pointer-events-none">
               <div className="text-lg font-bold text-white">{visibleAssetDistribution.length === 1 ? `${visibleAssetDistribution[0].value}%` : '40'}</div>
-              <div className="text-[9px] text-slate-400 uppercase tracking-wider">{visibleAssetDistribution.length === 1 ? 'du journal' : 'Trades'}</div>
+              <div className="text-[9px] text-slate-400 uppercase tracking-wider">{visibleAssetDistribution.length === 1 ? t('dashboard.shareOfJournal') : t('dashboard.trades')}</div>
             </div>
           </div>
 
@@ -602,13 +605,13 @@ export default function DashboardPage() {
 
         {/* Graphique des résultats par type de trade */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-2">Graphique des résultats par type de trade</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-2">{t('dashboard.pnlBySide')}</h3>
           <div className="h-28 border-b border-slate-800/60">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={[{ side: 'Acheteur', winrate: 52 }, { side: 'Vendeur', winrate: 48 }]} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
+              <BarChart data={[{ side: t('dashboard.buyer'), winrate: 52 }, { side: t('dashboard.seller'), winrate: 48 }]} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                 <XAxis dataKey="side" tick={{ fill: 'var(--chart-axis-color)', fontSize: 10 }} axisLine={false} tickLine={false} />
                 <YAxis hide domain={[0, 60]} />
-                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, 'Winrate']} />
+                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, t('dashboard.winRate')]} />
                 <Bar dataKey="winrate" radius={[5, 5, 0, 0]}>
                   <Cell fill="#10b981" />
                   <Cell fill="#f43f5e" />
@@ -617,13 +620,13 @@ export default function DashboardPage() {
             </ResponsiveContainer>
           </div>
           <div className="pt-3 space-y-1 text-xs">
-            <div className="text-[11px] font-semibold text-slate-400 mb-1">R/R par type</div>
+            <div className="text-[11px] font-semibold text-slate-400 mb-1">{t('dashboard.rrByType')}</div>
             <div className="flex justify-between items-center text-slate-300">
-              <span className="flex items-center gap-1 text-emerald-400">↗ Acheteur</span>
+              <span className="flex items-center gap-1 text-emerald-400">↗ {t('dashboard.buyer')}</span>
               <span className="font-bold text-white">1.9</span>
             </div>
             <div className="flex justify-between items-center text-slate-300">
-              <span className="flex items-center gap-1 text-rose-400">↘ Vendeur</span>
+              <span className="flex items-center gap-1 text-rose-400">↘ {t('dashboard.seller')}</span>
               <span className="font-bold text-white">1.7</span>
             </div>
           </div>
@@ -636,10 +639,10 @@ export default function DashboardPage() {
 
         {/* Analyse du comportement de trading (col-span-1) */}
         <motion.div className="col-span-1 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Analyse du comportement de trading</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.behaviorAnalysis')}</h3>
           <div className="grid grid-cols-5 gap-3">
             <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
-              <div className="text-[11px] text-slate-400">Taux de respect du plan</div>
+              <div className="text-[11px] text-slate-400">{t('dashboard.planAdherence')}</div>
               <div>
                 <div className="text-xl font-bold text-white">78%</div>
                 <div className="text-[10px] text-emerald-400 font-semibold mt-0.5">▲ 12%</div>
@@ -649,7 +652,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
-              <div className="text-[11px] text-slate-400">Taux de sur-trading</div>
+              <div className="text-[11px] text-slate-400">{t('dashboard.overtrading')}</div>
               <div>
                 <div className="text-xl font-bold text-white">18%</div>
                 <div className="text-[10px] text-rose-400 font-semibold mt-0.5">▼ -6%</div>
@@ -659,7 +662,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
-              <div className="text-[11px] text-slate-400">Contrôle émotionnel</div>
+              <div className="text-[11px] text-slate-400">{t('dashboard.emotionalControl')}</div>
               <div>
                 <div className="text-xl font-bold text-white">71%</div>
                 <div className="text-[10px] text-emerald-400 font-semibold mt-0.5">▲ +9%</div>
@@ -669,7 +672,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
-              <div className="text-[11px] text-slate-400">Taux de FOMO</div>
+              <div className="text-[11px] text-slate-400">{t('dashboard.fomoRate')}</div>
               <div>
                 <div className="text-xl font-bold text-white">22%</div>
                 <div className="text-[10px] text-rose-400 font-semibold mt-0.5">▼ -14%</div>
@@ -679,7 +682,7 @@ export default function DashboardPage() {
               </div>
             </div>
             <div className="bg-[#0b101c] p-3 rounded-xl border border-slate-800/80 flex flex-col justify-between">
-              <div className="text-[11px] text-slate-400">Taux de revenge trading</div>
+              <div className="text-[11px] text-slate-400">{t('dashboard.revengeTrading')}</div>
               <div>
                 <div className="text-xl font-bold text-white">12%</div>
                 <div className="text-[10px] text-rose-400 font-semibold mt-0.5">▼ -8%</div>
@@ -694,22 +697,22 @@ export default function DashboardPage() {
 
         {/* Force psychologique */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Force psychologique</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.psychologicalStrength')}</h3>
           <div className="space-y-3 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-2">✓ Discipline</span>
+              <span className="text-slate-300 flex items-center gap-2">✓ {t('dashboard.discipline')}</span>
               <span className="font-bold text-emerald-400">82%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-2">✓ Gestion du risque</span>
+              <span className="text-slate-300 flex items-center gap-2">✓ {t('dashboard.riskManagement')}</span>
               <span className="font-bold text-emerald-400">76%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-2">✓ Patience</span>
+              <span className="text-slate-300 flex items-center gap-2">✓ {t('dashboard.patience')}</span>
               <span className="font-bold text-emerald-400">71%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-2">✓ Analyse technique</span>
+              <span className="text-slate-300 flex items-center gap-2">✓ {t('dashboard.technicalAnalysis')}</span>
               <span className="font-bold text-emerald-400">68%</span>
             </div>
           </div>
@@ -718,22 +721,22 @@ export default function DashboardPage() {
 
         {/* Faiblesse psychologique */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
-          <h3 className="text-sm font-bold text-white tracking-wide mb-3">Faiblesse psychologique</h3>
+          <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.psychologicalWeakness')}</h3>
           <div className="space-y-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-slate-300 flex items-center gap-2">✕ FOMO</span>
               <span className="font-bold text-rose-400">42%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-2">✕ Impulsivité</span>
+              <span className="text-slate-300 flex items-center gap-2">✕ {t('dashboard.impulsivity')}</span>
               <span className="font-bold text-rose-400">38%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-2">✕ Stress</span>
+              <span className="text-slate-300 flex items-center gap-2">✕ {t('dashboard.stress')}</span>
               <span className="font-bold text-rose-400">34%</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-slate-300 flex items-center gap-2">✕ Sur-trading</span>
+              <span className="text-slate-300 flex items-center gap-2">✕ {t('dashboard.overtrading')}</span>
               <span className="font-bold text-rose-400">22%</span>
             </div>
           </div>

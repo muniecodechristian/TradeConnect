@@ -24,6 +24,7 @@ import {
   type Time,
   type UTCTimestamp,
 } from 'lightweight-charts';
+import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
 import './BacktestPage.css';
 
@@ -128,6 +129,7 @@ function CandleChart({
   drawings: ChartDrawing[];
   onAddDrawing: (drawing: ChartDrawing) => void;
 }) {
+  const { t } = useTranslation();
   const chartElement = useRef<HTMLDivElement>(null);
   const [chartState, setChartState] = useState<ChartState | null>(null);
   const [plotSize, setPlotSize] = useState<PlotSize>({ width: 0, height: 0 });
@@ -338,23 +340,23 @@ function CandleChart({
 
   return (
     <div className="backtest-chart-area">
-      <div ref={chartElement} className="backtest-chart-canvas" aria-label="Graphique en chandeliers" />
+      <div ref={chartElement} className="backtest-chart-canvas" aria-label={t('backtest.chart')} />
       <svg
         className={`backtest-drawing-layer ${drawingTool === 'cursor' ? '' : 'is-active'}`}
         width={plotSize.width}
         height={plotSize.height}
-        aria-label="Couche des outils de tracé"
+        aria-label={t('backtest.drawingLayer')}
         onPointerDown={onDrawingPointerDown}
         onPointerMove={onDrawingPointerMove}
         onPointerLeave={() => { if (draftStart) setDraftEnd(null); }}
       >
         {displayedDrawings.map(renderDrawing)}
       </svg>
-      {loading && <div className="backtest-chart-state">Chargement des données marché…</div>}
+      {loading && <div className="backtest-chart-state">{t('backtest.marketDataLoading')}</div>}
       {error && (
         <div className="backtest-chart-state error">
           <span>{error}</span>
-          <button type="button" onClick={onRetry}>Réessayer</button>
+          <button type="button" onClick={onRetry}>{t('backtest.retry')}</button>
         </div>
       )}
     </div>
@@ -362,6 +364,7 @@ function CandleChart({
 }
 
 export default function BacktestPage() {
+  const { t, i18n } = useTranslation();
   const [symbol, setSymbol] = useState('BTCUSDT');
   const [symbolInput, setSymbolInput] = useState('BTCUSDT');
   const [timeframe, setTimeframe] = useState<MarketTimeframe>('1h');
@@ -425,7 +428,7 @@ export default function BacktestPage() {
         const nextCandles = data.candles
           .filter((candle) => Number.isFinite(candle.time) && Number.isFinite(candle.close))
           .sort((left, right) => left.time - right.time);
-        if (nextCandles.length === 0) throw new Error('Aucune bougie disponible pour cette paire.');
+        if (nextCandles.length === 0) throw new Error(i18n.t('backtest.noCandlesForPair'));
         setCandles(nextCandles);
         setLoadedDataKey(requestKey);
       } catch (loadError) {
@@ -439,14 +442,14 @@ export default function BacktestPage() {
           && typeof responseMessage === 'string'
           && responseMessage.toLowerCase().includes('finnhub')
         ) {
-          setError('Finnhub a refusé la clé API. Vérifiez FINNHUB_API_KEY côté backend et l’accès de votre offre aux bougies Forex/métaux.');
+          setError(i18n.t('backtest.finnhubKeyError'));
         } else if (status === 401) {
-          setError('L’API marché refuse la requête publique. Vérifiez le déploiement du backend.');
+          setError(i18n.t('backtest.unauthorizedMarketError'));
         } else {
           const statusLabel = status ? ` (HTTP ${status})` : '';
           setError(loadError instanceof Error && !axios.isAxiosError(loadError)
             ? loadError.message
-            : `API marché indisponible${statusLabel}. Vérifiez le backend et réessayez.`);
+            : i18n.t('backtest.marketUnavailableError', { status: statusLabel }));
         }
         setCandles([]);
         setLoadedDataKey(requestKey);
@@ -458,7 +461,7 @@ export default function BacktestPage() {
 
     void loadCandles();
     return () => controller.abort();
-  }, [reloadKey, symbol, timeframe]);
+  }, [i18n, reloadKey, symbol, timeframe]);
 
   useEffect(() => {
     if (loading || candles.length === 0) return;
@@ -588,16 +591,16 @@ export default function BacktestPage() {
   function simulateOrder() {
     const quoteAmount = Number(amount);
     if (!latestPrice || !Number.isFinite(quoteAmount) || quoteAmount <= 0) {
-      setTradeFeedback('Saisissez un montant valide et attendez le prix du marché.');
+      setTradeFeedback(t('backtest.invalidAmount'));
       return;
     }
     if (!Number.isFinite(previewPrice) || !previewPrice || previewPrice <= 0) {
-      setTradeFeedback('Saisissez un prix limite valide.');
+      setTradeFeedback(t('backtest.invalidLimitPrice'));
       return;
     }
     const slippagePercent = Number(slippage);
     if (!Number.isFinite(slippagePercent) || slippagePercent < 0 || slippagePercent > 10) {
-      setTradeFeedback('Le slippage doit être compris entre 0 et 10 %.');
+      setTradeFeedback(t('backtest.slippageRange'));
       return;
     }
     const slippageFactor = orderType === 'market' ? 1 + (side === 'buy' ? 1 : -1) * slippagePercent / 100 : 1;
@@ -610,13 +613,13 @@ export default function BacktestPage() {
       amount: quoteAmount,
     }, ...current]);
     setActiveTab('simulations');
-    setTradeFeedback(`Simulation ${side === 'buy' ? 'achat' : 'vente'} enregistrée localement.`);
+    setTradeFeedback(t('backtest.simulationSaved', { side: t(side === 'buy' ? 'backtest.buy' : 'backtest.sell').toLowerCase() }));
   }
 
   function applySymbol(value: string) {
     const nextSymbol = value.trim().toUpperCase();
     if (!/^[A-Z0-9]{5,20}$/.test(nextSymbol)) {
-      setError('Utilisez un symbole valide, par exemple BTCUSDT, EURUSD ou XAUUSD.');
+      setError(t('backtest.invalidSymbol'));
       return;
     }
     setSymbolInput(nextSymbol);
@@ -625,43 +628,45 @@ export default function BacktestPage() {
   }
 
   return (
-    <section className="backtest-page" aria-label="Backtest trading view">
+    <section className="backtest-page" aria-label={t('backtest.view')}>
       <div className="backtest-shell">
         <header className="backtest-topbar">
           <label className="backtest-pair-select">
-            <span>Paire</span>
+            <span>{t('backtest.pair')}</span>
             <select
-              aria-label="Choisir un actif ou une paire"
+              aria-label={t('backtest.choosePair')}
               value={symbol}
               onChange={(event) => applySymbol(event.target.value)}
             >
-              {!allPairs.includes(symbol) && <option value={symbol}>{symbol} · personnalisée</option>}
-              <optgroup label="Crypto · Binance">
+              {!allPairs.includes(symbol) && <option value={symbol}>{symbol} · {t('backtest.custom')}</option>}
+              <optgroup label={t('backtest.crypto')}>
                 {cryptoPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
               </optgroup>
-              <optgroup label="Forex · Finnhub">
+              <optgroup label={t('backtest.forex')}>
                 {forexPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
               </optgroup>
-              <optgroup label="Métaux · Finnhub">
+              <optgroup label={t('backtest.metals')}>
                 {metalPairs.map((pair) => <option value={pair} key={pair}>{pair}</option>)}
               </optgroup>
             </select>
           </label>
           <form className="backtest-search-box" onSubmit={(event) => { event.preventDefault(); applySymbol(symbolInput); }}>
             <Search className="backtest-search-icon" size={14} />
-            <input aria-label="Symbole de marché" value={symbolInput} onChange={(event) => setSymbolInput(event.target.value)} />
-            <button type="submit" className="backtest-search-shortcut" aria-label="Charger la paire"><ArrowUpRight size={13} /></button>
+            <input aria-label={t('backtest.marketSymbol')} value={symbolInput} onChange={(event) => setSymbolInput(event.target.value)} />
+            <button type="submit" className="backtest-search-shortcut" aria-label={t('backtest.loadPair')}><ArrowUpRight size={13} /></button>
           </form>
           <span className={`backtest-source-label is-${liveStatus}`} title={`${marketSource} · ${liveStatus}`}>
             <i /> {liveStatus === 'live'
-              ? 'Temps réel'
+              ? t('backtest.live')
               : liveStatus === 'historical'
-                ? 'Données historiques'
+                ? t('backtest.historical')
                 : liveStatus === 'paused'
-                  ? 'En pause'
+                  ? t('backtest.paused')
                   : liveStatus === 'offline'
-                    ? 'Hors ligne'
-                    : 'Connexion…'}
+                    ? t('backtest.offline')
+                    : liveStatus === 'reconnecting'
+                      ? t('backtest.reconnecting')
+                      : t('backtest.connecting')}
           </span>
         </header>
 
@@ -683,24 +688,24 @@ export default function BacktestPage() {
               </div>
 
               <div className="backtest-metrics">
-                <div className="metric"><span>Intervalle</span><strong>{timeframe}</strong></div>
-                <div className="metric"><span>Chandelles</span><strong>{candles.length}</strong></div>
+                <div className="metric"><span>{t('backtest.range')}</span><strong>{timeframe}</strong></div>
+                <div className="metric"><span>{t('backtest.candles')}</span><strong>{candles.length}</strong></div>
               </div>
             </div>
 
             <div className={`backtest-chart-panel${isChartFullscreen ? ' is-fullscreen' : ''}`}>
-              <div className="backtest-chart-tools" role="toolbar" aria-label="Outils de tracé">
-                <button type="button" className={drawingTool === 'cursor' ? 'active' : ''} aria-label="Curseur" title="Curseur" aria-pressed={drawingTool === 'cursor'} onClick={() => setDrawingTool('cursor')}><Crosshair size={15} /></button>
-                <button type="button" className={drawingTool === 'trendline' ? 'active' : ''} aria-label="Tracer une trendline" title="Trendline · deux points" aria-pressed={drawingTool === 'trendline'} onClick={() => setDrawingTool('trendline')}><TrendingUp size={15} /></button>
-                <button type="button" className={drawingTool === 'fibonacci' ? 'active' : ''} aria-label="Tracer Fibonacci" title="Retracements de Fibonacci · deux points" aria-pressed={drawingTool === 'fibonacci'} onClick={() => setDrawingTool('fibonacci')}><Sigma size={15} /></button>
-                <button type="button" className={drawingTool === 'horizontal' ? 'active' : ''} aria-label="Tracer un niveau horizontal" title="Niveau horizontal · un point" aria-pressed={drawingTool === 'horizontal'} onClick={() => setDrawingTool('horizontal')}><Minus size={15} /></button>
+              <div className="backtest-chart-tools" role="toolbar" aria-label={t('backtest.drawingTools')}>
+                <button type="button" className={drawingTool === 'cursor' ? 'active' : ''} aria-label={t('backtest.cursor')} title={t('backtest.cursor')} aria-pressed={drawingTool === 'cursor'} onClick={() => setDrawingTool('cursor')}><Crosshair size={15} /></button>
+                <button type="button" className={drawingTool === 'trendline' ? 'active' : ''} aria-label={t('backtest.trendline')} title={t('backtest.trendlineTitle')} aria-pressed={drawingTool === 'trendline'} onClick={() => setDrawingTool('trendline')}><TrendingUp size={15} /></button>
+                <button type="button" className={drawingTool === 'fibonacci' ? 'active' : ''} aria-label={t('backtest.fibonacci')} title={t('backtest.fibonacciTitle')} aria-pressed={drawingTool === 'fibonacci'} onClick={() => setDrawingTool('fibonacci')}><Sigma size={15} /></button>
+                <button type="button" className={drawingTool === 'horizontal' ? 'active' : ''} aria-label={t('backtest.horizontal')} title={t('backtest.horizontalTitle')} aria-pressed={drawingTool === 'horizontal'} onClick={() => setDrawingTool('horizontal')}><Minus size={15} /></button>
                 <span className="backtest-tool-divider" />
-                <button type="button" aria-label={isChartFullscreen ? 'Réduire le graphique' : 'Agrandir le graphique'} title={isChartFullscreen ? 'Réduire le graphique' : 'Agrandir le graphique'} onClick={() => setIsChartFullscreen((value) => !value)}>
+                <button type="button" aria-label={isChartFullscreen ? t('backtest.minimizeChart') : t('backtest.enlargeChart')} title={isChartFullscreen ? t('backtest.minimizeChart') : t('backtest.enlargeChart')} onClick={() => setIsChartFullscreen((value) => !value)}>
                   {isChartFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
                 </button>
-                <button type="button" aria-label="Effacer tous les tracés" title="Effacer tous les tracés" disabled={drawings.length === 0} onClick={() => setDrawings([])}><Trash2 size={14} /></button>
+                <button type="button" aria-label={t('backtest.clearDrawings')} title={t('backtest.clearDrawings')} disabled={drawings.length === 0} onClick={() => setDrawings([])}><Trash2 size={14} /></button>
               </div>
-              <div className="backtest-timeframes" role="group" aria-label="Intervalle du graphique">
+              <div className="backtest-timeframes" role="group" aria-label={t('backtest.chartIntervals')}>
                 {timeframes.map((interval) => (
                   <button type="button" key={interval} className={timeframe === interval ? 'active' : ''} onClick={() => setTimeframe(interval)}>
                     {interval}
@@ -720,12 +725,12 @@ export default function BacktestPage() {
               />
             </div>
 
-            <div className="backtest-table-header" role="tablist" aria-label="Données du backtest">
+            <div className="backtest-table-header" role="tablist" aria-label={t('pages.backtest.title')}>
               <button type="button" role="tab" aria-selected={activeTab === 'candles'} className={activeTab === 'candles' ? 'active' : ''} onClick={() => setActiveTab('candles')}>
-                Bougies <span>{candles.length}</span>
+                {t('backtest.candleData')} <span>{candles.length}</span>
               </button>
               <button type="button" role="tab" aria-selected={activeTab === 'simulations'} className={activeTab === 'simulations' ? 'active' : ''} onClick={() => setActiveTab('simulations')}>
-                Simulations <span>{orders.length}</span>
+                {t('backtest.simulations')} <span>{orders.length}</span>
               </button>
             </div>
 
@@ -733,11 +738,11 @@ export default function BacktestPage() {
               <table className="backtest-table">
                 {activeTab === 'candles' ? (
                   <>
-                    <thead><tr><th>Heure</th><th>Ouverture</th><th>Plus haut</th><th>Plus bas</th><th>Clôture</th><th>Volume</th></tr></thead>
+                    <thead><tr><th>{t('backtest.time')}</th><th>{t('backtest.open')}</th><th>{t('backtest.high')}</th><th>{t('backtest.low')}</th><th>{t('backtest.close')}</th><th>{t('backtest.volume')}</th></tr></thead>
                     <tbody>
                       {candles.slice(-10).reverse().map((candle) => (
                         <tr key={candle.time}>
-                          <td>{new Date(candle.time * 1000).toLocaleString('fr-FR', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
+                          <td>{new Date(candle.time * 1000).toLocaleString(i18n.resolvedLanguage, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
                           <td>{candle.open.toLocaleString('en-US', { maximumFractionDigits: 6 })}</td>
                           <td className="positive">{candle.high.toLocaleString('en-US', { maximumFractionDigits: 6 })}</td>
                           <td className="negative">{candle.low.toLocaleString('en-US', { maximumFractionDigits: 6 })}</td>
@@ -745,23 +750,23 @@ export default function BacktestPage() {
                           <td>{candle.volume.toLocaleString('en-US', { maximumFractionDigits: 3 })}</td>
                         </tr>
                       ))}
-                      {!loading && candles.length === 0 && <tr><td colSpan={6}>Aucune donnée à afficher.</td></tr>}
+                      {!loading && candles.length === 0 && <tr><td colSpan={6}>{t('backtest.noData')}</td></tr>}
                     </tbody>
                   </>
                 ) : (
                   <>
-                    <thead><tr><th>Heure</th><th>Sens</th><th>Montant {quoteCurrency}</th><th>Prix estimé</th><th>Type</th></tr></thead>
+                    <thead><tr><th>{t('backtest.time')}</th><th>{t('backtest.side')}</th><th>{t('backtest.amount')} {quoteCurrency}</th><th>{t('backtest.estimatedPrice')}</th><th>{t('backtest.type')}</th></tr></thead>
                     <tbody>
                       {orders.map((order) => (
                         <tr key={order.id}>
-                          <td>{new Date(order.time).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
-                          <td className={order.side === 'buy' ? 'positive' : 'negative'}>{order.side === 'buy' ? 'Achat' : 'Vente'}</td>
-                          <td>{order.amount.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} {quoteCurrency}</td>
+                          <td>{new Date(order.time).toLocaleTimeString(i18n.resolvedLanguage, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
+                          <td className={order.side === 'buy' ? 'positive' : 'negative'}>{t(order.side === 'buy' ? 'backtest.buy' : 'backtest.sell')}</td>
+                          <td>{order.amount.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 2 })} {quoteCurrency}</td>
                           <td>{formatMarketPrice(symbol, order.price)}</td>
-                          <td>Simulation</td>
+                          <td>{t('backtest.simulation')}</td>
                         </tr>
                       ))}
-                      {orders.length === 0 && <tr><td colSpan={5}>Aucune simulation. Le ticket ne passe aucun ordre réel.</td></tr>}
+                      {orders.length === 0 && <tr><td colSpan={5}>{t('backtest.noSimulations')}</td></tr>}
                     </tbody>
                   </>
                 )}
@@ -772,85 +777,85 @@ export default function BacktestPage() {
           <aside className="backtest-side-panel">
             <div className="trade-card">
               <div className="trade-card-header">
-                <button type="button" className={side === 'buy' ? 'active' : ''} aria-pressed={side === 'buy'} onClick={() => { setSide('buy'); setTradeFeedback(''); }}>Acheter</button>
-                <button type="button" className={side === 'sell' ? 'active sell-active' : ''} aria-pressed={side === 'sell'} onClick={() => { setSide('sell'); setTradeFeedback(''); }}>Vendre</button>
+                <button type="button" className={side === 'buy' ? 'active' : ''} aria-pressed={side === 'buy'} onClick={() => { setSide('buy'); setTradeFeedback(''); }}>{t('backtest.buy')}</button>
+                <button type="button" className={side === 'sell' ? 'active sell-active' : ''} aria-pressed={side === 'sell'} onClick={() => { setSide('sell'); setTradeFeedback(''); }}>{t('backtest.sell')}</button>
               </div>
 
               <div className="trade-card-body">
                 <div className="trade-title-row">
-                  <span>{side === 'buy' ? 'Simulation d’achat' : 'Simulation de vente'}</span>
+                  <span>{t(side === 'buy' ? 'backtest.buySimulation' : 'backtest.sellSimulation')}</span>
                   <span>{symbol}</span>
                 </div>
 
                 <label className="trade-field">
-                  <span>Montant en {quoteCurrency}</span>
+                  <span>{t('backtest.amountIn', { currency: quoteCurrency })}</span>
                   <div className="field-box">
-                    <input aria-label={`Montant simulé en ${quoteCurrency}`} type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} />
+                    <input aria-label={t('backtest.amountIn', { currency: quoteCurrency })} type="number" min="1" step="1" value={amount} onChange={(event) => setAmount(event.target.value)} />
                     <span>{quoteCurrency}</span>
                   </div>
                 </label>
 
                 <div className="trade-range-row">
-                  <button type="button" onClick={() => { setAmount('100'); setTradeFeedback(''); }}><RotateCcw size={11} /> Réinitialiser</button>
-                  <div className="range-scale" role="group" aria-label="Montants prédéfinis">
+                  <button type="button" onClick={() => { setAmount('100'); setTradeFeedback(''); }}><RotateCcw size={11} /> {t('backtest.reset')}</button>
+                  <div className="range-scale" role="group" aria-label={t('backtest.presetAmounts')}>
                     {[50, 100, 250, 500].map((preset) => (
                       <button type="button" key={preset} className={Number(amount) === preset ? 'active' : ''} onClick={() => setAmount(String(preset))}>{preset}</button>
                     ))}
                   </div>
                 </div>
 
-                <div className="trade-order-type" role="group" aria-label="Type d’ordre simulé">
-                  <button type="button" className={orderType === 'market' ? 'active' : ''} onClick={() => setOrderType('market')}>Marché</button>
-                  <button type="button" className={orderType === 'limit' ? 'active' : ''} onClick={() => setOrderType('limit')}>Limite</button>
+                <div className="trade-order-type" role="group" aria-label={t('backtest.orderType')}>
+                  <button type="button" className={orderType === 'market' ? 'active' : ''} onClick={() => setOrderType('market')}>{t('backtest.market')}</button>
+                  <button type="button" className={orderType === 'limit' ? 'active' : ''} onClick={() => setOrderType('limit')}>{t('backtest.limit')}</button>
                 </div>
 
                 {orderType === 'limit' && (
                   <label className="trade-field">
-                    <span>Prix limite</span>
+                    <span>{t('backtest.limitPrice')}</span>
                     <div className="field-box">
-                      <input aria-label="Prix limite" type="number" min="0" step="any" value={limitPrice || (latestPrice ? String(latestPrice) : '')} onChange={(event) => setLimitPrice(event.target.value)} />
+                      <input aria-label={t('backtest.limitPrice')} type="number" min="0" step="any" value={limitPrice || (latestPrice ? String(latestPrice) : '')} onChange={(event) => setLimitPrice(event.target.value)} />
                       <span>{quoteCurrency}</span>
                     </div>
                   </label>
                 )}
 
                 <button type="button" className="trade-toggle" aria-expanded={advancedOpen} onClick={() => setAdvancedOpen((open) => !open)}>
-                  <span>Réglages avancés</span>{advancedOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                  <span>{t('backtest.advancedSettings')}</span>{advancedOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                 </button>
 
                 {advancedOpen && (
                   <div className="trade-advanced-fields">
-                    <label className="trade-field"><span>Slippage maximal (%)</span><input aria-label="Slippage maximal en pourcentage" type="number" min="0" max="10" step="0.1" value={slippage} onChange={(event) => setSlippage(event.target.value)} /></label>
-                    <div className="trade-estimate"><span>Quantité estimée</span><strong>{previewPrice ? `${(Number(amount) / previewPrice).toLocaleString('en-US', { maximumSignificantDigits: 7 })} ${symbol.endsWith('USDT') ? symbol.slice(0, -4) : symbol.slice(0, 3)}` : '—'}</strong></div>
+                    <label className="trade-field"><span>{t('backtest.maxSlippage')}</span><input aria-label={t('backtest.maxSlippage')} type="number" min="0" max="10" step="0.1" value={slippage} onChange={(event) => setSlippage(event.target.value)} /></label>
+                    <div className="trade-estimate"><span>{t('backtest.estimatedQuantity')}</span><strong>{previewPrice ? `${(Number(amount) / previewPrice).toLocaleString(i18n.resolvedLanguage, { maximumSignificantDigits: 7 })} ${symbol.endsWith('USDT') ? symbol.slice(0, -4) : symbol.slice(0, 3)}` : '—'}</strong></div>
                   </div>
                 )}
 
                 <button type="button" className={`buy-button ${side === 'sell' ? 'sell-button' : ''}`} onClick={simulateOrder}>
-                  {side === 'buy' ? 'Simuler l’achat' : 'Simuler la vente'}
+                  {t(side === 'buy' ? 'backtest.buySimulation' : 'backtest.sellSimulation')}
                 </button>
                 {tradeFeedback && <p className="trade-feedback" role="status">{tradeFeedback}</p>}
-                <p className="simulation-note">Simulation locale uniquement · aucun ordre réel envoyé.</p>
+                <p className="simulation-note">{t('backtest.localSimulation')}</p>
               </div>
             </div>
 
             <div className="stats-card">
               <div className="stats-grid">
-                <div><span>Variation</span><strong className={periodChange !== null && periodChange < 0 ? 'negative' : 'positive'}>{periodChange === null ? '—' : `${periodChange >= 0 ? '+' : ''}${periodChange.toFixed(2)}%`}</strong></div>
-                <div><span>Plus haut</span><strong>{periodHigh?.toLocaleString('en-US', { maximumFractionDigits: 5 }) ?? '—'}</strong></div>
-                <div><span>Plus bas</span><strong>{periodLow?.toLocaleString('en-US', { maximumFractionDigits: 5 }) ?? '—'}</strong></div>
-                <div><span>Volume</span><strong>{totalVolume.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 2 })}</strong></div>
+                <div><span>{t('backtest.variation')}</span><strong className={periodChange !== null && periodChange < 0 ? 'negative' : 'positive'}>{periodChange === null ? '—' : `${periodChange >= 0 ? '+' : ''}${periodChange.toFixed(2)}%`}</strong></div>
+                <div><span>{t('backtest.high')}</span><strong>{periodHigh?.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 5 }) ?? '—'}</strong></div>
+                <div><span>{t('backtest.low')}</span><strong>{periodLow?.toLocaleString(i18n.resolvedLanguage, { maximumFractionDigits: 5 }) ?? '—'}</strong></div>
+                <div><span>{t('backtest.volume')}</span><strong>{totalVolume.toLocaleString(i18n.resolvedLanguage, { notation: 'compact', maximumFractionDigits: 2 })}</strong></div>
               </div>
 
               <div className="stats-list">
-                <div><span>Chandelles</span><strong>{candles.length}</strong></div>
-                <div><span>Haussières</span><strong>{bullishCount}</strong></div>
-                <div><span>Baissières</span><strong>{candles.length - bullishCount}</strong></div>
+                <div><span>{t('backtest.candles')}</span><strong>{candles.length}</strong></div>
+                <div><span>{t('backtest.bullishCount')}</span><strong>{bullishCount}</strong></div>
+                <div><span>{t('backtest.bearishCount')}</span><strong>{candles.length - bullishCount}</strong></div>
               </div>
 
               <div className="mini-progress">
-                <div className="progress-labels"><span>Part de chandelles haussières</span><span>{bullishRatio}%</span></div>
+                <div className="progress-labels"><span>{t('backtest.bullishShare')}</span><span>{bullishRatio}%</span></div>
                 <div className="progress-bar"><span className="buy" style={{ width: `${bullishRatio}%` }} /></div>
-                <div className="progress-meta"><span>{bullishCount} haussières</span><span>{candles.length - bullishCount} baissières</span></div>
+                <div className="progress-meta"><span>{bullishCount} {t('backtest.bullish')}</span><span>{candles.length - bullishCount} {t('backtest.bearish')}</span></div>
               </div>
             </div>
           </aside>

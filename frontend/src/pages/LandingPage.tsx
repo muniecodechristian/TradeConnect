@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   ArrowRight,
@@ -16,15 +16,10 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import TradingBackground from '../components/TradingBackground';
+import { LanguageSelector } from '../components/LanguageSelector';
 import { TestimonialsSection } from '../components/TestimonialsSection';
-
-const heroPhrases = [
-  'tableur.',
-  'suivi dispersé.',
-  'historique flou.',
-  'journal incomplet.',
-];
 
 const markets = [
   { symbol: 'XAUUSD', name: 'Or', icons: [{ src: '/markets/gold.svg', alt: 'Or' }, { src: '/markets/us.svg', alt: 'Dollar américain' }] },
@@ -35,9 +30,17 @@ const markets = [
 ];
 
 function useTypingHeadline() {
+  const { t, i18n } = useTranslation();
+  const heroPhrases = useMemo(() => [
+    t('landing.phraseSpreadsheet'),
+    t('landing.phraseScattered'),
+    t('landing.phraseHistory'),
+    t('landing.phraseIncomplete'),
+  ], [i18n.resolvedLanguage, t]);
   const [text, setText] = useState(heroPhrases[0]);
 
   useEffect(() => {
+    setText(heroPhrases[0]);
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       let phraseIndex = 0;
       const intervalId = window.setInterval(() => {
@@ -77,7 +80,7 @@ function useTypingHeadline() {
 
     timeoutId = window.setTimeout(tick, 1900);
     return () => window.clearTimeout(timeoutId);
-  }, []);
+  }, [heroPhrases]);
 
   return text;
 }
@@ -234,6 +237,7 @@ function AiInsightIllustration() {
 }
 
 export function LandingPage() {
+  const { t } = useTranslation();
   useLandingScrollReveal();
   const heroText = useTypingHeadline();
   const [showBackToTop, setShowBackToTop] = useState(false);
@@ -251,13 +255,14 @@ export function LandingPage() {
       <header className="landing-header">
         <Brand />
         <nav aria-label="Navigation du site" className="landing-nav">
-          <a href="#features">Fonctionnalités</a>
-          <a href="#apercu">Aperçu</a>
-          <a href="#faq">FAQ</a>
+          <a href="#features">{t('landing.navFeatures')}</a>
+          <a href="#apercu">{t('landing.navPreview')}</a>
+          <a href="#faq">{t('landing.navFaq')}</a>
         </nav>
         <div className="landing-header-actions">
-          <Link className="landing-login-link" to="/login">Se connecter</Link>
-          <Link className="landing-header-cta" to="/register">Créer un compte <ArrowRight size={14} /></Link>
+          <LanguageSelector />
+          <Link className="landing-login-link" to="/login">{t('landing.signIn')}</Link>
+          <Link className="landing-header-cta" to="/register">{t('landing.signUp')} <ArrowRight size={14} /></Link>
         </div>
       </header>
 
@@ -266,18 +271,18 @@ export function LandingPage() {
         <div className="landing-hero-orbit landing-hero-orbit-one" />
         <div className="landing-hero-orbit landing-hero-orbit-two" />
         <div className="landing-hero-content">
-          <div className="landing-pill"><span /> JOURNAL DE TRADING · ANALYSE · DISCIPLINE</div>
+          <div className="landing-pill"><span /> {t('landing.heroKicker')}</div>
           <h1>
-            Votre trading mérite<br />
+            {t('landing.heroTitle')}<br />
             mieux qu’un <span aria-hidden="true" className="landing-hero-typing">{heroText}</span>
-            <span className="landing-hero-sr-only">tableur.</span>
+            <span className="landing-hero-sr-only">{t('landing.srSpreadsheet')}</span>
           </h1>
-          <p>Un espace clair pour suivre vos trades, comprendre vos habitudes et progresser avec méthode. Vos données, votre rythme, votre plan.</p>
+          <p>{t('landing.heroBody')}</p>
           <div className="landing-hero-actions">
-            <Link className="landing-button landing-button-light" to="/register">Commencer gratuitement <ArrowRight size={16} /></Link>
-            <a className="landing-button landing-button-quiet" href="#apercu">Découvrir la plateforme <ChevronDown size={15} /></a>
+            <Link className="landing-button landing-button-light" to="/register">{t('landing.startFree')} <ArrowRight size={16} /></Link>
+            <a className="landing-button landing-button-quiet" href="#apercu">{t('landing.discover')} <ChevronDown size={15} /></a>
           </div>
-          <div className="landing-trust-note"><ShieldCheck size={14} /> Un journal construit autour de vos décisions, pas de promesses de gains.</div>
+          <div className="landing-trust-note"><ShieldCheck size={14} /> {t('landing.trustNote')}</div>
         </div>
         <a aria-label="Découvrir les fonctionnalités" className="landing-scroll-cue" href="#features"><span /> DéFILER POUR DÉCOUVRIR</a>
       </section>

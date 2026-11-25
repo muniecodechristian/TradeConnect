@@ -21,6 +21,7 @@ import {
   LayoutDashboard,
   House,
   BarChart2,
+  Brain,
   DollarSign,
   Wrench,
   FileText,
@@ -40,30 +41,33 @@ import {
   UsersRound,
 } from 'lucide-react';
 import { useClerk } from '@clerk/react';
+import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../store/useAuthStore';
+import { getIntlLocale } from '../i18n';
 import { AiAssistantModal } from './AiAssistantModal';
+import { LanguageSelector } from './LanguageSelector';
 import './GlobalSidebar.css';
 
 /* ─────────────────────────────────────────────────────────────
    PAGE METADATA
 ───────────────────────────────────────────────────────────── */
-const pageDetails: Record<string, { title: string; subtitle: string }> = {
-  '/dashboard':              { title: 'Dashboard',                   subtitle: "Vue d'ensemble de votre performance et de votre progression." },
-  '/analysis/technical':     { title: 'Analyse Technique Avancée',  subtitle: 'Analyse détaillée de vos performances basées sur les indicateurs techniques.' },
-  '/analysis/psychological': { title: 'Analyse psychologique',       subtitle: 'Analyse de tes émotions et de ta discipline.' },
-  '/trades':                 { title: 'Liste de Trade',              subtitle: 'Consultez vos trades.' },
-  '/trades/new':             { title: 'Ajouter un Trade',            subtitle: 'Ajoutez un trade à votre journal.' },
-  '/trades/import':          { title: 'Télécharger des Trades',      subtitle: 'Importez vos trades.' },
-  '/tools/calendar':         { title: 'Calendrier',                  subtitle: 'Calendrier de trading.' },
-  '/tools/news':             { title: 'News',                        subtitle: 'Actualités des marchés.' },
-  '/tools/calculator':       { title: 'Calculateur (Lot x Swap)',    subtitle: 'Outils de calcul pour vos trades.' },
-  '/tools/prices':           { title: 'Prix et Comparaisons',        subtitle: 'Prix et comparaisons des marchés.' },
-  '/tools/backtest':         { title: 'Backtest',                    subtitle: 'Simulation de stratégie de trading.' },
-  '/backtest':               { title: 'Backtest',                    subtitle: 'Simulation de stratégie de trading.' },
-  '/communautes':            { title: 'Communautés',                 subtitle: 'Échangez vos analyses et progressez avec les autres traders.' },
-  '/reports/weekly':         { title: 'Hebdomadaire',                subtitle: 'Consultez votre rapport hebdomadaire.' },
-  '/reports/monthly':        { title: 'Mensuel (Téléchargeable)',    subtitle: 'Consultez et téléchargez votre rapport mensuel.' },
-  '/settings':               { title: 'Profil',                      subtitle: 'Votre identité de trader et un aperçu de votre journal.' },
+const pageDetails: Record<string, { titleKey: string; subtitleKey: string }> = {
+  '/dashboard':              { titleKey: 'pages.dashboard.title', subtitleKey: 'pages.dashboard.subtitle' },
+  '/analysis/technical':     { titleKey: 'pages.technical.title', subtitleKey: 'pages.technical.subtitle' },
+  '/analysis/psychological': { titleKey: 'pages.psychological.title', subtitleKey: 'pages.psychological.subtitle' },
+  '/trades':                 { titleKey: 'pages.trades.title', subtitleKey: 'pages.trades.subtitle' },
+  '/trades/new':             { titleKey: 'pages.addTrade.title', subtitleKey: 'pages.addTrade.subtitle' },
+  '/trades/import':          { titleKey: 'pages.importTrades.title', subtitleKey: 'pages.importTrades.subtitle' },
+  '/tools/calendar':         { titleKey: 'pages.calendar.title', subtitleKey: 'pages.calendar.subtitle' },
+  '/tools/news':             { titleKey: 'pages.news.title', subtitleKey: 'pages.news.subtitle' },
+  '/tools/calculator':       { titleKey: 'pages.calculator.title', subtitleKey: 'pages.calculator.subtitle' },
+  '/tools/prices':           { titleKey: 'pages.prices.title', subtitleKey: 'pages.prices.subtitle' },
+  '/tools/backtest':         { titleKey: 'pages.backtest.title', subtitleKey: 'pages.backtest.subtitle' },
+  '/backtest':               { titleKey: 'pages.backtest.title', subtitleKey: 'pages.backtest.subtitle' },
+  '/communautes':            { titleKey: 'pages.communities.title', subtitleKey: 'pages.communities.subtitle' },
+  '/reports/weekly':         { titleKey: 'pages.weekly.title', subtitleKey: 'pages.weekly.subtitle' },
+  '/reports/monthly':        { titleKey: 'pages.monthly.title', subtitleKey: 'pages.monthly.subtitle' },
+  '/settings':               { titleKey: 'pages.settings.title', subtitleKey: 'pages.settings.subtitle' },
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -240,7 +244,7 @@ export function Sidebar({
         dir={dir}
         className={[
           'tc-sidebar group flex flex-col shrink-0 select-none',
-          'bg-[#0a0f1d] border-r border-[#1e293b]/60',
+          `bg-[#0a0f1d] ${side === 'right' ? 'border-l border-r-0' : 'border-r border-l-0'} border-[#1e293b]/60`,
           collapsible === 'icon'
             ? (collapsed ? 'w-16' : 'w-60')
             : (collapsed ? 'w-0 border-r-0' : 'w-60'),
@@ -490,12 +494,13 @@ function BrandMark() {
 
 function AccountSignOut() {
   const { signOut } = useClerk();
+  const { t } = useTranslation();
   return (
     <button
-      aria-label="Se déconnecter"
+      aria-label={t('navigation.signOut')}
       className="p-2 rounded-xl bg-[#111827] border border-slate-800 text-slate-400 hover:text-rose-400 transition"
       onClick={() => void signOut()}
-      title="Se déconnecter"
+      title={t('navigation.signOut')}
       type="button"
     >
       <LogOut size={16} />
@@ -509,42 +514,42 @@ function AccountSignOut() {
 const NAV_GROUPS = [
   {
     key: 'analysis',
-    label: 'Analyse Avancée',
+    labelKey: 'navigation.analysis',
     icon: BarChart2,
     items: [
-      { label: 'Technique',    to: '/analysis/technical' },
-      { label: 'Psychologique', to: '/analysis/psychological' },
+      { labelKey: 'navigation.technical', to: '/analysis/technical' },
+      { labelKey: 'navigation.psychological', to: '/analysis/psychological' },
     ],
   },
   {
     key: 'trades',
-    label: 'Trades',
+    labelKey: 'navigation.trades',
     icon: DollarSign,
     items: [
-      { label: 'Liste de Trade',         to: '/trades' },
-      { label: 'Ajouter un Trade',       to: '/trades/new' },
-      { label: 'Télécharger des Trades', to: '/trades/import' },
+      { labelKey: 'navigation.tradeList', to: '/trades' },
+      { labelKey: 'navigation.createTrade', to: '/trades/new' },
+      { labelKey: 'navigation.importTrades', to: '/trades/import' },
     ],
   },
   {
     key: 'tools',
-    label: 'Outils',
+    labelKey: 'navigation.tools',
     icon: Wrench,
     items: [
-      { label: 'Calendrier',           to: '/tools/calendar' },
-      { label: 'News',                 to: '/tools/news' },
-      { label: 'Calculateur (Lot x Swap)', to: '/tools/calculator' },
-      { label: 'Prix et Comparaisons', to: '/tools/prices' },
-      { label: 'Backtest',             to: '/tools/backtest' },
+      { labelKey: 'navigation.calendar', to: '/tools/calendar' },
+      { labelKey: 'navigation.news', to: '/tools/news' },
+      { labelKey: 'navigation.calculator', to: '/tools/calculator' },
+      { labelKey: 'navigation.prices', to: '/tools/prices' },
+      { labelKey: 'navigation.backtest', to: '/tools/backtest' },
     ],
   },
   {
     key: 'reports',
-    label: 'Rapports',
+    labelKey: 'navigation.reports',
     icon: FileText,
     items: [
-      { label: 'Hebdomadaire',           to: '/reports/weekly' },
-      { label: 'Mensuel (Téléchargeable)', to: '/reports/monthly' },
+      { labelKey: 'navigation.weekly', to: '/reports/weekly' },
+      { labelKey: 'navigation.monthly', to: '/reports/monthly' },
     ],
   },
 ];
@@ -555,6 +560,7 @@ const NAV_GROUPS = [
 function AppSidebarContent() {
   const { state, setOpenMobile, toggleSidebar } = useSidebar();
   const { pathname } = useLocation();
+  const { t } = useTranslation();
   const collapsed = state === 'collapsed';
   const close = () => setOpenMobile(false);
 
@@ -577,8 +583,8 @@ function AppSidebarContent() {
               type="button"
               onClick={toggleSidebar}
               className="tc-chatgpt-toggle p-1.5 text-slate-400 hover:text-white"
-              title="Ouvrir la barre latérale (Ctrl+B)"
-              aria-label="Ouvrir la barre latérale"
+              title={t('navigation.openSidebarShortcut')}
+              aria-label={t('navigation.openSidebar')}
             >
               <PanelLeftOpen size={18} />
             </button>
@@ -593,17 +599,16 @@ function AppSidebarContent() {
               <BrandMark />
               <div className="min-w-0">
                 <h1 className="text-sm font-bold tracking-wide text-white leading-tight truncate">Trade Connect</h1>
-                <p className="text-[9px] text-slate-400">Journal de Trading</p>
+                <p className="text-[9px] text-slate-400">{t('brand.journal')}</p>
               </div>
             </NavLink>
 
-            {/* Bouton de fermeture style ChatGPT */}
             <button
               type="button"
               onClick={toggleSidebar}
               className="tc-chatgpt-toggle p-1.5 text-slate-400 hover:text-white ml-auto"
-              title="Fermer la barre latérale (Ctrl+B)"
-              aria-label="Fermer la barre latérale"
+              title={t('navigation.closeSidebarShortcut')}
+              aria-label={t('navigation.closeSidebar')}
             >
               <PanelLeftClose size={18} />
             </button>
@@ -614,7 +619,6 @@ function AppSidebarContent() {
       {/* ── CONTENU SCROLLABLE ── */}
       <SidebarContent>
 
-        {/* Bouton Créer un trade */}
         <div className="px-2 py-1">
           <Link
             to="/trades/new"
@@ -626,7 +630,7 @@ function AppSidebarContent() {
             ].join(' ')}
           >
             <Plus size={14} className="shrink-0" />
-            {!collapsed && <span>Créer un trade</span>}
+            {!collapsed && <span>{t('navigation.createTrade')}</span>}
           </Link>
         </div>
 
@@ -636,9 +640,9 @@ function AppSidebarContent() {
             <SidebarMenuItem>
               <NavLink to="/dashboard" onClick={close} className="block">
                 {({ isActive }) => (
-                  <SidebarMenuButton isActive={isActive} tooltip="Dashboard">
+                  <SidebarMenuButton isActive={isActive} tooltip={t('navigation.dashboard')}>
                     <LayoutDashboard size={16} className="shrink-0" />
-                    {!collapsed && <span>Dashboard</span>}
+                  {!collapsed && <span>{t('navigation.dashboard')}</span>}
                   </SidebarMenuButton>
                 )}
               </NavLink>
@@ -652,9 +656,9 @@ function AppSidebarContent() {
             <SidebarMenuItem>
               <NavLink to="/communautes" onClick={close} className="block">
                 {({ isActive }) => (
-                  <SidebarMenuButton isActive={isActive} tooltip="Communautés">
+                  <SidebarMenuButton isActive={isActive} tooltip={t('navigation.communities')}>
                     <UsersRound size={16} className="shrink-0" />
-                    {!collapsed && <span>Communautés</span>}
+                  {!collapsed && <span>{t('navigation.communities')}</span>}
                   </SidebarMenuButton>
                 )}
               </NavLink>
@@ -684,7 +688,7 @@ function AppSidebarContent() {
                     {!collapsed && (
                       <>
                         <span className={`flex-1 text-left ${isGroupActive ? 'text-slate-200' : ''}`}>
-                          {group.label}
+                          {t(group.labelKey)}
                         </span>
                         <ChevronDown
                           size={13}
@@ -702,7 +706,7 @@ function AppSidebarContent() {
                           <NavLink to={item.to} onClick={close} className="block">
                             {({ isActive }) => (
                               <SidebarMenuSubButton isActive={isActive}>
-                                {item.label}
+                                {t(item.labelKey)}
                               </SidebarMenuSubButton>
                             )}
                           </NavLink>
@@ -722,9 +726,9 @@ function AppSidebarContent() {
             <SidebarMenuItem>
               <NavLink to="/settings" onClick={close} className="block">
                 {({ isActive }) => (
-                  <SidebarMenuButton isActive={isActive} tooltip="Paramètres">
+                  <SidebarMenuButton isActive={isActive} tooltip={t('navigation.settings')}>
                     <Settings size={16} className="shrink-0" />
-                    {!collapsed && <span>Paramètres</span>}
+                  {!collapsed && <span>{t('navigation.settings')}</span>}
                   </SidebarMenuButton>
                 )}
               </NavLink>
@@ -740,7 +744,7 @@ function AppSidebarContent() {
           {/* Citation */}
           <div className="mb-3 rounded-xl border border-slate-800/80 bg-[#111827]/80 p-3">
             <p className="text-[10px] italic text-slate-300 leading-relaxed">
-              « Chaque trade est une leçon, chaque erreur est une opportunité d'évolution. »
+              {t('sidebar.quote')}
             </p>
           </div>
           {/* Branding footer */}
@@ -785,6 +789,8 @@ function AppSidebarContent() {
 export function GlobalSidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
+  const direction = i18n.dir(i18n.resolvedLanguage ?? 'fr');
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
@@ -811,7 +817,7 @@ export function GlobalSidebar() {
   }, [pathname]);
 
   const page = pageDetails[pathname] ?? pageDetails['/dashboard'];
-  const formattedDate = new Intl.DateTimeFormat('fr-FR', {
+  const formattedDate = new Intl.DateTimeFormat(getIntlLocale(i18n.resolvedLanguage ?? 'fr'), {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
   }).format(new Date(`${selectedDate}T12:00:00Z`));
 
@@ -825,10 +831,10 @@ export function GlobalSidebar() {
 
   return (
     <SidebarProvider defaultOpen>
-      <div className="tradeconnect-layout min-h-screen bg-[#070b14] text-slate-100 font-sans flex w-full" data-theme={theme}>
+      <div className="tradeconnect-layout min-h-screen bg-[#070b14] text-slate-100 font-sans flex w-full" data-theme={theme} dir={direction}>
 
         {/* ── SIDEBAR PANEL ── */}
-        <Sidebar collapsible="icon">
+        <Sidebar collapsible="icon" dir={direction} side={direction === 'rtl' ? 'right' : 'left'}>
           <AppSidebarContent />
         </Sidebar>
 
@@ -843,8 +849,8 @@ export function GlobalSidebar() {
               {/* SidebarTrigger inline — toggle desktop/mobile */}
               <SidebarTriggerInTopbar />
               <div>
-                <h2 className="text-base font-bold tracking-tight text-white">{page.title}</h2>
-                <p className="text-[10px] text-slate-400">{page.subtitle}</p>
+                <h2 className="text-base font-bold tracking-tight text-white">{t(page.titleKey)}</h2>
+                <p className="text-[10px] text-slate-400">{t(page.subtitleKey)}</p>
               </div>
             </div>
 
@@ -854,7 +860,7 @@ export function GlobalSidebar() {
               <div className="tradeconnect-filter-control">
                 <CalendarDays className="w-3.5 h-3.5 text-blue-400" />
                 <input
-                  aria-label="Filtrer par date"
+                  aria-label={t('navigation.dateFilter')}
                   max={new Date().toISOString().slice(0, 10)}
                   onChange={(e) => { if (e.target.value) setSelectedDate(e.target.value); }}
                   type="date"
@@ -864,35 +870,35 @@ export function GlobalSidebar() {
               </div>
               {/* Filtre actif */}
               <div className="tradeconnect-filter-control tradeconnect-asset-filter">
-                <select aria-label="Filtrer par actif" onChange={(e) => setSelectedAsset(e.target.value)} value={selectedAsset}>
-                  <option value="ALL">Tous les actifs</option>
+                <select aria-label={t('navigation.assetFilter')} onChange={(e) => setSelectedAsset(e.target.value)} value={selectedAsset}>
+                  <option value="ALL">{t('navigation.allAssets')}</option>
                   <option value="XAUUSD">XAUUSD · Or</option>
                   <option value="EURUSD">EURUSD</option>
                   <option value="GBPUSD">GBPUSD</option>
                   <option value="USDJPY">USDJPY</option>
                 </select>
               </div>
+              <LanguageSelector />
               {/* Thème */}
               <button
-                aria-label={theme === 'dark' ? 'Thème clair' : 'Thème sombre'}
+                aria-label={theme === 'dark' ? t('navigation.lightTheme') : t('navigation.darkTheme')}
                 className="tradeconnect-theme-toggle grid w-8 h-8 place-items-center rounded-lg border border-[#17385f] bg-[#081a31] text-slate-300"
                 onClick={toggleTheme}
-                title={theme === 'dark' ? 'Thème clair' : 'Thème sombre'}
+                title={theme === 'dark' ? t('navigation.lightTheme') : t('navigation.darkTheme')}
                 type="button"
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-              {/* Créer un trade */}
-              <Link aria-label="Créer un trade" className="tradeconnect-create-trade-top" to="/trades/new">
+              <Link aria-label={t('navigation.createTrade')} className="tradeconnect-create-trade-top" to="/trades/new">
                 <Plus className="w-4 h-4" />
-                <span>Créer un trade</span>
+                <span>{t('navigation.createTrade')}</span>
               </Link>
               {/* Profil + Notifs */}
-              <div className="tradeconnect-glass-actions" aria-label="Actions du compte">
+              <div className="tradeconnect-glass-actions" aria-label={t('navigation.accountActions')}>
                 <div className="tradeconnect-notification-wrap">
                   <button
                     aria-expanded={notificationsOpen}
-                    aria-label="Notifications"
+                    aria-label={t('navigation.notifications')}
                     className="tradeconnect-glass-action"
                     onClick={() => setNotificationsOpen((o) => !o)}
                     type="button"
@@ -902,13 +908,13 @@ export function GlobalSidebar() {
                   </button>
                   {notificationsOpen && (
                     <div className="tradeconnect-notification-popover" role="status">
-                      <strong>Notifications</strong>
-                      <p>Vous êtes à jour. Aucune nouvelle notification.</p>
+                      <strong>{t('navigation.notifications')}</strong>
+                      <p>{t('navigation.notificationsEmpty')}</p>
                     </div>
                   )}
                 </div>
                 <Link
-                  aria-label="Profil et paramètres"
+                  aria-label={t('navigation.profileSettings')}
                   className="tradeconnect-glass-action tradeconnect-profile-action"
                   onClick={() => setNotificationsOpen(false)}
                   to="/settings"
@@ -916,7 +922,7 @@ export function GlobalSidebar() {
                   <span className="tradeconnect-profile-avatar"><UserRound className="w-4 h-4" /></span>
                   <span className="tradeconnect-profile-copy">
                     <strong>Trade Connect</strong>
-                    <small>Trader</small>
+                    <small>{t('navigation.trades')}</small>
                   </span>
                 </Link>
               </div>
@@ -940,19 +946,19 @@ export function GlobalSidebar() {
 
         {/* ── FAB IA COACH ── */}
         <button
-          aria-label="Ouvrir le coach IA"
+          aria-label={t('navigation.assistant')}
           className="tradeconnect-ai-fab"
           onClick={() => setAssistantOpen((o) => !o)}
           type="button"
         >
           <img alt="" src="/assistant/tradeconnect-robot.svg" />
-          <span className="tradeconnect-ai-tooltip">Parler au coach IA</span>
+          <span className="tradeconnect-ai-tooltip">{t('navigation.assistant')}</span>
         </button>
 
         {/* ── FAB CRÉER TRADE ── */}
-        <Link aria-label="Créer un trade" className="tradeconnect-create-trade-fab" to="/trades/new">
+        <Link aria-label={t('navigation.createTrade')} className="tradeconnect-create-trade-fab" to="/trades/new">
           <Plus aria-hidden="true" size={23} />
-          <span className="tradeconnect-create-trade-tooltip">Créer un trade</span>
+          <span className="tradeconnect-create-trade-tooltip">{t('navigation.createTrade')}</span>
         </Link>
 
         {/* ── MODAL ASSISTANT ── */}
@@ -973,13 +979,17 @@ export function GlobalSidebar() {
 ───────────────────────────────────────────────────────────── */
 function SidebarTriggerInTopbar() {
   const { toggleSidebar, open, openMobile, isMobile } = useSidebar();
+  const { t } = useTranslation();
+  const label = isMobile
+    ? (openMobile ? t('navigation.closeMenu') : t('navigation.openMenu'))
+    : (open ? t('navigation.closeSidebar') : t('navigation.openSidebar'));
   return (
     <button
-      aria-label={isMobile ? (openMobile ? 'Fermer le menu' : 'Ouvrir le menu') : (open ? 'Fermer la barre latérale' : 'Ouvrir la barre latérale')}
+      aria-label={label}
       className="tc-sidebar-trigger grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition"
       onClick={toggleSidebar}
       type="button"
-      title={isMobile ? (openMobile ? 'Fermer le menu' : 'Ouvrir le menu') : (open ? 'Fermer la barre latérale' : 'Ouvrir la barre latérale')}
+      title={label}
     >
       {isMobile ? (openMobile ? <X size={17} /> : <Menu size={17} />) : (open ? <PanelLeftClose size={17} /> : <PanelLeftOpen size={17} />)}
     </button>
@@ -998,10 +1008,12 @@ function MobileTabbar({
   notificationsOpen: boolean;
   setNotificationsOpen: (open: boolean | ((prev: boolean) => boolean)) => void;
 }) {
+  const { t } = useTranslation();
   return (
-    <nav className="tradeconnect-mobile-tabbar" aria-label="Navigation mobile">
+    <nav className="tradeconnect-mobile-tabbar" aria-label={t('navigation.mobileNavigation')}>
       <Link
-        aria-label="Accueil"
+        aria-label={t('navigation.home')}
+        title={t('navigation.home')}
         aria-current={pathname === '/dashboard' ? 'page' : undefined}
         className={`tradeconnect-mobile-tab${pathname === '/dashboard' ? ' is-active' : ''}`}
         onClick={() => setNotificationsOpen(false)}
@@ -1009,9 +1021,30 @@ function MobileTabbar({
       >
         <House className="w-5 h-5" />
       </Link>
+      <Link
+        aria-label={t('pages.technical.title')}
+        title={t('pages.technical.title')}
+        aria-current={pathname === '/analysis/technical' ? 'page' : undefined}
+        className={`tradeconnect-mobile-tab${pathname === '/analysis/technical' ? ' is-active' : ''}`}
+        onClick={() => setNotificationsOpen(false)}
+        to="/analysis/technical"
+      >
+        <BarChart2 className="w-5 h-5" />
+      </Link>
+      <Link
+        aria-label={t('pages.psychological.title')}
+        title={t('pages.psychological.title')}
+        aria-current={pathname === '/analysis/psychological' ? 'page' : undefined}
+        className={`tradeconnect-mobile-tab${pathname === '/analysis/psychological' ? ' is-active' : ''}`}
+        onClick={() => setNotificationsOpen(false)}
+        to="/analysis/psychological"
+      >
+        <Brain className="w-5 h-5" />
+      </Link>
       <button
         aria-expanded={notificationsOpen}
-        aria-label="Notifications"
+        aria-label={t('navigation.notifications')}
+        title={t('navigation.notifications')}
         className={`tradeconnect-mobile-tab${notificationsOpen ? ' is-active' : ''}`}
         onClick={() => setNotificationsOpen((o) => !o)}
         type="button"
@@ -1020,7 +1053,8 @@ function MobileTabbar({
         <span className="tradeconnect-notification-dot" aria-hidden="true" />
       </button>
       <Link
-        aria-label="Profil"
+        aria-label={t('navigation.settings')}
+        title={t('navigation.settings')}
         className={`tradeconnect-mobile-tab${pathname === '/settings' ? ' is-active' : ''}`}
         onClick={() => setNotificationsOpen(false)}
         to="/settings"
@@ -1029,8 +1063,8 @@ function MobileTabbar({
       </Link>
       {notificationsOpen && (
         <div className="tradeconnect-notification-popover tradeconnect-mobile-notification-popover" role="status">
-          <strong>Notifications</strong>
-          <p>Vous êtes à jour. Aucune nouvelle notification.</p>
+          <strong>{t('navigation.notifications')}</strong>
+          <p>{t('navigation.notificationsEmpty')}</p>
         </div>
       )}
     </nav>

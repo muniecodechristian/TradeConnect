@@ -1,7 +1,9 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { GlobalSidebar } from './components/GlobalSidebar';
 import { AuthLoadingScreen } from './components/AuthLoadingScreen';
+import { LanguageSelector } from './components/LanguageSelector';
 import { useAuthStore } from './store/useAuthStore';
 
 const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })));
@@ -32,6 +34,14 @@ const BrokerConnectionPage = lazy(() =>
 const allowGuestMode = String(import.meta.env.VITE_ENABLE_GUEST_MODE ?? '').toLowerCase() === 'true';
 
 export default function App() {
+  const { i18n } = useTranslation();
+  const language = i18n.resolvedLanguage ?? 'fr';
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+    document.documentElement.dir = i18n.dir(language);
+  }, [i18n, language]);
+
   return (
     <Suspense fallback={<AuthLoadingScreen />}>
       <Routes>
@@ -79,20 +89,20 @@ function DashboardRoute() {
 
 function AuthenticationRoute() {
   const isRegister = useLocation().pathname.startsWith('/register');
+  const { t } = useTranslation();
 
   return import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
     ? <AuthPage />
     : (
       <main className="auth-page-container">
         <section className="auth-setup-notice">
-          <span>{isRegister ? 'INSCRIPTION' : 'CONNEXION'}</span>
-          <h1>{isRegister ? 'Créez votre compte TradeConnect.' : 'Connectez-vous à TradeConnect.'}</h1>
+          <LanguageSelector />
+          <span>{isRegister ? t('auth.register') : t('auth.login')}</span>
+          <h1>{isRegister ? t('auth.createAccount') : t('auth.signIn')} TradeConnect.</h1>
           <p>
-            L’authentification Clerk n’est pas configurée pour cette instance.
-            Ajoutez la clé publique <code>VITE_CLERK_PUBLISHABLE_KEY</code> dans <code>frontend/.env.local</code>,
-            puis redémarrez le serveur frontend.
+            {t('auth.clerkUnconfigured')} <code>VITE_CLERK_PUBLISHABLE_KEY</code>
           </p>
-          <a href="/">Retour au site</a>
+          <a href="/">{t('auth.back')}</a>
         </section>
       </main>
     );
