@@ -656,11 +656,6 @@ export default function TechnicalAnalysisPage() {
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionTitle>Solde & qualité d'exécution</SectionTitle>
-        <span className={`rounded-full px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide ${
-          useExecutionDemo ? 'bg-amber-500/10 text-amber-300' : 'bg-blue-500/10 text-blue-300'
-        }`}>
-          {useExecutionDemo ? 'Mode démo' : 'Trades réels · soldes démo'}
-        </span>
       </div>
       <p className="text-[10px] text-slate-400">
         {useExecutionDemo
@@ -671,16 +666,16 @@ export default function TechnicalAnalysisPage() {
         <KpiCard
           label="Solde actuel"
           value={`$${executionDemoData.currentBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-          sub="Démo · solde illustratif"
-          subColor="text-amber-300"
+          sub="Solde illustratif"
+          subColor="text-slate-400"
           icon={<Activity size={14} />}
           iconBg="bg-blue-500/10 text-blue-400"
         />
         <KpiCard
           label="Solde le plus haut"
           value={`$${executionDemoData.highestBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
-          sub="Démo · pic illustratif"
-          subColor="text-amber-300"
+          sub="Pic illustratif"
+          subColor="text-slate-400"
           icon={<TrendingUp size={14} />}
           iconBg="bg-emerald-500/10 text-emerald-400"
         />
@@ -701,7 +696,7 @@ export default function TechnicalAnalysisPage() {
                   {trade ? formatUsd(trade.netPnL) : '—'}
                 </div>
                 <div className="mt-1 truncate text-[10px] text-slate-400">
-                  {trade ? `${trade.side.toUpperCase()} ${trade.symbol}${useExecutionDemo ? ' · Démo' : ''}` : 'Aucun trade clôturé'}
+                  {trade ? `${trade.side.toUpperCase()} ${trade.symbol}` : 'Aucun trade clôturé'}
                 </div>
               </div>
             ))}
@@ -714,7 +709,7 @@ export default function TechnicalAnalysisPage() {
         <KpiCard
           label="Commissions + swaps"
           value={`−$${(displayedCommission + displayedSwap).toFixed(2)}`}
-          sub={`Commission −$${displayedCommission.toFixed(2)} · Swap −$${displayedSwap.toFixed(2)}${useExecutionDemo ? ' · Démo' : ''}`}
+          sub={`Commission −$${displayedCommission.toFixed(2)} · Swap −$${displayedSwap.toFixed(2)}`}
           subColor="text-slate-400"
           icon={<Scale size={14} />}
           iconBg="bg-amber-500/10 text-amber-400"
@@ -723,8 +718,8 @@ export default function TechnicalAnalysisPage() {
         <KpiCard
           label="Slippage estimé (pips)"
           value={`−${executionDemoData.slippagePips.toFixed(1)} pips`}
-          sub="Démo · estimation illustrative"
-          subColor="text-amber-300"
+          sub="Estimation illustrative"
+          subColor="text-slate-400"
           icon={<Activity size={14} />}
           iconBg="bg-slate-500/10 text-slate-400"
         />
@@ -732,9 +727,9 @@ export default function TechnicalAnalysisPage() {
           label="Win rate pendant les news"
           value={displayedNewsWinRate === undefined ? 'N/D' : `${displayedNewsWinRate.toFixed(1)}%`}
           sub={displayedNewsTradeCount
-            ? `${displayedNewsWinningTrades}/${displayedNewsTradeCount} trades tagués NEWS${useExecutionDemo ? ' · Démo' : ''}`
+            ? `${displayedNewsWinningTrades}/${displayedNewsTradeCount} trades tagués NEWS`
             : 'Tag « NEWS » requis dans le setup'}
-          subColor={useExecutionDemo ? 'text-amber-300' : 'text-slate-400'}
+          subColor="text-slate-400"
           icon={<Award size={14} />}
           iconBg="bg-cyan-500/10 text-cyan-400"
           valueColor="text-cyan-300"
@@ -995,9 +990,7 @@ export default function TechnicalAnalysisPage() {
         <div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-white">Analyse générale</h3>
-            <span className="shrink-0 rounded-full bg-amber-500/10 px-2 py-1 text-[9px] font-semibold text-amber-300">
-              Données démo
-            </span>
+            <span className="shrink-0 text-[9px] text-slate-500">Données indicatives</span>
             <div aria-label="Choisir le regroupement des actifs" className="mt-2 flex gap-1 overflow-x-auto scrollbar-none text-[10px]">
               {assetAnalysisTabs.map(({ id, label }) => (
                 <button
@@ -1259,11 +1252,9 @@ export default function TechnicalAnalysisPage() {
         <div className="col-span-6 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-white">Analyse par Timeframe</h3>
-            {!tradesLoading && (
-              <span className={`rounded-full px-2 py-1 text-[9px] font-semibold ${
-                useTimeframeDemo ? 'bg-amber-500/10 text-amber-300' : 'bg-emerald-500/10 text-emerald-300'
-              }`}>
-                {useTimeframeDemo ? 'Démo' : 'Données réelles'}
+            {!tradesLoading && !useTimeframeDemo && (
+              <span className="rounded-full bg-emerald-500/10 px-2 py-1 text-[9px] font-semibold text-emerald-300">
+                Données réelles
               </span>
             )}
           </div>
@@ -1271,7 +1262,7 @@ export default function TechnicalAnalysisPage() {
             {tradesLoading
               ? 'Synchronisation des trades…'
               : useTimeframeDemo
-                ? 'Valeurs fictives de démonstration, non liées à votre compte.'
+                ? 'Valeurs indicatives, non liées à votre compte.'
                 : 'Calculé sur les trades clôturés avec timeframe renseigné.'}
           </p>
           <div aria-label="Métrique du graphique par timeframe" className="mb-3 grid grid-cols-3 gap-1 rounded-lg bg-slate-900 p-1 text-[9px]" role="group">
@@ -1348,7 +1339,7 @@ export default function TechnicalAnalysisPage() {
         <div className="col-span-6 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h3 className="text-xs font-bold text-white">Performance par période</h3>
-            <span className="rounded-full bg-amber-500/10 px-2 py-1 text-[9px] font-semibold text-amber-300">Démo</span>
+            <span className="text-[9px] text-slate-500">Données indicatives</span>
           </div>
           <div aria-label="Période de performance" className="mb-3 grid grid-cols-3 gap-1 rounded-lg bg-slate-900 p-1 text-[9px]" role="group">
             {([
