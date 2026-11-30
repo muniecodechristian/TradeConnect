@@ -24,7 +24,9 @@ export const env = {
 };
 
 export const hasClerkConfiguration = Boolean(env.clerkSecretKey && env.clerkPublishableKey);
-export const guestAssistantPreviewEnabled = process.env.ENABLE_GUEST_ASSISTANT_PREVIEW === 'true';
+export const guestAssistantPreviewEnabled = process.env.ENABLE_GUEST_ASSISTANT_PREVIEW === undefined
+  ? process.env.NODE_ENV !== 'production'
+  : process.env.ENABLE_GUEST_ASSISTANT_PREVIEW === 'true';
 
 if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
   throw new Error('PORT must be an integer between 1 and 65535');

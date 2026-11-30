@@ -1779,15 +1779,15 @@ export default function TechnicalAnalysisPage() {
           </p>
         )}
         <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <div className="h-56 rounded-xl border border-slate-800/80 bg-slate-950/30 p-3">
+          <div className="h-48 rounded-xl border border-slate-800/80 bg-slate-950/30 p-3">
             <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Winrate par stratégie</h4>
-            <ResponsiveContainer width="100%" height="88%">
-              <BarChart data={displayedStrategyRows} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 4 }}>
-                <CartesianGrid stroke="var(--chart-grid,#1e293b)" horizontal={false} />
-                <XAxis type="number" domain={[0, 100]} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} tickFormatter={value => `${value}%`} />
-                <YAxis type="category" dataKey="strategy" width={104} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} />
+            <ResponsiveContainer width="100%" height="82%">
+              <BarChart data={displayedStrategyRows} margin={{ top: 4, right: 8, bottom: 14, left: -18 }}>
+                <CartesianGrid stroke="var(--chart-grid,#1e293b)" vertical={false} />
+                <XAxis dataKey="strategy" interval={0} angle={-18} textAnchor="end" height={34} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 8 }} />
+                <YAxis domain={[0, 100]} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 8 }} tickFormatter={value => `${value}%`} width={38} />
                 <Tooltip contentStyle={tooltipStyle} formatter={value => [`${Number(value).toFixed(1)}%`, 'Winrate']} />
-                <Bar dataKey="winRate" name="Winrate" radius={[0, 4, 4, 0]}>
+                <Bar dataKey="winRate" name="Winrate" radius={[4, 4, 0, 0]}>
                   {displayedStrategyRows.map(row => (
                     <Cell key={row.strategy} fill={row.winRate >= 50 ? '#2563eb' : '#f59e0b'} />
                   ))}
@@ -1795,15 +1795,15 @@ export default function TechnicalAnalysisPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="h-56 rounded-xl border border-slate-800/80 bg-slate-950/30 p-3">
+          <div className="h-48 rounded-xl border border-slate-800/80 bg-slate-950/30 p-3">
             <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">P&amp;L par stratégie</h4>
-            <ResponsiveContainer width="100%" height="88%">
-              <BarChart data={displayedStrategyRows} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 4 }}>
-                <CartesianGrid stroke="var(--chart-grid,#1e293b)" horizontal={false} />
-                <XAxis type="number" tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} tickFormatter={value => `$${Number(value).toFixed(0)}`} />
-                <YAxis type="category" dataKey="strategy" width={104} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} />
+            <ResponsiveContainer width="100%" height="82%">
+              <BarChart data={displayedStrategyRows} margin={{ top: 4, right: 8, bottom: 14, left: -18 }}>
+                <CartesianGrid stroke="var(--chart-grid,#1e293b)" vertical={false} />
+                <XAxis dataKey="strategy" interval={0} angle={-18} textAnchor="end" height={34} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 8 }} />
+                <YAxis tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 8 }} tickFormatter={value => `$${Number(value).toFixed(0)}`} width={48} />
                 <Tooltip contentStyle={tooltipStyle} formatter={value => [formatUsd(Number(value)), 'P&L']} />
-                <Bar dataKey="pnl" name="P&L" radius={[0, 4, 4, 0]}>
+                <Bar dataKey="pnl" name="P&L" radius={[4, 4, 0, 0]}>
                   {displayedStrategyRows.map(row => (
                     <Cell key={row.strategy} fill={row.pnl >= 0 ? '#2563eb' : '#f43f5e'} />
                   ))}

@@ -37,6 +37,14 @@ const metalPairs = ['XAUUSD', 'XAGUSD'];
 const finnhubPairs = new Set([...forexPairs, ...metalPairs]);
 const allPairs = [...cryptoPairs, ...forexPairs, ...metalPairs];
 type MarketTimeframe = (typeof timeframes)[number];
+const timeframeSeconds: Record<MarketTimeframe, number> = {
+  '1m': 60,
+  '5m': 300,
+  '15m': 900,
+  '1h': 3600,
+  '4h': 14_400,
+  '1d': 86_400,
+};
 type TradeSide = 'buy' | 'sell';
 type OrderType = 'market' | 'limit';
 type DataTab = 'candles' | 'simulations';
@@ -374,6 +382,7 @@ export default function BacktestPage() {
   const [loadedDataKey, setLoadedDataKey] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cacheWriteError, setCacheWriteError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const [liveStatus, setLiveStatus] = useState<LiveStatus>('connecting');
   const [theme, setTheme] = useState<'dark' | 'light'>(() => (
@@ -391,6 +400,9 @@ export default function BacktestPage() {
   const [orders, setOrders] = useState<SimulatedOrder[]>([]);
   const [tradeFeedback, setTradeFeedback] = useState('');
   const [isChartFullscreen, setIsChartFullscreen] = useState(false);
+  const persistedCandleTimeRef = useRef<number | null>(null);
+  const persistenceAttemptedThroughRef = useRef<number | null>(null);
+  const persistenceInFlightRef = useRef(false);
   const quoteCurrency = getQuoteCurrency(symbol);
   const marketSource = finnhubPairs.has(symbol) ? 'Finnhub FX' : 'Binance Spot';
 
@@ -407,14 +419,10 @@ export default function BacktestPage() {
   useEffect(() => {
     const controller = new AbortController();
     const requestKey = `${symbol}:${timeframe}:${reloadKey}`;
-    const secondsPerCandle: Record<MarketTimeframe, number> = {
-      '1m': 60,
-      '5m': 300,
-      '15m': 900,
-      '1h': 3600,
-      '4h': 14_400,
-      '1d': 86_400,
-    };
+    persistedCandleTimeRef.current = null;
+    persistenceAttemptedThroughRef.current = null;
+    persistenceInFlightRef.current = false;
+    setCacheWriteError('');
 
     async function loadCandles() {
       setLoading(true);
@@ -422,7 +430,7 @@ export default function BacktestPage() {
       setLiveStatus('connecting');
       try {
         const to = Math.floor(Date.now() / 1000);
-        const from = to - secondsPerCandle[timeframe] * 500;
+        const from = to - timeframeSeconds[timeframe] * 500;
         const { data } = await api.get<MarketCandlesResponse>('/market/candles', {
           params: { symbol, timeframe, from, to },
           signal: controller.signal,
@@ -431,6 +439,9 @@ export default function BacktestPage() {
           .filter((candle) => Number.isFinite(candle.time) && Number.isFinite(candle.close))
           .sort((left, right) => left.time - right.time);
         if (nextCandles.length === 0) throw new Error(i18n.t('backtest.noCandlesForPair'));
+        const latestCachedTime = nextCandles[nextCandles.length - 1].time;
+        persistedCandleTimeRef.current = latestCachedTime;
+        persistenceAttemptedThroughRef.current = latestCachedTime;
         setCandles(nextCandles);
         setLoadedDataKey(requestKey);
       } catch (loadError) {
@@ -473,6 +484,7 @@ export default function BacktestPage() {
     }
 
     const subscriberUID = `backtest:${symbol}:${timeframe}`;
+    let isActive = true;
     subscribeBars(
       { ticker: symbol },
       timeframe,
@@ -486,6 +498,46 @@ export default function BacktestPage() {
           close: bar.close,
           volume: bar.volume,
         };
+
+        const cachedThrough = persistedCandleTimeRef.current;
+        const closedThrough = liveCandle.time - timeframeSeconds[timeframe];
+        const lastAttemptedThrough = persistenceAttemptedThroughRef.current;
+        if (
+          cachedThrough !== null
+          && closedThrough > cachedThrough
+          && closedThrough > (lastAttemptedThrough ?? cachedThrough)
+          && !persistenceInFlightRef.current
+        ) {
+          const from = cachedThrough + timeframeSeconds[timeframe];
+          persistenceAttemptedThroughRef.current = closedThrough;
+          persistenceInFlightRef.current = true;
+          void api.get<MarketCandlesResponse>('/market/candles', {
+            params: { symbol, timeframe, from, to: closedThrough },
+          }).then(({ data }) => {
+            const persistedTimes = new Set(
+              data.candles
+                .filter((candle) => Number.isFinite(candle.time))
+                .map((candle) => candle.time),
+            );
+            for (let time = from; time <= closedThrough; time += timeframeSeconds[timeframe]) {
+              if (!persistedTimes.has(time)) {
+                throw new Error(`The market API did not confirm the closed candle at ${time}.`);
+              }
+            }
+            persistedCandleTimeRef.current = closedThrough;
+            if (isActive) setCacheWriteError('');
+          }).catch((persistenceError: unknown) => {
+            console.error('[Backtest] Failed to persist closed market candles through MongoDB.', persistenceError);
+            if (isActive) {
+              setCacheWriteError(
+                persistenceError instanceof Error ? persistenceError.message : 'Unknown MongoDB cache error.',
+              );
+            }
+          }).finally(() => {
+            if (isActive) persistenceInFlightRef.current = false;
+          });
+        }
+
         setCandles((current) => {
           if (current.length === 0) return current;
           const last = current[current.length - 1];
@@ -500,6 +552,7 @@ export default function BacktestPage() {
     );
 
     return () => {
+      isActive = false;
       unsubscribeBars(subscriberUID);
     };
   }, [candles.length === 0, loading, symbol, timeframe]);
@@ -612,6 +665,15 @@ export default function BacktestPage() {
                       ? t('backtest.reconnecting')
                       : t('backtest.connecting')}
           </span>
+          {cacheWriteError && (
+            <span
+              className="text-xs text-amber-600 dark:text-amber-400"
+              role="status"
+              title={cacheWriteError}
+            >
+              {t('backtest.marketCacheWriteError')}
+            </span>
+          )}
         </header>
 
         <div className="backtest-layout">

@@ -280,6 +280,7 @@ const translations = {
       finnhubKeyError: 'Finnhub rejected the API key. Check FINNHUB_API_KEY on the backend and your plan access to Forex/metals candles.',
       unauthorizedMarketError: 'The market API rejected the request. Check the backend deployment.',
       marketUnavailableError: 'Market API unavailable{{status}}. Check the backend and try again.',
+      marketCacheWriteError: 'Closed candles could not be cached in MongoDB.',
     },
     community: {
       label: 'Trader communities',
@@ -649,6 +650,7 @@ const translations = {
       finnhubKeyError: 'Finnhub a refusé la clé API. Vérifiez FINNHUB_API_KEY côté backend et l’accès de votre offre aux bougies Forex/métaux.',
       unauthorizedMarketError: 'L’API marché refuse la requête publique. Vérifiez le déploiement du backend.',
       marketUnavailableError: 'API marché indisponible{{status}}. Vérifiez le backend et réessayez.',
+      marketCacheWriteError: 'Échec de la sauvegarde des bougies clôturées dans MongoDB.',
     },
     community: {
       label: 'Communautés de traders',
@@ -1018,6 +1020,7 @@ const translations = {
       finnhubKeyError: 'Finnhub imekataa ufunguo wa API. Kagua FINNHUB_API_KEY kwenye backend na ruhusa ya mpango wako kwa Forex/metali.',
       unauthorizedMarketError: 'API ya soko imekataa ombi. Kagua backend iliyowekwa.',
       marketUnavailableError: 'API ya soko haipatikani{{status}}. Kagua backend kisha ujaribu tena.',
+      marketCacheWriteError: 'Imeshindikana kuhifadhi mishumaa iliyofungwa kwenye MongoDB.',
     },
     community: {
       label: 'Jumuiya za wafanyabiashara',
@@ -1387,6 +1390,7 @@ const translations = {
       finnhubKeyError: 'Finnhub eboyi fungola ya API. Tala FINNHUB_API_KEY na backend mpe ndingisa ya Forex/bibende.',
       unauthorizedMarketError: 'API ya zando eboyi kosenga. Tala backend.',
       marketUnavailableError: 'API ya zando ezali te{{status}}. Tala backend mpe meka lisusu.',
+      marketCacheWriteError: 'Ekokisami te kobomba bougies oyo ekangami na MongoDB.',
     },
     community: {
       label: 'Masanga ya bato ya mombongo',
@@ -1756,6 +1760,7 @@ const translations = {
       finnhubKeyError: 'رفض Finnhub مفتاح API. تحقق من FINNHUB_API_KEY في الخادم ومن صلاحية خطتك لبيانات الفوركس والمعادن.',
       unauthorizedMarketError: 'رفضت واجهة السوق الطلب. تحقق من نشر الخادم.',
       marketUnavailableError: 'واجهة السوق غير متاحة{{status}}. تحقق من الخادم وحاول مرة أخرى.',
+      marketCacheWriteError: 'تعذّر حفظ الشموع المغلقة في MongoDB.',
     },
     community: {
       label: 'مجتمعات المتداولين',
@@ -2125,6 +2130,7 @@ const translations = {
       finnhubKeyError: 'Finnhub 拒绝了 API 密钥。请检查后端 FINNHUB_API_KEY 以及套餐对外汇/贵金属 K 线的访问权限。',
       unauthorizedMarketError: '市场 API 拒绝了请求。请检查后端部署。',
       marketUnavailableError: '市场 API 不可用{{status}}。请检查后端并重试。',
+      marketCacheWriteError: '无法将已收盘的 K 线保存到 MongoDB。',
     },
     community: {
       label: '交易者社区',
