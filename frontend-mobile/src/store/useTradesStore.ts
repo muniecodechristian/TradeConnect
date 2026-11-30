@@ -19,6 +19,7 @@ export interface TradeItem {
   id: string;
   userId: string;
   portfolioId?: string;
+  strategy?: string;
   symbol: string;
   side: 'buy' | 'sell';
   entryPrice: number;
@@ -266,6 +267,7 @@ export const useTradesStore = create<TradesState>((set, get) => ({
         netPnL: Math.round((profit + commission + swap) * 100) / 100,
         emotion: tradeData.emotion ?? 'calm',
         followedPlan: tradeData.followedPlan ?? true,
+        strategy: tradeData.strategy || undefined,
         setup: tradeData.setup || '',
         timeframe: tradeData.timeframe || 'M15',
         notes: tradeData.notes || '',

@@ -3,6 +3,7 @@ import { useAuth, useClerk } from '@clerk/react';
 import { PageLoadingSkeleton } from './PageLoadingSkeleton';
 import { setAuthTokenProvider } from '../lib/api';
 import { useAuthStore } from '../store/useAuthStore';
+import { useStrategiesStore } from '../store/useStrategiesStore';
 import { useTradesStore } from '../store/useTradesStore';
 
 export function ClerkSessionBridge({ children }: { children: ReactNode }) {
@@ -17,6 +18,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const setAuthenticated = useAuthStore((state) => state.setAuthenticated);
   const clearTrades = useTradesStore((state) => state.clearUserData);
+  const clearStrategies = useStrategiesStore((state) => state.clearUserData);
 
   useEffect(() => {
     setIsSyncAlertDismissed(false);
@@ -33,6 +35,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
       setAuthTokenProvider(null);
       setAuthenticated(false);
       clearTrades();
+      clearStrategies();
       setSyncedUserId(null);
       setIsReady(true);
       return () => { isCurrentSession = false; };
@@ -41,6 +44,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
     setAuthTokenProvider(getToken);
     setAuthenticated(false);
     clearTrades();
+    clearStrategies();
     void getToken({ skipCache: true })
       .then((sessionToken) => {
         if (!sessionToken) {
@@ -63,7 +67,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
       });
 
     return () => { isCurrentSession = false; };
-  }, [clearTrades, fetchMe, getToken, isLoaded, isSignedIn, retryCount, setAuthenticated, userId]);
+  }, [clearStrategies, clearTrades, fetchMe, getToken, isLoaded, isSignedIn, retryCount, setAuthenticated, userId]);
 
   if (
     !isReady

@@ -1,5 +1,6 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import rateLimit from 'express-rate-limit';
+import { guestAssistantPreviewEnabled } from '../config/env';
 import { AgentController } from '../controllers/AgentController';
 import { agentService } from '../services/agent.service';
 import { authMiddleware } from '../middlewares/authMiddleware';
@@ -18,9 +19,26 @@ const agentLimiter = rateLimit({
   },
 });
 
+const localAgentTestOnly: RequestHandler = (req, res, next) => {
+  const remoteAddress = req.socket.remoteAddress;
+  const isLoopback = remoteAddress === '127.0.0.1'
+    || remoteAddress === '::1'
+    || remoteAddress === '::ffff:127.0.0.1';
+
+  if (!guestAssistantPreviewEnabled || process.env.NODE_ENV === 'production' || !isLoopback) {
+    res.status(404).json({ message: 'Ce test est disponible uniquement en local.' });
+    return;
+  }
+
+  next();
+};
+
 if (process.env.NODE_ENV !== 'production') {
-  router.post('/test-tool', agentLimiter, (req, res, next) => {
+  router.post('/test-tool', localAgentTestOnly, agentLimiter, (req, res, next) => {
     void controller.testTool(req, res, next);
+  });
+  router.post('/test', localAgentTestOnly, agentLimiter, (req, res, next) => {
+    void controller.test(req, res, next);
   });
 }
 

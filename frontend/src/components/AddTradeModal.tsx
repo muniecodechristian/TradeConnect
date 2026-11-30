@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { calculateTradeMetrics } from '../lib/tradeCalculations';
 import { usePortfolioStore } from '../store/usePortfolioStore';
+import { useStrategiesStore } from '../store/useStrategiesStore';
 import { useTradesStore } from '../store/useTradesStore';
 import './AddTradeModal.css';
 
@@ -99,6 +100,8 @@ export default function AddTradeModal({ onClose, onCreatePortfolio }: AddTradeMo
   const portfoliosLoading = usePortfolioStore((state) => state.isLoading);
   const portfoliosError = usePortfolioStore((state) => state.error);
   const setSelectedPortfolioId = usePortfolioStore((state) => state.setSelectedPortfolioId);
+  const strategies = useStrategiesStore((state) => state.strategies);
+  const fetchStrategies = useStrategiesStore((state) => state.fetchStrategies);
   const [formError, setFormError] = useState('');
   const {
     register,
@@ -135,6 +138,10 @@ export default function AddTradeModal({ onClose, onCreatePortfolio }: AddTradeMo
     },
   });
   const form = watch();
+  useEffect(() => {
+    void fetchStrategies();
+  }, [fetchStrategies]);
+
   useEffect(() => {
     const currentPortfolioId = getValues('portfolioId');
     const currentExists = portfolios.some((portfolio) => portfolio.id === currentPortfolioId);
@@ -407,7 +414,17 @@ export default function AddTradeModal({ onClose, onCreatePortfolio }: AddTradeMo
             </label>
             <label className="add-trade-field">
               <span>Stratégie</span>
-              <input maxLength={120} placeholder="Ex. cassure de range" {...bindField('strategy')} />
+              <input
+                list="trade-strategy-catalog"
+                maxLength={120}
+                placeholder="Choisir ou saisir un nom"
+                {...bindField('strategy')}
+              />
+              <datalist id="trade-strategy-catalog">
+                {strategies.map((strategy) => (
+                  <option key={strategy.id} value={strategy.name}>{strategy.description}</option>
+                ))}
+              </datalist>
             </label>
             <label className="add-trade-field">
               <span>Setup</span>

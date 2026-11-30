@@ -337,10 +337,10 @@ export default function PsychologicalAnalysisPage() {
                 <XAxis dataKey="date" tick={{ fill: '#8194b2', fontSize: 9 }} axisLine={false} tickLine={false} />
                 <YAxis domain={[0, 100]} tick={{ fill: '#8194b2', fontSize: 9 }} axisLine={false} tickLine={false} tickFormatter={(value: number) => `${value}%`} />
                 <Tooltip contentStyle={chartTooltipStyle} />
-                <Line type="monotone" dataKey="confidence" name="Confiance" stroke="#34d399" strokeWidth={2.5} dot={false} activeDot={{ r: 4 }} />
-                <Line type="monotone" dataKey="stress" name="Stress" stroke="#f43f5e" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-                <Line type="monotone" dataKey="calm" name="Calme" stroke="#22d3ee" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-                <Line type="monotone" dataKey="excitement" name="Excitation" stroke="#fbbf24" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
+                <Line type="monotone" dataKey="confidence" name="Confiance" stroke="#34d399" strokeWidth={2.5} dot={false} activeDot={{ r: 3, fill: '#34d399', stroke: '#34d399' }} />
+                <Line type="monotone" dataKey="stress" name="Stress" stroke="#f43f5e" strokeWidth={2} dot={false} activeDot={{ r: 3, fill: '#f43f5e', stroke: '#f43f5e' }} />
+                <Line type="monotone" dataKey="calm" name="Calme" stroke="#22d3ee" strokeWidth={2} dot={false} activeDot={{ r: 3, fill: '#22d3ee', stroke: '#22d3ee' }} />
+                <Line type="monotone" dataKey="excitement" name="Excitation" stroke="#fbbf24" strokeWidth={2} dot={false} activeDot={{ r: 3, fill: '#fbbf24', stroke: '#fbbf24' }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -351,7 +351,7 @@ export default function PsychologicalAnalysisPage() {
           <h3 className="text-sm font-bold text-white tracking-wide mb-3">Répartition des émotions</h3>
 
           <div className="flex flex-col items-center justify-center my-auto relative">
-            <div className="relative w-full h-36">
+            <div className="relative w-full h-32">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={emotionBreakdown} dataKey="value" nameKey="name" innerRadius="62%" outerRadius="82%" paddingAngle={3} stroke="none">
@@ -511,7 +511,7 @@ export default function PsychologicalAnalysisPage() {
                   <XAxis dataKey="day" tick={{ fill: '#a5b6d0', fontSize: 10 }} axisLine={false} tickLine={false} />
                   <YAxis domain={[0, 100]} tick={{ fill: '#8194b2', fontSize: 9 }} axisLine={false} tickLine={false} tickFormatter={(value: number) => `${value}%`} />
                   <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, 'Confiance']} />
-                  <Area type="monotone" dataKey="confidence" name="Confiance" stroke="#34d399" strokeWidth={2.5} fill="url(#confidence-fill)" activeDot={{ r: 4 }} />
+                  <Area type="monotone" dataKey="confidence" name="Confiance" stroke="#34d399" strokeWidth={2.5} fill="url(#confidence-fill)" activeDot={{ r: 3, fill: '#34d399', stroke: '#34d399' }} />
                 </AreaChart>
               </ResponsiveContainer>
             </div>

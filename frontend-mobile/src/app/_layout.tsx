@@ -52,6 +52,7 @@ function InnerLayout() {
           <Stack.Screen name="sign-in" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="ai-assistant" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="trade-form" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+          <Stack.Screen name="strategy-form" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
           <Stack.Screen name="trade-detail/[id]" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="communities" options={{ animation: 'slide_from_right' }} />
           <Stack.Screen name="macro" options={{ animation: 'slide_from_right' }} />

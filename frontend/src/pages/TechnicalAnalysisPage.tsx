@@ -10,12 +10,14 @@ import {
   CheckCircle,
   AlertTriangle,
   Lightbulb,
+  Plus,
   Scale,
   XCircle,
 } from 'lucide-react';
 import { AssetIllustration } from '../components/AssetIllustration';
 import { useTradesStore } from '../store/useTradesStore';
 import type { TradeItem } from '../store/useTradesStore';
+import { StrategyCreateModal } from '../components/StrategyCreateModal';
 import { Link } from 'react-router-dom';
 import {
   Area,
@@ -29,6 +31,7 @@ import {
   Pie,
   PieChart,
   ReferenceDot,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -49,6 +52,8 @@ const technicalHistory = [
   { date: '20 oct.',  pnl: 1030, equity: 980,  winrate: 65,   drawdown: -2,  balance: 6030, pips:  420 },
   { date: '27 oct.',  pnl: 1248, equity: 1190, winrate: 62.5, drawdown: -1,  balance: 6230, pips:  540 },
 ];
+const technicalPnlValue = technicalHistory[technicalHistory.length - 1]?.pnl ?? 0;
+const technicalPnlColor = technicalPnlValue < 0 ? '#f43f5e' : '#10b981';
 
 const signalDistribution = [
   { name: 'Achat (Long)',  value: 90, color: '#06b6d4' },
@@ -140,6 +145,15 @@ const executionDemoData = {
   newsWinningTrades: 3,
   maxWinStreak: 5,
   maxLossStreak: 3,
+};
+
+const averageTradeDemoData = {
+  tradeCount: 40,
+  winningTradeCount: 25,
+  losingTradeCount: 15,
+  average: 1248.5 / 40,
+  averageWinner: 84.5,
+  averageLoser: -57.6,
 };
 
 // weekdayData and assetPerformance are inlined in JSX
@@ -258,7 +272,7 @@ function buildStrategyComparison(trades: TradeItem[]): StrategyComparisonRow[] {
   }>();
 
   for (const trade of trades) {
-    const strategy = trade.setup?.trim();
+    const strategy = trade.strategy?.trim() || trade.setup?.trim();
     const isClosed = Boolean(trade.closedAt) || trade.exitPrice !== undefined;
     if (!strategy || !isClosed || !Number.isFinite(trade.netPnL)) continue;
 
@@ -470,6 +484,7 @@ export default function TechnicalAnalysisPage() {
   const [performancePeriod, setPerformancePeriod] = useState<'weekday' | 'dayOfMonth' | 'month'>('weekday');
   const [assetView, setAssetView] = useState<AssetAnalysisView>('par-actif');
   const [monthFilter, setMonthFilter] = useState<'Tous' | 'sept.' | 'oct.'>('Tous');
+  const [isStrategyModalOpen, setIsStrategyModalOpen] = useState(false);
 
   const tabTargets: Record<string, string> = {
     'vue-ensemble': 'sec-overview',
@@ -497,6 +512,33 @@ export default function TechnicalAnalysisPage() {
       .sort((left, right) => getTradeTimestamp(left) - getTradeTimestamp(right)),
     [trades],
   );
+  const averageTradeStats = useMemo(() => {
+    let totalPnL = 0;
+    let winningPnL = 0;
+    let losingPnL = 0;
+    let winningTradeCount = 0;
+    let losingTradeCount = 0;
+
+    for (const trade of closedTrades) {
+      totalPnL += trade.netPnL;
+      if (trade.netPnL > 0) {
+        winningPnL += trade.netPnL;
+        winningTradeCount += 1;
+      } else if (trade.netPnL < 0) {
+        losingPnL += trade.netPnL;
+        losingTradeCount += 1;
+      }
+    }
+
+    return {
+      tradeCount: closedTrades.length,
+      winningTradeCount,
+      losingTradeCount,
+      average: closedTrades.length ? totalPnL / closedTrades.length : null,
+      averageWinner: winningTradeCount ? winningPnL / winningTradeCount : null,
+      averageLoser: losingTradeCount ? losingPnL / losingTradeCount : null,
+    };
+  }, [closedTrades]);
   const lotAnalysisRows = useMemo(() => buildLotAnalysisRows(closedTrades), [closedTrades]);
   const lotAnalysisHasLiveData = lotAnalysisRows.length > 0;
   const displayedLotAnalysisRows = lotAnalysisHasLiveData ? lotAnalysisRows : lotExampleRows;
@@ -546,6 +588,33 @@ export default function TechnicalAnalysisPage() {
     return { wins, losses };
   }, [closedTrades]);
   const useExecutionDemo = tradesLoading || Boolean(tradesError) || closedTrades.length === 0;
+  const displayedAverageTradeStats = useExecutionDemo ? averageTradeDemoData : averageTradeStats;
+  const averageTradeCards = [
+    {
+      label: 'Trade moyen',
+      description: 'P&L net moyen sur tous les trades clôturés',
+      value: displayedAverageTradeStats.average,
+      count: displayedAverageTradeStats.tradeCount,
+      tone: 'overall',
+      icon: Activity,
+    },
+    {
+      label: 'Trade gagnant moyen',
+      description: 'Gain moyen par trade gagnant',
+      value: displayedAverageTradeStats.averageWinner,
+      count: displayedAverageTradeStats.winningTradeCount,
+      tone: 'winner',
+      icon: TrendingUp,
+    },
+    {
+      label: 'Trade perdant moyen',
+      description: 'Perte moyenne par trade perdant',
+      value: displayedAverageTradeStats.averageLoser,
+      count: displayedAverageTradeStats.losingTradeCount,
+      tone: 'loser',
+      icon: TrendingDown,
+    },
+  ] as const;
   const displayedBestTrade = useExecutionDemo ? executionDemoData.bestTrade : bestTrade;
   const displayedWorstTrade = useExecutionDemo ? executionDemoData.worstTrade : worstTrade;
   const displayedCommission = useExecutionDemo ? executionDemoData.commission : totalCommission;
@@ -722,6 +791,37 @@ export default function TechnicalAnalysisPage() {
         <SecondaryMetric label="Expectancy" value="+$19.15" detail="Espérance moyenne par trade" valueClassName="text-emerald-400" />
         <SecondaryMetric label="Facteur de récupération" value="3.87" detail="P&L net / drawdown max" valueClassName="text-emerald-400" />
       </div>
+
+      <section aria-labelledby="average-trade-title" className="technical-average-trades">
+        <div className="technical-average-trades-heading">
+          <SectionTitle id="average-trade-title">Résultat moyen par trade</SectionTitle>
+          <span className={`technical-average-source${useExecutionDemo ? ' is-demo' : ''}`}>
+            {useExecutionDemo ? 'Aperçu de démonstration' : `${closedTrades.length} trades clôturés`}
+          </span>
+        </div>
+        <div className="technical-average-trades-grid">
+          {averageTradeCards.map(({ label, description, value, count, tone, icon: Icon }) => (
+            <article key={label} className={`technical-average-trade-card is-${tone}`}>
+              <div className="technical-average-trade-header">
+                <div>
+                  <h3>{label}</h3>
+                  <p>{description}</p>
+                </div>
+                <span className="technical-average-trade-icon">
+                  <Icon aria-hidden="true" size={17} />
+                </span>
+              </div>
+              <strong className="technical-average-trade-value">
+                {value === null ? '—' : formatUsd(value)}
+              </strong>
+              <div className="technical-average-trade-footer">
+                <span>{count} {count === 1 ? 'trade' : 'trades'}</span>
+                <span>{tone === 'overall' ? 'P&L net' : tone === 'winner' ? 'Gagnants' : 'Perdants'}</span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionTitle>Solde & qualité d'exécution</SectionTitle>
@@ -908,8 +1008,8 @@ export default function TechnicalAnalysisPage() {
                       <stop offset="100%" stopColor="#14b8a6" stopOpacity={0.6} />
                     </linearGradient>
                   </defs>
-                  <Line type="monotone" dataKey="balance" name="Solde" stroke="url(#balanceStroke)" strokeWidth={2.5} dot={false} activeDot={{ r: 4, stroke: '#38bdf8', fill: '#e0f2fe' }} />
-                  <Line type="monotone" dataKey="equity" name="Équity" stroke="url(#equityStroke)" strokeWidth={2.5} dot={false} activeDot={{ r: 4, stroke: '#2dd4bf', fill: '#d1fae5' }} strokeDasharray="0 0" />
+                  <Line type="monotone" dataKey="balance" name="Solde" stroke="url(#balanceStroke)" strokeWidth={2.5} dot={false} activeDot={{ r: 4, stroke: '#38bdf8', fill: '#38bdf8' }} />
+                  <Line type="monotone" dataKey="equity" name="Équity" stroke="url(#equityStroke)" strokeWidth={2.5} dot={false} activeDot={{ r: 4, stroke: '#2dd4bf', fill: '#2dd4bf' }} strokeDasharray="0 0" />
                   <ReferenceDot
                     x={technicalHistory[technicalHistory.length - 1]?.date ?? '27 oct.'}
                     y={Math.min(...technicalHistory.map(point => point.balance))}
@@ -921,11 +1021,18 @@ export default function TechnicalAnalysisPage() {
                 </LineChart>
               ) : (
                 <AreaChart data={technicalHistory} margin={{ top: 8, right: 12, left: -20, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="technical-pnl-fill" x1="0" x2="0" y1="0" y2="1">
+                      <stop offset="0%" stopColor={technicalPnlColor} stopOpacity={0.24} />
+                      <stop offset="100%" stopColor={technicalPnlColor} stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid stroke="var(--chart-grid,#1e293b)" vertical={false} />
                   <XAxis dataKey="date" tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} axisLine={false} tickLine={false} />
                   <YAxis tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={tooltipStyle} formatter={v => [`$${Number(v).toLocaleString()}`, '']} />
-                  <Area type="monotone" dataKey="pnl" name="P&L cumulé" stroke="#06b6d4" strokeWidth={2.5} fill="#06b6d4" fillOpacity={0.14} />
+                  <ReferenceLine y={0} stroke="rgba(148, 163, 184, 0.45)" strokeDasharray="4 4" />
+                  <Tooltip cursor={false} contentStyle={tooltipStyle} formatter={v => [`$${Number(v).toLocaleString()}`, '']} />
+                  <Area type="monotone" dataKey="pnl" name="P&L cumulé" baseValue={0} stroke={technicalPnlColor} strokeWidth={2.5} fill="url(#technical-pnl-fill)" activeDot={{ r: 3, fill: technicalPnlColor, stroke: technicalPnlColor }} />
                   <Area type="monotone" dataKey="equity" name="Équité" stroke="#10b981" strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
                 </AreaChart>
               )}
@@ -947,7 +1054,7 @@ export default function TechnicalAnalysisPage() {
           {/* Répartition résultats */}
           <div className="bg-[#111827] border border-slate-800/80 p-4 rounded-2xl shadow-lg flex flex-col justify-between">
             <h3 className="text-xs font-bold text-white mb-2">Répartition des résultats</h3>
-            <div className="relative h-28">
+            <div className="relative h-24">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={[{ name: 'Gagnants', value: 25, color: '#10b981' }, { name: 'Perdants', value: 15, color: '#f43f5e' }]}
@@ -1217,7 +1324,7 @@ export default function TechnicalAnalysisPage() {
               P&amp;L
             </button>
           </div>
-          <div className="h-32">
+          <div className="h-28">
             <ResponsiveContainer width="100%" height="100%">
               {sessionDistributionView === 'trades' ? (
                 <BarChart data={sessionPerformance.map(({ session, trades }) => ({ s: session, v: trades }))} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
@@ -1239,7 +1346,7 @@ export default function TechnicalAnalysisPage() {
                       return [`${amount >= 0 ? '+' : '−'}$${Math.abs(amount).toFixed(2)}`, 'P&L'];
                     }}
                   />
-                  <Bar dataKey="pnl" name="P&L" radius={[4, 4, 0, 0]}>
+                  <Bar dataKey="pnl" name="P&L" radius={4}>
                     {sessionPerformance.map(session => (
                       <Cell key={session.session} fill={session.pnl >= 0 ? '#10b981' : '#f43f5e'} />
                     ))}
@@ -1339,12 +1446,12 @@ export default function TechnicalAnalysisPage() {
             ))}
           </div>
           {tradesLoading ? (
-            <p aria-live="polite" className="flex h-32 items-center justify-center text-xs text-slate-400">
+            <p aria-live="polite" className="flex h-28 items-center justify-center text-xs text-slate-400">
               Chargement des performances par timeframe…
             </p>
           ) : (
             <>
-              <div className="h-32">
+              <div className="h-28">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={timeframeRowsToDisplay} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
                     <XAxis dataKey="timeframe" tick={{ fill: '#64748b', fontSize: 9 }} axisLine={false} tickLine={false} />
@@ -1360,7 +1467,7 @@ export default function TechnicalAnalysisPage() {
                         return [`${amount} trades`, 'Nombre de trades'];
                       }}
                     />
-                    <Bar dataKey={timeframeMetric} radius={[3, 3, 0, 0]}>
+                    <Bar dataKey={timeframeMetric} radius={3}>
                       {timeframeRowsToDisplay.map(row => (
                         <Cell
                           key={row.timeframe}
@@ -1413,7 +1520,7 @@ export default function TechnicalAnalysisPage() {
               </button>
             ))}
           </div>
-          <div className="h-32">
+          <div className="h-28">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={performancePeriodRows} margin={{ top: 4, right: 4, left: -20, bottom: 0 }}>
                 <XAxis
@@ -1670,7 +1777,7 @@ export default function TechnicalAnalysisPage() {
         {/* Répartition P&L (Profit/Perte) */}
         <div className="col-span-3 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg">
           <h3 className="text-xs font-bold text-white mb-3">Répartition du P&L</h3>
-          <div className="relative h-32">
+          <div className="relative h-28">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={[{ name: 'Profit', value: 74 }, { name: 'Perte', value: 26 }]} dataKey="value" innerRadius={32} outerRadius={48} paddingAngle={4}>
@@ -1757,7 +1864,17 @@ export default function TechnicalAnalysisPage() {
         </div>
       </div>
 
-      <SectionTitle id="sec-strategy-comparison">Comparaison des stratégies</SectionTitle>
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-3">
+        <SectionTitle id="sec-strategy-comparison">Comparaison des stratégies</SectionTitle>
+        <button
+          className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-blue-500/40 bg-blue-600/15 px-3 py-2 text-xs font-semibold text-blue-300 transition hover:border-blue-400 hover:bg-blue-600/25"
+          onClick={() => setIsStrategyModalOpen(true)}
+          type="button"
+        >
+          <Plus aria-hidden="true" size={15} />
+          Créer une stratégie
+        </button>
+      </div>
       <section
         aria-labelledby="strategy-comparison-title"
         className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg"
@@ -1778,14 +1895,14 @@ export default function TechnicalAnalysisPage() {
             Impossible de charger les performances : {tradesError}
           </p>
         )}
-        <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <div className="h-48 rounded-xl border border-slate-800/80 bg-slate-950/30 p-3">
-            <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Winrate par stratégie</h4>
-            <ResponsiveContainer width="100%" height="82%">
-              <BarChart data={displayedStrategyRows} margin={{ top: 4, right: 8, bottom: 14, left: -18 }}>
+        <div className="technical-strategy-charts mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="h-36 rounded-xl border border-slate-800/80 bg-slate-950/30 p-2.5">
+            <h4 className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Winrate par stratégie</h4>
+            <ResponsiveContainer width="100%" height="78%">
+              <BarChart data={displayedStrategyRows} margin={{ top: 2, right: 6, bottom: 8, left: -20 }}>
                 <CartesianGrid stroke="var(--chart-grid,#1e293b)" vertical={false} />
-                <XAxis dataKey="strategy" interval={0} angle={-18} textAnchor="end" height={34} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 8 }} />
-                <YAxis domain={[0, 100]} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 8 }} tickFormatter={value => `${value}%`} width={38} />
+                <XAxis dataKey="strategy" interval={0} angle={-15} textAnchor="end" height={28} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 7 }} />
+                <YAxis domain={[0, 100]} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 7 }} tickFormatter={value => `${value}%`} width={34} />
                 <Tooltip contentStyle={tooltipStyle} formatter={value => [`${Number(value).toFixed(1)}%`, 'Winrate']} />
                 <Bar dataKey="winRate" name="Winrate" radius={[4, 4, 0, 0]}>
                   {displayedStrategyRows.map(row => (
@@ -1795,17 +1912,17 @@ export default function TechnicalAnalysisPage() {
               </BarChart>
             </ResponsiveContainer>
           </div>
-          <div className="h-48 rounded-xl border border-slate-800/80 bg-slate-950/30 p-3">
-            <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">P&amp;L par stratégie</h4>
-            <ResponsiveContainer width="100%" height="82%">
-              <BarChart data={displayedStrategyRows} margin={{ top: 4, right: 8, bottom: 14, left: -18 }}>
+          <div className="h-36 rounded-xl border border-slate-800/80 bg-slate-950/30 p-2.5">
+            <h4 className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">P&amp;L par stratégie</h4>
+            <ResponsiveContainer width="100%" height="78%">
+              <BarChart data={displayedStrategyRows} margin={{ top: 2, right: 6, bottom: 8, left: -20 }}>
                 <CartesianGrid stroke="var(--chart-grid,#1e293b)" vertical={false} />
-                <XAxis dataKey="strategy" interval={0} angle={-18} textAnchor="end" height={34} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 8 }} />
-                <YAxis tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 8 }} tickFormatter={value => `$${Number(value).toFixed(0)}`} width={48} />
+                <XAxis dataKey="strategy" interval={0} angle={-15} textAnchor="end" height={28} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 7 }} />
+                <YAxis tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 7 }} tickFormatter={value => `$${Number(value).toFixed(0)}`} width={42} />
                 <Tooltip contentStyle={tooltipStyle} formatter={value => [formatUsd(Number(value)), 'P&L']} />
-                <Bar dataKey="pnl" name="P&L" radius={[4, 4, 0, 0]}>
+                <Bar dataKey="pnl" name="P&L" radius={4}>
                   {displayedStrategyRows.map(row => (
-                    <Cell key={row.strategy} fill={row.pnl >= 0 ? '#2563eb' : '#f43f5e'} />
+                    <Cell key={row.strategy} fill={row.pnl >= 0 ? '#10b981' : '#f43f5e'} />
                   ))}
                 </Bar>
               </BarChart>
@@ -1852,6 +1969,9 @@ export default function TechnicalAnalysisPage() {
         </div>
       </section>
 
+      {isStrategyModalOpen && (
+        <StrategyCreateModal onClose={() => setIsStrategyModalOpen(false)} />
+      )}
     </div>
   );
 }

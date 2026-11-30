@@ -1,4 +1,4 @@
-import { NextFunction, Response } from 'express';
+import { NextFunction, Request, Response } from 'express';
 import { z } from 'zod';
 import { AgentService } from '../services/agent.service';
 import { AuthenticatedRequest } from '../middlewares/authMiddleware';
@@ -41,7 +41,7 @@ export class AgentController {
   }
 
   public async testTool(
-    req: AuthenticatedRequest,
+    req: Request,
     res: Response,
     next: NextFunction,
   ): Promise<void> {
@@ -57,6 +57,32 @@ export class AgentController {
         tool: 'test_echo',
         result: JSON.parse(result),
       });
+    } catch (error) {
+      next(error);
+    }
+  }
+
+  public async test(
+    req: Request,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> {
+    const parsed = testToolMessageSchema.safeParse(req.body);
+    if (!parsed.success) {
+      next(parsed.error);
+      return;
+    }
+
+    if (!this.service.isConfigured) {
+      res.status(503).json({
+        error: 'Agent not configured',
+        message: 'Configurez GEMINI_API_KEY dans backend/.env puis redémarrez le backend.',
+      });
+      return;
+    }
+
+    try {
+      res.status(200).json(await this.service.invoke(parsed.data.message));
     } catch (error) {
       next(error);
     }

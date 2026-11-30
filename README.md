@@ -61,13 +61,14 @@ The backend uses a conventional Express MVC layout: `routes` map endpoints, `con
 
 The backend exposes a conventional Express `routes → controller → service` module at `/api/agent`. It uses LangChain `createAgent`, the LangGraph runtime, and Google's Gemini model. Set `GEMINI_API_KEY` in `backend/.env` to enable `/api/agent/chat`; the key stays on the server.
 
-- `POST /api/agent/chat` accepts `{ "message": "..." }` and returns the agent answer and number of tools it executed.
-- `POST /api/agent/test-tool` accepts `{ "message": "..." }` and directly executes the side-effect-free `test_echo` tool. Both endpoints require a valid Clerk session and are rate limited.
+- `POST /api/agent/chat` accepts `{ "message": "..." }` and requires a valid Clerk session.
+- In local development, `POST /api/agent/test` sends a prompt to Gemini and returns the answer plus the number of tools executed. It is restricted to loopback requests, rate limited, and requires `GEMINI_API_KEY`.
+- In local development, `POST /api/agent/test-tool` directly executes the side-effect-free `test_echo` tool without calling Gemini. It is also restricted to loopback requests and rate limited.
 
-In PowerShell, set `$env:CLERK_SESSION_TOKEN` to a valid Clerk session token, then run:
+Start the backend with `npm run dev` from `backend/`. To test the model and ask it to call `test_echo` from PowerShell:
 
 ```powershell
-curl.exe -X POST http://localhost:5000/api/agent/test-tool -H "Authorization: Bearer $env:CLERK_SESSION_TOKEN" -H "Content-Type: application/json" --data-raw '{"message":"probe-123"}'
+curl.exe -X POST http://127.0.0.1:5000/api/agent/test -H "Content-Type: application/json" --data-raw '{"message":"Utilise test_echo avec ce texte exact : probe-123, puis indique le resultat."}'
 ```
 
-The response should contain `"tool":"test_echo"` and `"echoed":"probe-123"`. To exercise the model-driven agent, configure `GEMINI_API_KEY` and send a message to `/api/agent/chat` asking it to use `test_echo`.
+The response contains `answer` and `toolExecutions`; a successful tool call should report at least one execution. The deterministic tool-only check is available at `/api/agent/test-tool` with the same JSON body. These local test routes are disabled in production and when `ENABLE_GUEST_ASSISTANT_PREVIEW=false`.

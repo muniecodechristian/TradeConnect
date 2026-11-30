@@ -72,6 +72,13 @@ export default function DashboardPage() {
   const { t, i18n } = useTranslation();
   const { selectedDate, selectedAsset } = useOutletContext<DashboardFilters>();
   const visibleCapitalHistory = capitalHistory.filter((entry) => entry.date <= selectedDate);
+  const firstVisibleBalance = visibleCapitalHistory[0]?.balance;
+  const lastVisibleBalance = visibleCapitalHistory[visibleCapitalHistory.length - 1]?.balance;
+  const capitalChangePercent = firstVisibleBalance && lastVisibleBalance !== undefined
+    ? ((lastVisibleBalance - firstVisibleBalance) / firstVisibleBalance) * 100
+    : null;
+  const capitalIsDown = capitalChangePercent !== null && capitalChangePercent < 0;
+  const capitalTrendColor = capitalIsDown ? '#f43f5e' : '#10b981';
   const visibleAssetDistribution = selectedAsset === 'ALL'
     ? assetDistribution
     : assetDistribution.filter((entry) => entry.name === selectedAsset);
@@ -209,10 +216,20 @@ export default function DashboardPage() {
         <motion.div className="col-span-5 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.330, ease: [0.22, 1, 0.36, 1] }}>
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-white tracking-wide">{t('dashboard.capitalEvolution')}</h3>
-            <span className="text-[11px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-md font-semibold">▲ +12.4%</span>
+            <span className={`text-[11px] border px-2 py-0.5 rounded-md font-semibold ${
+              capitalChangePercent === null
+                ? 'bg-slate-500/10 text-slate-400 border-slate-500/20'
+                : capitalIsDown
+                  ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
+                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+            }`}>
+              {capitalChangePercent === null
+                ? '—'
+                : `${capitalIsDown ? '▼' : '▲'} ${capitalChangePercent > 0 ? '+' : ''}${capitalChangePercent.toFixed(1)}%`}
+            </span>
           </div>
 
-          <div className="relative h-44 w-full mt-2">
+          <div className="relative h-36 w-full mt-2">
             <div className="absolute inset-0 flex flex-col justify-between text-[10px] text-slate-500 pointer-events-none">
               <div className="border-b border-slate-800/60 pb-0.5">$6,000</div>
               <div className="border-b border-slate-800/60 pb-0.5">$5,500</div>
@@ -226,17 +243,17 @@ export default function DashboardPage() {
               <AreaChart data={visibleCapitalHistory} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <defs>
                   <linearGradient id="capitalGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10b981" stopOpacity={0.28} />
-                    <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                    <stop offset="0%" stopColor={capitalTrendColor} stopOpacity={0.28} />
+                    <stop offset="100%" stopColor={capitalTrendColor} stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
                 <XAxis dataKey="date" hide />
                 <YAxis domain={[3500, 6000]} hide />
-                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`$${Number(value).toLocaleString()}`, '']} />
+                <Tooltip cursor={false} contentStyle={chartTooltipStyle} formatter={(value) => [`$${Number(value).toLocaleString()}`, '']} />
                 {visibleCapitalHistory.length > 0 && <>
-                  <Area type="monotone" data={visibleCapitalHistory} dataKey="balance" name={t('dashboard.balance')} stroke="#10b981" strokeWidth={2.5} fill="url(#capitalGradient)" />
-                  <Area type="monotone" data={visibleCapitalHistory} dataKey="equity" name={t('dashboard.equity')} stroke="#06b6d4" strokeWidth={1.5} strokeDasharray="4 4" fill="none" />
+                  <Area type="monotone" data={visibleCapitalHistory} dataKey="balance" name={t('dashboard.balance')} stroke={capitalTrendColor} strokeWidth={2.5} fill="url(#capitalGradient)" activeDot={{ r: 3, fill: capitalTrendColor, stroke: capitalTrendColor }} />
+                  <Area type="monotone" data={visibleCapitalHistory} dataKey="equity" name={t('dashboard.equity')} stroke="#06b6d4" strokeWidth={1.5} strokeDasharray="4 4" fill="none" activeDot={{ r: 3, fill: '#06b6d4', stroke: '#06b6d4' }} />
                 </>}
               </AreaChart>
             </ResponsiveContainer>
@@ -251,13 +268,13 @@ export default function DashboardPage() {
         {/* Répartition des trades (col-span-3) */}
         <motion.div className="col-span-3 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.385, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.tradeDistribution')}</h3>
-          <div className="relative h-36">
+          <div className="relative h-32">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={tradeDistribution} dataKey="value" nameKey="name" innerRadius={42} outerRadius={58} paddingAngle={3}>
                   {tradeDistribution.map((entry) => <Cell key={entry.name} fill={entry.color} />)}
                 </Pie>
-                <Tooltip contentStyle={chartTooltipStyle} />
+                <Tooltip cursor={false} contentStyle={chartTooltipStyle} />
               </PieChart>
             </ResponsiveContainer>
             <div className="absolute inset-0 grid place-content-center text-center pointer-events-none">
@@ -306,13 +323,13 @@ export default function DashboardPage() {
         {/* Performance par session (col-span-2) */}
         <motion.div className="col-span-2 bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.495, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-2">{t('dashboard.sessionPerformance')}</h3>
-          <div className="h-36 border-b border-slate-800/60">
+          <div className="h-32 border-b border-slate-800/60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={[{ session: t('dashboard.asia'), winrate: 12 }, { session: t('dashboard.london'), winrate: 34 }, { session: t('dashboard.newYork'), winrate: 54 }]} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                 <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
                 <XAxis dataKey="session" tick={{ fill: 'var(--chart-axis-color)', fontSize: 9 }} axisLine={false} tickLine={false} />
                 <YAxis hide domain={[0, 60]} />
-                <Tooltip contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, t('dashboard.winRate')]} />
+                <Tooltip cursor={false} contentStyle={chartTooltipStyle} formatter={(value) => [`${value}%`, t('dashboard.winRate')]} />
                 <Bar dataKey="winrate" radius={[5, 5, 0, 0]}>
                   <Cell fill="#38bdf8" />
                   <Cell fill="#f59e0b" />
@@ -457,7 +474,7 @@ export default function DashboardPage() {
 
           <p className="mt-2 text-[8px] leading-relaxed text-slate-500">{t('dashboard.ruinDescription')} {t('dashboard.drawdownCurve')}</p>
 
-          <div className="mt-3 h-28 min-h-28">
+          <div className="mt-3 h-24 min-h-24">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={ruinDrawdownScenarios} margin={{ top: 5, right: 3, bottom: 0, left: -22 }}>
                 <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
@@ -483,7 +500,7 @@ export default function DashboardPage() {
         {/* Répartition du P&L */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.pnlBreakdown')}</h3>
-          <div className="relative h-28">
+          <div className="relative h-24">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={pnlDistribution} dataKey="value" nameKey="name" innerRadius={34} outerRadius={48} paddingAngle={3}>
@@ -578,7 +595,7 @@ export default function DashboardPage() {
         {/* Répartition des paires */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-3">{t('dashboard.pairDistribution')}</h3>
-          <div className="relative h-32">
+          <div className="relative h-28">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie data={visibleAssetDistribution} dataKey="value" nameKey="name" innerRadius={34} outerRadius={50} paddingAngle={2}>
@@ -606,7 +623,7 @@ export default function DashboardPage() {
         {/* Graphique des résultats par type de trade */}
         <motion.div className="bg-[#111827] border border-slate-800/80 p-5 rounded-2xl shadow-lg flex flex-col justify-between" initial={shouldReduceMotion ? false : { opacity: 0, y: 18, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.55, delay: 0.550, ease: [0.22, 1, 0.36, 1] }}>
           <h3 className="text-sm font-bold text-white tracking-wide mb-2">{t('dashboard.pnlBySide')}</h3>
-          <div className="h-28 border-b border-slate-800/60">
+          <div className="h-24 border-b border-slate-800/60">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={[{ side: t('dashboard.buyer'), winrate: 52 }, { side: t('dashboard.seller'), winrate: 48 }]} margin={{ top: 8, right: 0, left: 0, bottom: 0 }}>
                 <XAxis dataKey="side" tick={{ fill: 'var(--chart-axis-color)', fontSize: 10 }} axisLine={false} tickLine={false} />

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
   ScrollView, KeyboardAvoidingView, Platform, Alert, ActivityIndicator,
@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { X } from 'lucide-react-native';
 import { useAppTheme } from '@/theme/ThemeContext';
 import { useTradesStore } from '@/store/useTradesStore';
+import { useStrategiesStore } from '@/store/useStrategiesStore';
 
 const SYMBOLS = ['XAUUSD', 'EURUSD', 'GBPUSD', 'BTCUSDT', 'ETHUSD', 'NASDAQ', 'US30', 'USDJPY'];
 const EMOTIONS = ['calm', 'confident', 'fomo', 'fear', 'anxious', 'revenge', 'greed'] as const;
@@ -19,6 +20,10 @@ const SETUPS = ['SMC / ICT', 'Price Action', 'Breakout', 'Reversal', 'Scalp', 'N
 export default function TradeFormScreen() {
   const { colors } = useAppTheme();
   const { createTrade, isLoading } = useTradesStore();
+  const strategies = useStrategiesStore((state) => state.strategies);
+  const strategiesLoading = useStrategiesStore((state) => state.isLoading);
+  const strategiesError = useStrategiesStore((state) => state.error);
+  const fetchStrategies = useStrategiesStore((state) => state.fetchStrategies);
 
   const [symbol, setSymbol] = useState('XAUUSD');
   const [side, setSide] = useState<'buy' | 'sell'>('buy');
@@ -28,10 +33,13 @@ export default function TradeFormScreen() {
   const [emotion, setEmotion] = useState<typeof EMOTIONS[number]>('calm');
   const [followedPlan, setFollowedPlan] = useState(true);
   const [setup, setSetup] = useState('SMC / ICT');
+  const [strategy, setStrategy] = useState('');
   const [timeframe, setTimeframe] = useState('H1');
   const [notes, setNotes] = useState('');
   const [commission, setCommission] = useState('0');
   const [swap, setSwap] = useState('0');
+
+  useEffect(() => { void fetchStrategies(); }, [fetchStrategies]);
 
   async function handleSubmit() {
     if (!entryPrice || !exitPrice) {
@@ -49,7 +57,7 @@ export default function TradeFormScreen() {
     await createTrade({
       symbol, side, entryPrice: ep, exitPrice: xp, quantity: qty,
       openedAt: new Date().toISOString(), closedAt: new Date().toISOString(),
-      emotion, followedPlan, setup, timeframe, notes,
+      emotion, followedPlan, setup, strategy: strategy || undefined, timeframe, notes,
       commission: com, swap: sw,
       profit: rawProfit, netPnL,
     });
@@ -72,6 +80,8 @@ export default function TradeFormScreen() {
     sideBtn: { flex: 1, padding: 14, borderRadius: 12, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, alignItems: 'center' },
     submitBtn: { borderRadius: 16, padding: 16, alignItems: 'center', marginTop: 10 },
     submitTxt: { color: '#000', fontWeight: '900', fontSize: 16 },
+    helper: { color: colors.textMuted, fontSize: 12, marginBottom: 10 },
+    error: { color: colors.rose, fontSize: 12, marginBottom: 10 },
   });
 
   return (
@@ -158,6 +168,37 @@ export default function TradeFormScreen() {
             </TouchableOpacity>
           ))}
         </ScrollView>
+
+        <Text style={st.label}>Strategy (optional)</Text>
+        {strategiesLoading ? (
+          <ActivityIndicator color={colors.primary} style={{ alignSelf: 'flex-start', marginBottom: 12 }} />
+        ) : strategies.length > 0 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 14 }}>
+            <TouchableOpacity
+              style={[st.chip, !strategy && st.chipActive, { marginRight: 8 }]}
+              onPress={() => setStrategy('')}
+            >
+              <Text style={[st.chipTxt, !strategy && st.chipTxtActive]}>None</Text>
+            </TouchableOpacity>
+            {strategies.map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={[st.chip, strategy === item.name && st.chipActive, { marginRight: 8 }]}
+                onPress={() => setStrategy(item.name)}
+              >
+                <Text style={[st.chipTxt, strategy === item.name && st.chipTxtActive]}>{item.name}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        ) : (
+          <View style={[st.row, { alignItems: 'center', marginBottom: 14 }]}>
+            <Text style={[st.helper, { flex: 1 }]}>No saved strategies yet.</Text>
+            <TouchableOpacity onPress={() => router.push('/strategy-form')}>
+              <Text style={{ color: colors.primary, fontWeight: '700' }}>Create one</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+        {strategiesError ? <Text style={st.error}>{strategiesError}</Text> : null}
 
         {/* Timeframe */}
         <Text style={st.label}>Timeframe</Text>

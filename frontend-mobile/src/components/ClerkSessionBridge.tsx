@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { setAuthTokenProvider } from '../lib/api';
 import { useAuthStore } from '../store/useAuthStore';
 import { useTradesStore } from '../store/useTradesStore';
+import { useStrategiesStore } from '../store/useStrategiesStore';
 import { useAppTheme } from '@/theme/ThemeContext';
 
 export function ClerkSessionBridge({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export function ClerkSessionBridge({ children }: { children: React.ReactNode }) 
   const fetchStats = useTradesStore((state) => state.fetchStats);
   const clearUserData = useTradesStore((state) => state.clearUserData);
   const loadDemoTrades = useTradesStore((state) => state.loadDemoTrades);
+  const clearStrategies = useStrategiesStore((state) => state.clearUserData);
   const [isReady, setIsReady] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
@@ -30,6 +32,7 @@ export function ClerkSessionBridge({ children }: { children: React.ReactNode }) 
       setAuthTokenProvider(null);
       setAuthenticated(false);
       loadDemoTrades();
+      clearStrategies();
       setIsReady(true);
       return () => { active = false; };
     }
@@ -38,6 +41,7 @@ export function ClerkSessionBridge({ children }: { children: React.ReactNode }) 
     setAuthTokenProvider(() => getToken());
     setAuthenticated(false);
     clearUserData();
+    clearStrategies();
     void fetchMe()
       .then(async () => {
         if (!active) return;
@@ -59,6 +63,7 @@ export function ClerkSessionBridge({ children }: { children: React.ReactNode }) 
     fetchStats,
     fetchTrades,
     clearUserData,
+    clearStrategies,
     getToken,
     isLoaded,
     isSignedIn,
