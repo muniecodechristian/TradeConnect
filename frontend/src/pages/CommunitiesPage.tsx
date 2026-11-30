@@ -45,6 +45,7 @@ type PostComment = {
 
 type CommunityPost = {
   id: string;
+  category: 'posts' | 'news' | 'highlights';
   author: string;
   initials: string;
   avatarBg: string;
@@ -64,6 +65,7 @@ type CommunityPost = {
 const initialPosts: CommunityPost[] = [
   {
     id: 'eurusd-plan',
+    category: 'posts',
     author: 'Lina Moreau',
     initials: 'LM',
     avatarBg: '#d97706',
@@ -99,6 +101,7 @@ const initialPosts: CommunityPost[] = [
   },
   {
     id: 'gold-review',
+    category: 'highlights',
     author: 'Noah Benali',
     initials: 'NB',
     avatarBg: '#2563eb',
@@ -112,6 +115,21 @@ const initialPosts: CommunityPost[] = [
     photoSrc: '/testimonials/2379004.jpg',
     photoAlt: 'Portrait d’un trader de la communauté',
     hasGallery: true,
+    commentsList: [],
+  },
+  {
+    id: 'market-news-demo',
+    category: 'news',
+    author: 'TradeConnect Market Desk',
+    initials: 'TC',
+    avatarBg: '#2563eb',
+    locationOrPair: 'EURUSD · Market brief',
+    time: '18 min ago',
+    body: 'Example market update for the community feed.',
+    bodyKey: 'community.sampleMarketNews',
+    hashtags: ['#MarketNews', '#EURUSD'],
+    likes: 326,
+    commentsCount: 8,
     commentsList: [],
   },
 ];
@@ -149,6 +167,7 @@ export default function CommunitiesPage() {
   const { t } = useTranslation();
   const [posts, setPosts] = useState<CommunityPost[]>(initialPosts);
   const [search, setSearch] = useState('');
+  const [activeFeed, setActiveFeed] = useState<CommunityPost['category']>('posts');
   const [sidebarSearch, setSidebarSearch] = useState('');
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set(['eurusd-plan']));
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
@@ -169,15 +188,18 @@ export default function CommunitiesPage() {
 
   const visiblePosts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return posts;
-    return posts.filter(
-      (post) =>
+    return posts.filter((post) => {
+      if (post.category !== activeFeed) return false;
+      if (!q) return true;
+      const localizedBody = post.bodyKey ? t(post.bodyKey).toLowerCase() : post.body.toLowerCase();
+      return (
         post.author.toLowerCase().includes(q) ||
         post.locationOrPair.toLowerCase().includes(q) ||
-        post.body.toLowerCase().includes(q) ||
+        localizedBody.includes(q) ||
         post.hashtags.some((tag) => tag.toLowerCase().includes(q))
-    );
-  }, [posts, search]);
+      );
+    });
+  }, [activeFeed, posts, search, t]);
 
   function toggleLike(postId: string) {
     setLikedPosts((prev) => {
@@ -194,6 +216,7 @@ export default function CommunitiesPage() {
 
     const created: CommunityPost = {
       id: `post-${Date.now()}`,
+      category: 'posts',
       author: 'TradeConnect Trader',
       initials: 'TC',
       avatarBg: '#2b7fff',
@@ -396,6 +419,36 @@ export default function CommunitiesPage() {
 
         {/* CENTER FEED */}
         <main className="twk-center-col">
+          <div className="twk-mobile-feed-head">
+            <div className="twk-mobile-feed-tabs" role="tablist" aria-label={t('community.feed')}>
+              {([
+                { id: 'posts', label: t('community.feedPosts') },
+                { id: 'news', label: t('pages.news.title') },
+                { id: 'highlights', label: t('community.highlights') },
+              ] as const).map((tab) => (
+                <button
+                  key={tab.id}
+                  aria-selected={activeFeed === tab.id}
+                  className={`twk-mobile-feed-tab${activeFeed === tab.id ? ' is-active' : ''}`}
+                  onClick={() => setActiveFeed(tab.id)}
+                  role="tab"
+                  type="button"
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <button
+              aria-expanded={isComposerOpen}
+              aria-label={t('community.newPost')}
+              className="twk-mobile-create-post"
+              onClick={() => setIsComposerOpen((prev) => !prev)}
+              type="button"
+            >
+              <Edit3 size={18} />
+            </button>
+          </div>
+
           {isComposerOpen && (
             <form className="twk-card twk-composer-card" onSubmit={handleCreatePost}>
               <div className="twk-composer-head">
@@ -458,7 +511,7 @@ export default function CommunitiesPage() {
                   </button>
                 </div>
 
-                <p className="twk-post-body">{post.body}</p>
+                <p className="twk-post-body">{post.bodyKey ? t(post.bodyKey) : post.body}</p>
 
                 {post.photoSrc && (
                   <figure className="twk-post-photo">
@@ -593,6 +646,9 @@ export default function CommunitiesPage() {
               </article>
             );
           })}
+          {visiblePosts.length === 0 && (
+            <p className="twk-card twk-empty-feed">{t('community.emptySearch')}</p>
+          )}
         </main>
 
         {/* RIGHT SIDEBAR */}

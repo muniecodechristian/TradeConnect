@@ -1768,54 +1768,88 @@ export default function TechnicalAnalysisPage() {
             ? 'Statistiques calculées sur les trades clôturés avec une stratégie renseignée.'
             : 'Données de démonstration fictives pour prévisualiser le tableau, sans lien avec votre journal.'}
         </p>
-        {tradesLoading ? (
-          <p aria-live="polite" className="py-4 text-center text-xs text-slate-400">
-            Chargement des performances par stratégie…
+        {tradesLoading && (
+          <p aria-live="polite" className="mb-3 text-center text-xs text-slate-400">
+            Chargement des performances par stratégie… L’aperçu fictif reste visible pendant ce temps.
           </p>
-        ) : tradesError ? (
+        )}
+        {tradesError && (
           <p role="alert" className="py-4 text-center text-xs text-rose-400">
             Impossible de charger les performances : {tradesError}
           </p>
-        ) : displayedStrategyRows.length > 0 ? (
-          <div className="technical-analysis-table-scroll">
-            <div className="overflow-hidden rounded-xl border border-slate-800/80 bg-slate-950/30">
-              <table className="w-full min-w-[560px] text-left text-xs">
-                <thead className="bg-slate-900/70">
-                  <tr className="border-b border-slate-800/80 text-slate-400">
-                    <th scope="col" className="px-4 py-3 font-medium">Stratégie</th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">Nb trade</th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">Winrate</th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">PF</th>
-                    <th scope="col" className="px-4 py-3 text-right font-medium">P&amp;L</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60 text-slate-300">
+        )}
+        <div className="mb-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="h-56 rounded-xl border border-slate-800/80 bg-slate-950/30 p-3">
+            <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Winrate par stratégie</h4>
+            <ResponsiveContainer width="100%" height="88%">
+              <BarChart data={displayedStrategyRows} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 4 }}>
+                <CartesianGrid stroke="var(--chart-grid,#1e293b)" horizontal={false} />
+                <XAxis type="number" domain={[0, 100]} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} tickFormatter={value => `${value}%`} />
+                <YAxis type="category" dataKey="strategy" width={104} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} />
+                <Tooltip contentStyle={tooltipStyle} formatter={value => [`${Number(value).toFixed(1)}%`, 'Winrate']} />
+                <Bar dataKey="winRate" name="Winrate" radius={[0, 4, 4, 0]}>
                   {displayedStrategyRows.map(row => (
-                    <tr className="transition-colors hover:bg-slate-800/30" key={row.strategy}>
-                      <th scope="row" className="px-4 py-3 text-left font-semibold text-white">{row.strategy}</th>
-                      <td className="px-4 py-3 text-right tabular-nums">{row.trades}</td>
-                      <td className={`px-4 py-3 text-right font-semibold tabular-nums ${
-                        row.winRate >= 50 ? 'text-emerald-300' : 'text-amber-300'
-                      }`}>
-                        {row.winRate.toFixed(1)}%
-                      </td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-violet-300">
-                        {row.profitFactor === null
-                          ? '—'
-                          : Number.isFinite(row.profitFactor) ? row.profitFactor.toFixed(2) : '∞'}
-                      </td>
-                      <td className={`px-4 py-3 text-right font-semibold tabular-nums ${
-                        row.pnl >= 0 ? 'text-emerald-300' : 'text-rose-300'
-                      }`}>
-                        {formatUsd(row.pnl)}
-                      </td>
-                    </tr>
+                    <Cell key={row.strategy} fill={row.winRate >= 50 ? '#2563eb' : '#f59e0b'} />
                   ))}
-                </tbody>
-              </table>
-            </div>
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
           </div>
-        ) : null}
+          <div className="h-56 rounded-xl border border-slate-800/80 bg-slate-950/30 p-3">
+            <h4 className="mb-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">P&amp;L par stratégie</h4>
+            <ResponsiveContainer width="100%" height="88%">
+              <BarChart data={displayedStrategyRows} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 4 }}>
+                <CartesianGrid stroke="var(--chart-grid,#1e293b)" horizontal={false} />
+                <XAxis type="number" tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} tickFormatter={value => `$${Number(value).toFixed(0)}`} />
+                <YAxis type="category" dataKey="strategy" width={104} tick={{ fill: 'var(--chart-axis-color,#64748b)', fontSize: 9 }} />
+                <Tooltip contentStyle={tooltipStyle} formatter={value => [formatUsd(Number(value)), 'P&L']} />
+                <Bar dataKey="pnl" name="P&L" radius={[0, 4, 4, 0]}>
+                  {displayedStrategyRows.map(row => (
+                    <Cell key={row.strategy} fill={row.pnl >= 0 ? '#2563eb' : '#f43f5e'} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        </div>
+        <div className="technical-analysis-table-scroll">
+          <div className="overflow-hidden rounded-xl border border-slate-800/80 bg-slate-950/30">
+            <table className="w-full min-w-[560px] text-left text-xs">
+              <thead className="bg-slate-900/70">
+                <tr className="border-b border-slate-800/80 text-slate-400">
+                  <th scope="col" className="px-4 py-3 font-medium">Stratégie</th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">Nb trade</th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">Winrate</th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">PF</th>
+                  <th scope="col" className="px-4 py-3 text-right font-medium">P&amp;L</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                {displayedStrategyRows.map(row => (
+                  <tr className="transition-colors hover:bg-slate-800/30" key={row.strategy}>
+                    <th scope="row" className="px-4 py-3 text-left font-semibold text-white">{row.strategy}</th>
+                    <td className="px-4 py-3 text-right tabular-nums">{row.trades}</td>
+                    <td className={`px-4 py-3 text-right font-semibold tabular-nums ${
+                      row.winRate >= 50 ? 'text-emerald-300' : 'text-amber-300'
+                    }`}>
+                      {row.winRate.toFixed(1)}%
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-violet-300">
+                      {row.profitFactor === null
+                        ? '—'
+                        : Number.isFinite(row.profitFactor) ? row.profitFactor.toFixed(2) : '∞'}
+                    </td>
+                    <td className={`px-4 py-3 text-right font-semibold tabular-nums ${
+                      row.pnl >= 0 ? 'text-emerald-300' : 'text-rose-300'
+                    }`}>
+                      {formatUsd(row.pnl)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
     </div>

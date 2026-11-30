@@ -40,6 +40,7 @@ import {
   UserRound,
   LogOut,
   Plus,
+  Search,
   Settings,
   UsersRound,
 } from 'lucide-react';
@@ -969,6 +970,18 @@ export function GlobalSidebar() {
                     )}
                   </SelectContent>
                 </Select>
+                {isAuthenticated && (
+                  <button
+                    aria-label={t('navigation.addPortfolio')}
+                    className="grid h-7 w-7 shrink-0 place-items-center rounded-md border border-blue-400/40 bg-blue-600 text-white transition-colors hover:bg-blue-500 disabled:cursor-wait disabled:opacity-50"
+                    disabled={portfoliosLoading}
+                    onClick={() => selectPortfolio('ADD_PORTFOLIO')}
+                    title={t('navigation.addPortfolio')}
+                    type="button"
+                  >
+                    <Plus aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                )}
               </div>
               <LanguageSelector />
               {/* Thème */}
@@ -1057,10 +1070,12 @@ export function GlobalSidebar() {
         </button>
 
         {/* ── FAB CRÉER TRADE ── */}
-        <button aria-label={t('navigation.createTrade')} className="tradeconnect-create-trade-fab" onClick={openCreateTradeModal} type="button">
-          <Plus aria-hidden="true" size={23} />
-          <span className="tradeconnect-create-trade-tooltip">{t('navigation.createTrade')}</span>
-        </button>
+        {pathname !== '/communautes' && (
+          <button aria-label={t('navigation.createTrade')} className="tradeconnect-create-trade-fab" onClick={openCreateTradeModal} type="button">
+            <Plus aria-hidden="true" size={23} />
+            <span className="tradeconnect-create-trade-tooltip">{t('navigation.createTrade')}</span>
+          </button>
+        )}
 
         {/* ── MODAL ASSISTANT ── */}
         {assistantOpen && (
@@ -1125,7 +1140,55 @@ function MobileTabbar({
 }) {
   const { t } = useTranslation();
   return (
-    <nav className="tradeconnect-mobile-tabbar" aria-label={t('navigation.mobileNavigation')}>
+    <nav
+      className={`tradeconnect-mobile-tabbar${pathname === '/communautes' ? ' tradeconnect-mobile-tabbar--community' : ''}`}
+      aria-label={t('navigation.mobileNavigation')}
+    >
+      {pathname === '/communautes' ? (
+        <>
+          <Link
+            aria-label={t('navigation.home')}
+            className="tradeconnect-mobile-tab"
+            onClick={() => setNotificationsOpen(false)}
+            to="/dashboard"
+          >
+            <House className="w-5 h-5" />
+            <span>{t('navigation.home')}</span>
+          </Link>
+          <Link
+            aria-label={t('community.feed')}
+            aria-current="page"
+            className="tradeconnect-mobile-tab is-active"
+            onClick={() => setNotificationsOpen(false)}
+            to="/communautes"
+          >
+            <UsersRound className="w-5 h-5" />
+            <span>{t('community.feed')}</span>
+          </Link>
+          <button
+            aria-label={t('community.searchPosts')}
+            className="tradeconnect-mobile-tab"
+            onClick={() => {
+              document.querySelector<HTMLInputElement>('.twk-global-search input')?.focus();
+              setNotificationsOpen(false);
+            }}
+            type="button"
+          >
+            <Search className="w-5 h-5" />
+            <span>{t('community.search')}</span>
+          </button>
+          <Link
+            aria-label={t('navigation.settings')}
+            className="tradeconnect-mobile-tab"
+            onClick={() => setNotificationsOpen(false)}
+            to="/settings"
+          >
+            <UserRound className="w-5 h-5" />
+            <span>{t('navigation.settings')}</span>
+          </Link>
+        </>
+      ) : (
+        <>
       <Link
         aria-label={t('navigation.home')}
         title={t('navigation.home')}
@@ -1184,6 +1247,8 @@ function MobileTabbar({
       >
         <UserRound className="w-5 h-5" />
       </Link>
+        </>
+      )}
       {notificationsOpen && (
         <div className="tradeconnect-notification-popover tradeconnect-mobile-notification-popover" role="status">
           <strong>{t('navigation.notifications')}</strong>
