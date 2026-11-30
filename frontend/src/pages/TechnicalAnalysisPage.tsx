@@ -241,7 +241,10 @@ interface StrategyComparisonRow {
 }
 
 const strategyExampleRows: StrategyComparisonRow[] = [
-  { strategy: 'ICT', trades: 10, winRate: 30, profitFactor: 3.2, pnl: 100 },
+  { strategy: 'ICT / Order Block', trades: 24, winRate: 58.3, profitFactor: 1.74, pnl: 1240.5 },
+  { strategy: 'Price Action', trades: 18, winRate: 61.1, profitFactor: 2.08, pnl: 1485.2 },
+  { strategy: 'Breakout', trades: 16, winRate: 43.8, profitFactor: 0.89, pnl: -376.4 },
+  { strategy: 'FVG', trades: 12, winRate: 50, profitFactor: 1.21, pnl: 182.75 },
 ];
 
 function buildStrategyComparison(trades: TradeItem[]): StrategyComparisonRow[] {
@@ -1763,7 +1766,7 @@ export default function TechnicalAnalysisPage() {
         <p className="mb-3 text-[11px] text-slate-400">
           {hasStrategyData
             ? 'Statistiques calculées sur les trades clôturés avec une stratégie renseignée.'
-            : 'Exemple fictif affiché en attendant des trades clôturés avec une stratégie renseignée.'}
+            : 'Données de démonstration fictives pour prévisualiser le tableau, sans lien avec votre journal.'}
         </p>
         {tradesLoading ? (
           <p aria-live="polite" className="py-4 text-center text-xs text-slate-400">

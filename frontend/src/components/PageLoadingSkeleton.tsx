@@ -1,4 +1,6 @@
+import { LogOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SignOutButton } from './SignOutButton';
 import './PageLoadingSkeleton.css';
 
 function SkeletonBlock({ className = '' }: { className?: string }) {
@@ -47,7 +49,13 @@ function SkeletonPageContent() {
   );
 }
 
-export function PageLoadingSkeleton({ fullScreen = false }: { fullScreen?: boolean }) {
+export function PageLoadingSkeleton({
+  fullScreen = false,
+  showSignOut = false,
+}: {
+  fullScreen?: boolean;
+  showSignOut?: boolean;
+}) {
   const { t } = useTranslation();
 
   return (
@@ -74,7 +82,20 @@ export function PageLoadingSkeleton({ fullScreen = false }: { fullScreen?: boole
         {fullScreen && (
           <header className="tc-skeleton-topbar" aria-hidden="true">
             <div><SkeletonBlock className="tc-skeleton-topbar-title" /><SkeletonBlock className="tc-skeleton-topbar-subtitle" /></div>
-            <div className="tc-skeleton-topbar-actions"><SkeletonBlock /><SkeletonBlock /><SkeletonBlock /></div>
+            <div className="tc-skeleton-topbar-actions">
+              <SkeletonBlock />
+              <SkeletonBlock />
+              <SkeletonBlock />
+              {showSignOut && (
+                <SignOutButton
+                  ariaLabel={t('navigation.signOut')}
+                  className="tc-skeleton-signout-button"
+                >
+                  <LogOut aria-hidden="true" size={14} />
+                  <span>{t('navigation.signOut')}</span>
+                </SignOutButton>
+              )}
+            </div>
           </header>
         )}
         <SkeletonPageContent />

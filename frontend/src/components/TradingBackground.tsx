@@ -131,7 +131,13 @@ function Earth({ centered }: { centered: boolean }) {
   );
 }
 
-export default function TradingBackground({ className = '' }: { className?: string }) {
+export default function TradingBackground({
+  className = '',
+  centered,
+}: {
+  className?: string;
+  centered?: boolean;
+}) {
   const isLandingBackground = className.split(/\s+/).includes('landing-background');
 
   useEffect(() => {
@@ -151,7 +157,7 @@ export default function TradingBackground({ className = '' }: { className?: stri
         </div>
       )}
       <Canvas camera={{ position: [0, 0, 9], fov: 43 }} dpr={[1, 1.2]}>
-        <Earth centered={isLandingBackground} />
+        <Earth centered={centered ?? isLandingBackground} />
       </Canvas>
     </div>
   );

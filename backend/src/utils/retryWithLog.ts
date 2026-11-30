@@ -1,4 +1,4 @@
-import { logger } from '../infrastructure/web/middlewares/logger';
+import { logger } from '../middlewares/logger';
 
 export interface RetryOptions {
   /**

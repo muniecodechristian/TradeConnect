@@ -33,6 +33,7 @@ const authAppearance = {
     formButtonPrimary: 'auth-clerk-submit',
     footerActionText: 'auth-clerk-footer-text',
     footerActionLink: 'auth-clerk-footer-link',
+    footer: 'auth-clerk-footer',
     identityPreviewText: 'auth-clerk-identity',
     formFieldSuccessText: 'auth-clerk-success',
     formFieldErrorText: 'auth-clerk-error',
@@ -54,7 +55,7 @@ export function AuthPage() {
 
   return (
     <main className="auth-page-container">
-      <TradingBackground className="auth-background" />
+      <TradingBackground className="auth-background" centered={!isRegister} />
       <div className={`auth-experience ${isRegister ? 'auth-experience-register' : 'auth-experience-login'}`}>
         <section className="auth-story-panel">
           <div className="auth-story-glow" />
@@ -111,7 +112,16 @@ export function AuthPage() {
               />
             )}
           </div>
-          <p className="auth-legal-note">En continuant, vous acceptez les conditions d’utilisation. Le trading comporte des risques ; aucune performance n’est garantie.</p>
+          <div className="auth-account-switch">
+            <span>{isRegister ? t('auth.alreadyHaveAccount') : t('auth.noAccount')}</span>
+            <Link to={isRegister ? '/login' : '/register'}>
+              {isRegister ? t('auth.signIn') : t('auth.register')}
+            </Link>
+          </div>
+          {!isRegister && (
+            <p className="auth-security-note"><ShieldCheck size={14} /> {t('auth.credentials')}</p>
+          )}
+          <p className="auth-legal-note">{t('auth.legalNotice')}</p>
         </section>
       </div>
     </main>

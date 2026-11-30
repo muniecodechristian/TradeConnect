@@ -37,8 +37,11 @@
 .tc-skeleton-topbar > div:first-child { display: grid; gap: 7px; }
 .tc-skeleton-topbar-title { width: 154px; height: 12px; }
 .tc-skeleton-topbar-subtitle { width: 220px; height: 8px; }
-.tc-skeleton-topbar-actions { display: flex; gap: 9px; }
+.tc-skeleton-topbar-actions { display: flex; align-items: center; gap: 9px; }
 .tc-skeleton-topbar-actions .tc-skeleton-block { width: 32px; height: 32px; border-radius: 8px; }
+.tc-skeleton-signout-button { display: inline-flex; min-height: 32px; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid #263a57; border-radius: 8px; background: #101b2b; color: #d7e4f7; font-size: 11px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.tc-skeleton-signout-button:hover:not(:disabled) { border-color: #3d6599; background: #15253b; color: #fff; }
+.tc-skeleton-signout-button:disabled { opacity: .6; cursor: wait; }
 .tc-skeleton-page-content { display: grid; gap: 16px; max-width: 1600px; margin: 0 auto; padding: 24px; }
 .tc-skeleton-page-heading { display: grid; justify-items: start; gap: 10px; padding: 2px 0 4px; }
 .tc-skeleton-heading-kicker { width: 108px; height: 7px; }

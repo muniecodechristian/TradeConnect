@@ -3,11 +3,11 @@ import express from 'express';
 import helmet from 'helmet';
 import { clerkMiddleware } from '@clerk/express';
 import { env, hasClerkConfiguration } from './config/env';
-import routes from './infrastructure/web/routes';
-import { errorHandler } from './infrastructure/web/middlewares/errorHandler';
-import { requestLogger } from './infrastructure/web/middlewares/logger';
-import { apiLimiter } from './infrastructure/web/middlewares/rateLimiter';
-import { rabbitMQClient } from './infrastructure/messaging/RabbitMQClient';
+import routes from './routes/index';
+import { errorHandler } from './middlewares/errorHandler';
+import { requestLogger } from './middlewares/logger';
+import { apiLimiter } from './middlewares/rateLimiter';
+import { rabbitMQClient } from './messaging/RabbitMQClient';
 
 const app = express();
 
@@ -46,7 +46,7 @@ app.get('/api/health', async (_req, res) => {
     status: 'ok',
     service: 'TradeConnect API',
     version: '1.0.0',
-    architecture: 'Hexagonal / DDD without Redis, with local fallback mode',
+    architecture: 'Express MVC (routes/controllers/services/models)',
     services: {
       redis: 'disabled',
       rabbitmq: rabbitHealthy ? 'connected' : 'disconnected',
@@ -55,10 +55,10 @@ app.get('/api/health', async (_req, res) => {
   });
 });
 
-// Mount modular API routes
+// Mount API routes
 app.use('/api', routes);
 
-// Centralized DDD Error Handler
+// Centralized error handler
 app.use(errorHandler);
 
 export default app;

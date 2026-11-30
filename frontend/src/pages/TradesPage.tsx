@@ -13,7 +13,11 @@ const workspaceRoutes: Record<string, string> = {
 
 export default function TradesPage() {
   const navigate = useNavigate();
-  const { theme } = useOutletContext<{ theme: 'dark' | 'light' }>();
+  const { theme, selectedPortfolioId, openCreateTradeModal } = useOutletContext<{
+    theme: 'dark' | 'light';
+    selectedPortfolioId: string | null;
+    openCreateTradeModal: () => void;
+  }>();
   const trades = useTradesStore((state) => state.trades);
   const isLoading = useTradesStore((state) => state.isLoading);
   const error = useTradesStore((state) => state.error);
@@ -22,8 +26,8 @@ export default function TradesPage() {
   const [selectedTrade, setSelectedTrade] = useState<TradeItem | null>(null);
 
   useEffect(() => {
-    if (isAuthenticated) void fetchTrades();
-  }, [fetchTrades, isAuthenticated]);
+    if (isAuthenticated) void fetchTrades({ portfolioId: selectedPortfolioId ?? undefined });
+  }, [fetchTrades, isAuthenticated, selectedPortfolioId]);
 
   const handleNavigate = (page: string) => {
     navigate(workspaceRoutes[page] ?? '/trades');
@@ -36,7 +40,7 @@ export default function TradesPage() {
         <div className="trade-detail-state" role="status">Chargement du journal de trades…</div>
       ) : (
         <WorkspacePages
-          onAddTrade={() => navigate('/trades/new')}
+          onAddTrade={openCreateTradeModal}
           onBackToJournal={() => setSelectedTrade(null)}
           onNavigate={handleNavigate}
           onSelectTrade={setSelectedTrade}

@@ -1,0 +1,59 @@
+.upgrade-offers-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 110;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #020617c9;
+  backdrop-filter: blur(10px);
+}
+
+.upgrade-offers-modal {
+  position: relative;
+  width: min(680px, 100%);
+  padding: 30px;
+  border: 1px solid #263d58;
+  border-radius: 18px;
+  color: #e8f0fb;
+  background: linear-gradient(145deg, #0d1a2a, #080e18);
+  box-shadow: 0 30px 100px #000b;
+}
+
+.upgrade-offers-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #9fb0c4;
+  border: 1px solid #26384d;
+  border-radius: 9px;
+  background: #101b29;
+  cursor: pointer;
+}
+
+.upgrade-offers-close:hover { color: #fff; border-color: #3b82f6; }
+.upgrade-offers-eyebrow { margin: 0 0 9px; color: #68aaff; font-size: 10px; font-weight: 700; letter-spacing: 1.4px; }
+.upgrade-offers-modal h2 { margin: 0; padding-right: 36px; color: #f2f7ff; font-size: clamp(22px, 4vw, 29px); letter-spacing: -.7px; }
+.upgrade-offers-intro { max-width: 500px; margin: 10px 0 22px; color: #9caec2; font-size: 13px; line-height: 1.6; }
+.upgrade-offers-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.upgrade-offer-card { display: flex; flex-direction: column; min-height: 180px; padding: 18px; border: 1px solid #26384c; border-radius: 13px; background: #0c1521; }
+.upgrade-offer-card--pro { border-color: #2c69a7; background: linear-gradient(155deg, #102746, #0b1624); }
+.upgrade-offer-name { margin-bottom: 12px; color: #9cadc1; font-size: 11px; font-weight: 650; }
+.upgrade-offer-card--pro .upgrade-offer-name { color: #79baff; }
+.upgrade-offer-card strong { color: #edf5ff; font-size: 17px; }
+.upgrade-offer-card p { margin: 8px 0 16px; color: #91a1b4; font-size: 11px; line-height: 1.55; }
+.upgrade-offer-current { display: flex; align-items: center; gap: 6px; margin-top: auto; color: #a7cfff; font-size: 10px; }
+.upgrade-offers-notice { display: flex; align-items: center; gap: 8px; margin: 18px 0; padding: 11px 12px; color: #a9b8cb; border: 1px solid #26384c; border-radius: 10px; background: #0a111b; font-size: 11px; line-height: 1.5; }
+.upgrade-offers-notice svg { flex: 0 0 auto; color: #71acfa; }
+.upgrade-offers-confirm { display: block; min-width: 120px; margin-left: auto; padding: 10px 16px; color: #fff; border: 1px solid #2877d5; border-radius: 9px; background: #1769d2; font-size: 12px; font-weight: 650; cursor: pointer; }
+.upgrade-offers-confirm:hover { background: #2379e8; }
+
+@media (max-width: 560px) {
+  .upgrade-offers-modal { padding: 24px 18px 18px; }
+  .upgrade-offers-grid { grid-template-columns: 1fr; }
+  .upgrade-offer-card { min-height: 145px; }
+}

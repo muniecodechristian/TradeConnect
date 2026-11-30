@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { CandleRepositoryPort } from '../src/application/ports/output/CandleRepositoryPort';
+import { CandleRepository } from '../src/types/candleRepository.types';
 import {
   MarketCandle,
   MarketCandleRange,
-  MarketDataProviderPort,
-} from '../src/application/ports/output/MarketDataProviderPort';
-import { GetMarketCandlesUseCase } from '../src/application/use-cases/GetMarketCandlesUseCase';
-import { BinanceMarketDataAdapter } from '../src/infrastructure/adapters/external-apis/BinanceMarketDataAdapter';
-import { FinnhubMarketDataAdapter } from '../src/infrastructure/adapters/external-apis/FinnhubMarketDataAdapter';
+  MarketDataProvider,
+} from '../src/types/marketDataProvider.types';
+import { GetMarketCandlesService } from '../src/services/getMarketCandles.service';
+import { BinanceMarketDataAdapter } from '../src/providers/external-apis/BinanceMarketDataAdapter';
+import { FinnhubMarketDataAdapter } from '../src/providers/external-apis/FinnhubMarketDataAdapter';
 
-class MemoryCandleRepository implements CandleRepositoryPort {
+class MemoryCandleRepository implements CandleRepository {
   public readonly saved: MarketCandle[] = [];
 
   constructor(private readonly candles: MarketCandle[] = []) {}
@@ -30,7 +30,7 @@ class MemoryCandleRepository implements CandleRepositoryPort {
   }
 }
 
-class RecordingMarketProvider implements MarketDataProviderPort {
+class RecordingMarketProvider implements MarketDataProvider {
   public readonly requests: MarketCandleRange[] = [];
 
   public async getCandles(range: MarketCandleRange): Promise<MarketCandle[]> {
@@ -53,7 +53,7 @@ class RecordingMarketProvider implements MarketDataProviderPort {
   }
 }
 
-test('the market candle use case fetches and caches only missing closed candles', async () => {
+test('the market candle service fetches and caches only missing closed candles', async () => {
   const from = 1_704_067_200;
   const cached: MarketCandle = {
     symbol: 'BTCUSDT',
@@ -68,9 +68,9 @@ test('the market candle use case fetches and caches only missing closed candles'
   };
   const repository = new MemoryCandleRepository([cached]);
   const provider = new RecordingMarketProvider();
-  const useCase = new GetMarketCandlesUseCase(repository, provider, () => (from + 600) * 1000);
+  const service = new GetMarketCandlesService(repository, provider, () => (from + 600) * 1000);
 
-  const candles = await useCase.execute({
+  const candles = await service.getCandles({
     symbol: 'BTCUSDT',
     timeframe: '1m',
     from,

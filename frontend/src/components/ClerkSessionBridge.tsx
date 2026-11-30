@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth, useClerk } from '@clerk/react';
-import { AuthLoadingScreen } from './AuthLoadingScreen';
+import { PageLoadingSkeleton } from './PageLoadingSkeleton';
 import { setAuthTokenProvider } from '../lib/api';
 import { useAuthStore } from '../store/useAuthStore';
 import { useTradesStore } from '../store/useTradesStore';
@@ -65,7 +65,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
     || (Boolean(isSignedIn) && syncedUserId !== userId && !syncError)
     || (!isSignedIn && isAuthenticated)
   ) {
-    return <AuthLoadingScreen />;
+    return <PageLoadingSkeleton fullScreen showSignOut={Boolean(isSignedIn)} />;
   }
 
   return (

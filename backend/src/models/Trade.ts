@@ -3,11 +3,20 @@ import { Schema, model, Types, Document } from 'mongoose';
 export interface ITradeDocument extends Document {
   userId: Types.ObjectId;
   portfolioId?: Types.ObjectId;
+  accountName?: string;
   symbol: string;
   side: 'buy' | 'sell';
   entryPrice: number;
+  plannedEntryPrice?: number;
   exitPrice?: number;
   quantity: number;
+  contractSize?: number;
+  stopLoss?: number;
+  takeProfit?: number;
+  riskRewardRatio?: number;
+  slippage?: number;
+  strategy?: string;
+  tradeType?: 'scalping' | 'day' | 'swing';
   profit: number;
   commission: number;
   swap: number;
@@ -38,11 +47,20 @@ const tradeSchema = new Schema<ITradeDocument>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     portfolioId: { type: Schema.Types.ObjectId, ref: 'Portfolio' },
+    accountName: { type: String, trim: true, maxlength: 120 },
     symbol: { type: String, required: true, trim: true, uppercase: true, index: true },
     side: { type: String, enum: ['buy', 'sell'], required: true },
     entryPrice: { type: Number, required: true, min: 0 },
+    plannedEntryPrice: { type: Number, min: 0 },
     exitPrice: { type: Number, min: 0 },
     quantity: { type: Number, required: true, min: 0 },
+    contractSize: { type: Number, min: 0 },
+    stopLoss: { type: Number, min: 0 },
+    takeProfit: { type: Number, min: 0 },
+    riskRewardRatio: { type: Number, min: 0 },
+    slippage: { type: Number },
+    strategy: { type: String, trim: true, maxlength: 120 },
+    tradeType: { type: String, enum: ['scalping', 'day', 'swing'] },
     profit: { type: Number, default: 0 },
     commission: { type: Number, default: 0 },
     swap: { type: Number, default: 0 },

@@ -1,10 +1,10 @@
 import app from './app';
 import { connectToDatabase } from './config/database';
 import { env, hasClerkConfiguration } from './config/env';
-import { rabbitMQClient } from './infrastructure/messaging/RabbitMQClient';
-import { tradeIngestionConsumer } from './infrastructure/messaging/consumers/TradeIngestionConsumer';
-import { aiAnalysisConsumer } from './infrastructure/messaging/consumers/AiAnalysisConsumer';
-import { logger } from './infrastructure/web/middlewares/logger';
+import { rabbitMQClient } from './messaging/RabbitMQClient';
+import { tradeIngestionConsumer } from './messaging/consumers/TradeIngestionConsumer';
+import { aiAnalysisConsumer } from './messaging/consumers/AiAnalysisConsumer';
+import { logger } from './middlewares/logger';
 
 async function startServer(): Promise<void> {
   // 1. Primary Database

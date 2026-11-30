@@ -8,10 +8,12 @@
  */
 
 import {
+  Fragment,
   createContext,
   useContext,
   useEffect,
   useLayoutEffect,
+  lazy,
   Suspense,
   useState,
   useCallback,
@@ -43,6 +45,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../store/useAuthStore';
+import { usePortfolioStore } from '../store/usePortfolioStore';
 import { getIntlLocale } from '../i18n';
 import { prefetchRoute } from '../lib/prefetchRoute';
 import { AiAssistantModal } from './AiAssistantModal';
@@ -51,7 +54,13 @@ import { SignOutButton } from './SignOutButton';
 import { PageLoadingSkeleton } from './PageLoadingSkeleton';
 import { PwaInstallPrompt } from './PwaInstallPrompt';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select';
+import { UpgradeOffersModal } from './UpgradeOffersModal';
 import './GlobalSidebar.css';
+
+const AddTradeModal = lazy(() => import('./AddTradeModal'));
+const PortfolioSetupModal = lazy(() =>
+  import('../pages/OnboardingPage').then((module) => ({ default: module.OnboardingPage })),
+);
 
 /* ─────────────────────────────────────────────────────────────
    PAGE METADATA
@@ -61,7 +70,6 @@ const pageDetails: Record<string, { titleKey: string; subtitleKey: string }> = {
   '/analysis/technical':     { titleKey: 'pages.technical.title', subtitleKey: 'pages.technical.subtitle' },
   '/analysis/psychological': { titleKey: 'pages.psychological.title', subtitleKey: 'pages.psychological.subtitle' },
   '/trades':                 { titleKey: 'pages.trades.title', subtitleKey: 'pages.trades.subtitle' },
-  '/trades/new':             { titleKey: 'pages.addTrade.title', subtitleKey: 'pages.addTrade.subtitle' },
   '/trades/import':          { titleKey: 'pages.importTrades.title', subtitleKey: 'pages.importTrades.subtitle' },
   '/tools/calendar':         { titleKey: 'pages.calendar.title', subtitleKey: 'pages.calendar.subtitle' },
   '/tools/news':             { titleKey: 'pages.news.title', subtitleKey: 'pages.news.subtitle' },
@@ -528,7 +536,6 @@ const NAV_GROUPS = [
     icon: DollarSign,
     items: [
       { labelKey: 'navigation.tradeList', to: '/trades' },
-      { labelKey: 'navigation.createTrade', to: '/trades/new' },
       { labelKey: 'navigation.importTrades', to: '/trades/import' },
     ],
   },
@@ -558,7 +565,7 @@ const NAV_GROUPS = [
 /* ─────────────────────────────────────────────────────────────
    APP SIDEBAR CONTENT (menus)
 ───────────────────────────────────────────────────────────── */
-function AppSidebarContent() {
+function AppSidebarContent({ onCreateTrade }: { onCreateTrade: () => void }) {
   const { state, setOpenMobile, toggleSidebar } = useSidebar();
   const { pathname } = useLocation();
   const { t } = useTranslation();
@@ -623,18 +630,18 @@ function AppSidebarContent() {
       <SidebarContent>
 
         <div className="px-2 py-1">
-          <Link
-            to="/trades/new"
-            onClick={close}
+          <button
+            type="button"
+            onClick={() => { close(); onCreateTrade(); }}
             className={[
               'flex items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-semibold transition-all',
-              'bg-blue-600 text-white hover:bg-blue-500 shadow-md shadow-blue-600/20',
+              'tradeconnect-sidebar-create-trade border-0 cursor-pointer bg-blue-600 text-white hover:bg-blue-500 shadow-md shadow-blue-600/20',
               collapsed ? 'justify-center px-0' : '',
             ].join(' ')}
           >
             <Plus size={14} className="shrink-0" />
             {!collapsed && <span>{t('navigation.createTrade')}</span>}
-          </Link>
+          </button>
         </div>
 
         {/* Dashboard */}
@@ -659,28 +666,6 @@ function AppSidebarContent() {
           </SidebarMenu>
         </SidebarGroup>
 
-        {/* Communautés */}
-        <SidebarGroup>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <NavLink
-                to="/communautes"
-                onMouseEnter={() => prefetchRoute('/communautes')}
-                onFocus={() => prefetchRoute('/communautes')}
-                onClick={close}
-                className="block"
-              >
-                {({ isActive }) => (
-                  <SidebarMenuButton isActive={isActive} tooltip={t('navigation.communities')}>
-                    <UsersRound size={16} className="shrink-0" />
-                  {!collapsed && <span>{t('navigation.communities')}</span>}
-                  </SidebarMenuButton>
-                )}
-              </NavLink>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroup>
-
         {/* Groupes avec sous-menus (Analyse · Trades · Outils · Rapports) */}
         {NAV_GROUPS.map((group) => {
           const Icon = group.icon;
@@ -688,6 +673,7 @@ function AppSidebarContent() {
           const isOpen = openGroups[group.key];
 
           return (
+            <Fragment key={group.key}>
             <SidebarGroup key={group.key}>
               <SidebarMenu>
                 <SidebarMenuItem>
@@ -738,6 +724,29 @@ function AppSidebarContent() {
                 </SidebarMenuItem>
               </SidebarMenu>
             </SidebarGroup>
+            {group.key === 'analysis' && (
+              <SidebarGroup>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <NavLink
+                      to="/communautes"
+                      onMouseEnter={() => prefetchRoute('/communautes')}
+                      onFocus={() => prefetchRoute('/communautes')}
+                      onClick={close}
+                      className="block"
+                    >
+                      {({ isActive }) => (
+                        <SidebarMenuButton isActive={isActive} tooltip={t('navigation.communities')}>
+                          <UsersRound size={16} className="shrink-0" />
+                          {!collapsed && <span>{t('navigation.communities')}</span>}
+                        </SidebarMenuButton>
+                      )}
+                    </NavLink>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroup>
+            )}
+            </Fragment>
           );
         })}
 
@@ -828,11 +837,23 @@ export function GlobalSidebar() {
   const user = useAuthStore((state) => state.user);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [assistantOpen, setAssistantOpen] = useState(false);
+  const [createTradeModalOpen, setCreateTradeModalOpen] = useState(false);
+  const [portfolioSetupModalOpen, setPortfolioSetupModalOpen] = useState(false);
+  const [upgradeOffersOpen, setUpgradeOffersOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   });
-  const [selectedAsset, setSelectedAsset] = useState('ALL');
+  const portfolios = usePortfolioStore((state) => state.portfolios);
+  const selectedPortfolioId = usePortfolioStore((state) => state.selectedPortfolioId);
+  const portfoliosLoading = usePortfolioStore((state) => state.isLoading);
+  const portfoliosError = usePortfolioStore((state) => state.error);
+  const fetchPortfolios = usePortfolioStore((state) => state.fetchPortfolios);
+  const clearPortfolioData = usePortfolioStore((state) => state.clearUserData);
+  const setSelectedPortfolioId = usePortfolioStore((state) => state.setSelectedPortfolioId);
+  const portfolioLimitReached = user?.plan === 'free'
+    && portfolios.filter((portfolio) => !portfolio.isDefault).length >= 1;
+  const selectedAsset = 'ALL';
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try { return localStorage.getItem('tradeconnect-theme') === 'light' ? 'light' : 'dark'; }
     catch { return 'dark'; }
@@ -855,6 +876,23 @@ export function GlobalSidebar() {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
   }).format(new Date(`${selectedDate}T12:00:00Z`));
 
+  useEffect(() => {
+    if (isAuthenticated) void fetchPortfolios();
+    else clearPortfolioData();
+  }, [clearPortfolioData, fetchPortfolios, isAuthenticated]);
+
+  function selectPortfolio(value: string) {
+    if (value === 'ADD_PORTFOLIO') {
+      if (portfolioLimitReached) {
+        setUpgradeOffersOpen(true);
+      } else {
+        setPortfolioSetupModalOpen(true);
+      }
+      return;
+    }
+    setSelectedPortfolioId(value === 'ALL' ? null : value);
+  }
+
   const toggleTheme = () => {
     setTheme((cur) => {
       const next = cur === 'dark' ? 'light' : 'dark';
@@ -863,13 +901,17 @@ export function GlobalSidebar() {
     });
   };
 
+  const openCreateTradeModal = () => setCreateTradeModalOpen(true);
+  const openPortfolioSetupModal = useCallback(() => setPortfolioSetupModalOpen(true), []);
+  const closePortfolioSetupModal = useCallback(() => setPortfolioSetupModalOpen(false), []);
+
   return (
     <SidebarProvider defaultOpen>
       <div className="tradeconnect-layout min-h-screen bg-[#070b14] text-slate-100 font-sans flex w-full" data-theme={theme} dir={direction}>
 
         {/* ── SIDEBAR PANEL ── */}
         <Sidebar collapsible="icon" dir={direction} side={direction === 'rtl' ? 'right' : 'left'}>
-          <AppSidebarContent />
+          <AppSidebarContent onCreateTrade={openCreateTradeModal} />
         </Sidebar>
 
         {/* ── MAIN ZONE (topbar + content) ── */}
@@ -902,18 +944,29 @@ export function GlobalSidebar() {
                 />
                 <span className="tradeconnect-filter-date-label">{formattedDate}</span>
               </div>
-              {/* Filtre actif */}
+              {/* Sélecteur de portefeuille */}
               <div className="tradeconnect-filter-control tradeconnect-asset-filter">
-                <Select onValueChange={setSelectedAsset} value={selectedAsset}>
-                  <SelectTrigger aria-label={t('navigation.assetFilter')} className="tradeconnect-asset-filter-trigger">
-                    <SelectValue />
+                <Select onValueChange={selectPortfolio} value={selectedPortfolioId ?? 'ALL'}>
+                  <SelectTrigger aria-label={t('navigation.portfolioFilter')} className="tradeconnect-asset-filter-trigger">
+                    <SelectValue placeholder={t('navigation.allPortfolios')} />
                   </SelectTrigger>
                   <SelectContent align="end">
-                    <SelectItem value="ALL">{t('navigation.allAssets')}</SelectItem>
-                    <SelectItem value="XAUUSD">XAUUSD · Or</SelectItem>
-                    <SelectItem value="EURUSD">EURUSD</SelectItem>
-                    <SelectItem value="GBPUSD">GBPUSD</SelectItem>
-                    <SelectItem value="USDJPY">USDJPY</SelectItem>
+                    <SelectItem value="ALL">{t('navigation.allPortfolios')}</SelectItem>
+                    {portfolios.map((portfolio) => (
+                      <SelectItem key={portfolio.id} value={portfolio.id}>
+                        {portfolio.name} · {portfolio.currency}
+                      </SelectItem>
+                    ))}
+                    {portfolios.length === 0 && (
+                      <SelectItem disabled value="NO_PORTFOLIOS">
+                        {portfoliosLoading ? t('navigation.loadingPortfolios') : portfoliosError || t('navigation.noPortfolios')}
+                      </SelectItem>
+                    )}
+                    {isAuthenticated && (
+                      <SelectItem disabled={portfoliosLoading} value="ADD_PORTFOLIO">
+                        + {t('navigation.addPortfolio')}
+                      </SelectItem>
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -928,16 +981,15 @@ export function GlobalSidebar() {
               >
                 {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
               </button>
-              <Link
+              <button
                 aria-label={t('navigation.createTrade')}
                 className="tradeconnect-create-trade-top"
-                onMouseEnter={() => prefetchRoute('/trades/new')}
-                onFocus={() => prefetchRoute('/trades/new')}
-                to="/trades/new"
+                onClick={openCreateTradeModal}
+                type="button"
               >
                 <Plus className="w-4 h-4" />
                 <span>{t('navigation.createTrade')}</span>
-              </Link>
+              </button>
               {/* Profil + Notifs */}
               <div className="tradeconnect-glass-actions" aria-label={t('navigation.accountActions')}>
                 <div className="tradeconnect-notification-wrap">
@@ -985,7 +1037,7 @@ export function GlobalSidebar() {
           {/* ── PAGE CONTENT ── */}
           <main className="tc-page-content tradeconnect-page-content flex-1 min-w-0 bg-[#070b14]">
             <Suspense fallback={<PageLoadingSkeleton />}>
-              <Outlet context={{ selectedDate, selectedAsset, theme }} />
+              <Outlet context={{ selectedDate, selectedAsset, selectedPortfolioId, theme, openCreateTradeModal }} />
             </Suspense>
           </main>
 
@@ -1005,10 +1057,10 @@ export function GlobalSidebar() {
         </button>
 
         {/* ── FAB CRÉER TRADE ── */}
-        <Link aria-label={t('navigation.createTrade')} className="tradeconnect-create-trade-fab" to="/trades/new">
+        <button aria-label={t('navigation.createTrade')} className="tradeconnect-create-trade-fab" onClick={openCreateTradeModal} type="button">
           <Plus aria-hidden="true" size={23} />
           <span className="tradeconnect-create-trade-tooltip">{t('navigation.createTrade')}</span>
-        </Link>
+        </button>
 
         {/* ── MODAL ASSISTANT ── */}
         {assistantOpen && (
@@ -1018,6 +1070,20 @@ export function GlobalSidebar() {
             onSignIn={() => { setAssistantOpen(false); navigate('/login'); }}
           />
         )}
+        {createTradeModalOpen && (
+          <Suspense fallback={<PageLoadingSkeleton fullScreen />}>
+            <AddTradeModal
+              onClose={() => setCreateTradeModalOpen(false)}
+              onCreatePortfolio={openPortfolioSetupModal}
+            />
+          </Suspense>
+        )}
+        {portfolioSetupModalOpen && (
+          <Suspense fallback={<PageLoadingSkeleton fullScreen />}>
+            <PortfolioSetupModal modalMode onClose={closePortfolioSetupModal} />
+          </Suspense>
+        )}
+        {upgradeOffersOpen && <UpgradeOffersModal onClose={() => setUpgradeOffersOpen(false)} />}
       </div>
     </SidebarProvider>
   );

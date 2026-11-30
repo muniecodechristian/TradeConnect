@@ -1,0 +1,153 @@
+/* Responsive create-trade modal and form. */
+.add-trade-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: #020617d9;
+  backdrop-filter: blur(8px);
+}
+.add-trade-modal {
+  width: min(1120px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  border: 1px solid #26384d;
+  border-radius: 14px;
+  background: #070b14;
+  box-shadow: 0 24px 80px #0009;
+}
+.add-trade-modal .add-trade-page { max-width: none; margin: 0; padding: 24px; }
+.add-trade-modal-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: #a7b3c2;
+  border: 1px solid #303a46;
+  border-radius: 8px;
+  background: #141a22;
+  cursor: pointer;
+}
+.add-trade-modal-close:hover { color: #fff; border-color: #2379e8; }
+.add-trade-page {
+  display: grid;
+  gap: 20px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 30px clamp(16px, 3vw, 36px) 48px;
+  color: #e7edf4;
+}
+
+.add-trade-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.add-trade-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 20px;
+  padding: 0;
+  color: #a7b3c2;
+  border: 0;
+  background: transparent;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.add-trade-back:hover { color: #5da5ff; }
+.add-trade-heading p { margin: 0 0 8px; color: #5da5ff; font-size: 10px; font-weight: 700; letter-spacing: 1.2px; }
+.add-trade-heading h1 { margin: 0; color: #f0f4f8; font-size: clamp(24px, 3vw, 34px); letter-spacing: -1px; }
+.add-trade-heading span { display: block; margin-top: 7px; color: #8995a4; font-size: 13px; }
+.add-trade-form { display: grid; gap: 14px; }
+
+.add-trade-card {
+  padding: 21px;
+  border: 1px solid #252e38;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #121922, #10151c);
+}
+
+.add-trade-card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.add-trade-card-heading > div { display: flex; align-items: center; gap: 12px; }
+.add-trade-step { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 auto; color: #75b5ff; border: 1px solid #28558a; border-radius: 9px; background: #132945; font-size: 11px; font-weight: 700; }
+.add-trade-card-heading h2 { margin: 0; color: #e8eef5; font-size: 15px; }
+.add-trade-card-heading p { margin: 4px 0 0; color: #8793a2; font-size: 11px; }
+.add-trade-manual { display: inline-flex; align-items: center; gap: 6px; color: #5da5ff; font-size: 11px; }
+
+.add-trade-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.add-trade-field { display: grid; align-content: start; gap: 7px; min-width: 0; color: #c2ccd8; font-size: 11px; font-weight: 600; }
+.add-trade-field > span { display: flex; align-items: baseline; gap: 5px; }
+.add-trade-field small { color: #788695; font-size: 10px; font-weight: 400; }
+.add-trade-field input, .add-trade-field select, .add-trade-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  color: #e5ebf2;
+  border: 1px solid #2a3541;
+  border-radius: 7px;
+  outline: none;
+  background: #0c1117;
+  font: inherit;
+  font-size: 12px;
+}
+.add-trade-field input:focus, .add-trade-field select:focus, .add-trade-field textarea:focus { border-color: #2379e8; box-shadow: 0 0 0 2px #2379e820; }
+.add-trade-field input::placeholder, .add-trade-field textarea::placeholder { color: #687484; }
+.add-trade-field input[type="datetime-local"] { color-scheme: dark; }
+.add-trade-field textarea { resize: vertical; line-height: 1.5; }
+.add-trade-field--wide { grid-column: 1 / -1; }
+
+.add-trade-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; }
+.add-trade-metrics > div { display: grid; gap: 8px; min-width: 0; padding: 13px; border: 1px solid #26323d; border-radius: 8px; background: #0d1319; }
+.add-trade-metrics span { color: #8794a2; font-size: 10px; }
+.add-trade-metrics strong { color: #edf2f7; font-size: 16px; font-variant-numeric: tabular-nums; }
+.add-trade-metrics .is-positive { color: #80dfb5; }
+.add-trade-metrics .is-negative { color: #ff8290; }
+
+.add-trade-error { margin: 0; padding: 11px 13px; color: #ffb1b8; border: 1px solid #793c46; border-radius: 8px; background: #29171b; font-size: 12px; }
+.add-trade-actions { display: flex; justify-content: flex-end; gap: 9px; }
+.add-trade-cancel, .add-trade-submit { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px; padding: 0 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.add-trade-cancel { color: #c3ccd6; border: 1px solid #303a46; background: #141a22; }
+.add-trade-submit { color: #fff; border: 1px solid #1769d2; background: #1769d2; }
+.add-trade-submit:hover:not(:disabled) { background: #2379e8; }
+.add-trade-create-account { justify-self: start; padding: 6px 0; color: #5da5ff; border: 0; background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
+.add-trade-create-account:hover { color: #8fc2ff; }
+.add-trade-account-error { color: #ff9aa4 !important; }
+.add-trade-submit:disabled { opacity: .55; cursor: wait; }
+
+.tc-app-shell[data-theme="light"] .add-trade-page { color: #192536; }
+.tc-app-shell[data-theme="light"] .add-trade-heading h1,
+.tc-app-shell[data-theme="light"] .add-trade-card-heading h2,
+.tc-app-shell[data-theme="light"] .add-trade-metrics strong { color: #192536; }
+.tc-app-shell[data-theme="light"] .add-trade-card { border-color: #d7e0e9; background: #fff; }
+.tc-app-shell[data-theme="light"] .add-trade-field { color: #344356; }
+.tc-app-shell[data-theme="light"] .add-trade-field input,
+.tc-app-shell[data-theme="light"] .add-trade-field select,
+.tc-app-shell[data-theme="light"] .add-trade-field textarea,
+.tc-app-shell[data-theme="light"] .add-trade-metrics > div { color: #192536; border-color: #d7e0e9; background: #f8fafc; }
+.tc-app-shell[data-theme="light"] .add-trade-field input[type="datetime-local"] { color-scheme: light; }
+.tc-app-shell[data-theme="light"] .add-trade-cancel { color: #344356; border-color: #d7e0e9; background: #fff; }
+
+@media (max-width: 720px) {
+  .add-trade-modal-backdrop { padding: 8px; }
+  .add-trade-modal { max-height: calc(100dvh - 16px); border-radius: 10px; }
+  .add-trade-modal .add-trade-page { padding: 18px 12px 24px; }
+  .add-trade-page { padding-top: 22px; }
+  .add-trade-card { padding: 16px; }
+  .add-trade-grid { grid-template-columns: minmax(0, 1fr); gap: 13px; }
+  .add-trade-field--wide { grid-column: auto; }
+  .add-trade-metrics { grid-template-columns: minmax(0, 1fr); }
+  .add-trade-card-heading { align-items: flex-start; }
+  .add-trade-manual { font-size: 0; }
+}

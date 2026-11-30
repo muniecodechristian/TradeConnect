@@ -26,6 +26,7 @@ import {
 } from 'lightweight-charts';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
+import { subscribeBars, unsubscribeBars } from '../lib/binanceDatafeed';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../components/ui/select';
 import './BacktestPage.css';
 
@@ -471,102 +472,35 @@ export default function BacktestPage() {
       return;
     }
 
-    let active = true;
-    let socket: WebSocket | null = null;
-    let retryTimer: number | undefined;
-    let retryAttempt = 0;
-    let hasConnected = false;
+    const subscriberUID = `backtest:${symbol}:${timeframe}`;
+    subscribeBars(
+      { ticker: symbol },
+      timeframe,
+      (bar) => {
+        const liveCandle: MarketCandle = {
+          provider: 'binance',
+          time: Math.floor(bar.time / 1000),
+          open: bar.open,
+          high: bar.high,
+          low: bar.low,
+          close: bar.close,
+          volume: bar.volume,
+        };
+        setCandles((current) => {
+          if (current.length === 0) return current;
+          const last = current[current.length - 1];
+          if (liveCandle.time < last.time) return current;
+          if (liveCandle.time === last.time) return [...current.slice(0, -1), liveCandle];
+          return [...current.slice(-499), liveCandle];
+        });
+      },
+      subscriberUID,
+      undefined,
+      setLiveStatus,
+    );
 
-    const connect = () => {
-      if (!active) return;
-      if (document.visibilityState === 'hidden') {
-        setLiveStatus('paused');
-        return;
-      }
-      setLiveStatus(hasConnected ? 'reconnecting' : 'connecting');
-      try {
-        socket = new WebSocket(`wss://stream.binance.com:9443/ws/${symbol.toLowerCase()}@kline_${timeframe}`);
-      } catch {
-        scheduleReconnect();
-        return;
-      }
-
-      socket.onopen = () => {
-        hasConnected = true;
-        retryAttempt = 0;
-        setLiveStatus('live');
-      };
-      socket.onmessage = (event) => {
-        try {
-          const message = JSON.parse(String(event.data)) as {
-            k?: { t: number; o: string; h: string; l: string; c: string; v: string };
-          };
-          if (!message.k) return;
-          const liveCandle: MarketCandle = {
-            provider: 'binance',
-            time: Math.floor(message.k.t / 1000),
-            open: Number(message.k.o),
-            high: Number(message.k.h),
-            low: Number(message.k.l),
-            close: Number(message.k.c),
-            volume: Number(message.k.v),
-          };
-          if (![
-            liveCandle.time,
-            liveCandle.open,
-            liveCandle.high,
-            liveCandle.low,
-            liveCandle.close,
-            liveCandle.volume,
-          ].every(Number.isFinite)) return;
-          setCandles((current) => {
-            if (current.length === 0) return current;
-            const last = current[current.length - 1];
-            if (liveCandle.time < last.time) return current;
-            if (liveCandle.time === last.time) return [...current.slice(0, -1), liveCandle];
-            return [...current.slice(-499), liveCandle];
-          });
-        } catch {
-          setLiveStatus('reconnecting');
-        }
-      };
-      socket.onerror = () => socket?.close();
-      socket.onclose = () => {
-        socket = null;
-        if (!active) return;
-        if (document.visibilityState === 'hidden') {
-          setLiveStatus('paused');
-          return;
-        }
-        scheduleReconnect();
-      };
-    };
-
-    const scheduleReconnect = () => {
-      if (!active || document.visibilityState === 'hidden') return;
-      setLiveStatus('reconnecting');
-      const delay = Math.min(30_000, 1000 * (2 ** Math.min(retryAttempt, 5)));
-      retryAttempt += 1;
-      retryTimer = window.setTimeout(connect, delay);
-    };
-
-    const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
-        if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-        socket?.close(1000, 'tab hidden');
-        setLiveStatus('paused');
-      } else if (!socket || socket.readyState > WebSocket.OPEN) {
-        connect();
-      }
-    };
-
-    document.addEventListener('visibilitychange', onVisibilityChange);
-    connect();
     return () => {
-      active = false;
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-      socket?.close(1000, 'chart changed');
+      unsubscribeBars(subscriberUID);
     };
   }, [candles.length === 0, loading, symbol, timeframe]);
 

@@ -12,6 +12,8 @@
   "dependencies": {
     "@clerk/express": "^2.1.86",
     "@google/genai": "^1.0.0",
+    "@langchain/google": "^0.2.17",
+    "@langchain/langgraph": "^1.7.5",
     "@types/amqplib": "^0.10.8",
     "amqplib": "^2.4.0",
     "cors": "^2.8.5",
@@ -20,6 +22,7 @@
     "express-rate-limit": "^8.7.2",
     "helmet": "^8.3.0",
     "ioredis": "^6.0.0",
+    "langchain": "^1.6.8",
     "mongoose": "^8.9.5",
     "multer": "^2.0.2",
     "rate-limit-redis": "^6.0.2",

@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { ClerkProvider } from '@clerk/react';
+import { useTranslation } from 'react-i18next';
 import './i18n';
 import App from './App';
 import { ClerkSessionBridge } from './components/ClerkSessionBridge';
+import { getClerkLocalization } from './lib/clerkLocalization';
 import '@fontsource-variable/geist';
 import './style.css';
 
@@ -36,12 +38,23 @@ const application = (
   </QueryClientProvider>
 );
 
+function LocalizedClerkProvider() {
+  const { i18n } = useTranslation();
+
+  return (
+    <ClerkProvider
+      localization={getClerkLocalization(i18n.resolvedLanguage ?? i18n.language)}
+      publishableKey={clerkPublishableKey}
+    >
+      {application}
+    </ClerkProvider>
+  );
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     {clerkPublishableKey ? (
-      <ClerkProvider publishableKey={clerkPublishableKey}>
-        {application}
-      </ClerkProvider>
+      <LocalizedClerkProvider />
     ) : application}
   </StrictMode>,
 );

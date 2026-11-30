@@ -3,7 +3,7 @@ import {
   MARKET_DATA_PROVIDERS,
   MARKET_TIMEFRAMES,
   MarketCandle,
-} from '../application/ports/output/MarketDataProviderPort';
+} from '../types/marketDataProvider.types';
 
 const candleSchema = new Schema<MarketCandle>(
   {

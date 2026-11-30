@@ -4,7 +4,6 @@ const routePreloaders: Record<string, () => Promise<unknown>> = {
   '/analysis/technical': () => import('../pages/TechnicalAnalysisPage'),
   '/analysis/psychological': () => import('../pages/PsychologicalAnalysisPage'),
   '/trades': () => import('../pages/TradesPage'),
-  '/trades/new': () => import('../pages/AddTradePage'),
   '/trades/import': () => import('../pages/ImportTradesPage'),
   '/tools/calendar': () => import('../pages/CalendarPage'),
   '/tools/news': () => import('../pages/NewsPage'),

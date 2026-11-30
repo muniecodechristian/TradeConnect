@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { GlobalSidebar } from './components/GlobalSidebar';
-import { AuthLoadingScreen } from './components/AuthLoadingScreen';
 import { LanguageSelector } from './components/LanguageSelector';
 import { PageLoadingSkeleton } from './components/PageLoadingSkeleton';
 import { useAuthStore } from './store/useAuthStore';
@@ -13,7 +12,6 @@ const LandingPage = lazy(() => import('./pages/LandingPage').then((module) => ({
 const TechnicalAnalysisPage = lazy(() => import('./pages/TechnicalAnalysisPage'));
 const PsychologicalAnalysisPage = lazy(() => import('./pages/PsychologicalAnalysisPage'));
 const TradesPage = lazy(() => import('./pages/TradesPage'));
-const AddTradePage = lazy(() => import('./pages/AddTradePage'));
 const ImportTradesPage = lazy(() => import('./pages/ImportTradesPage'));
 const CalendarPage = lazy(() => import('./pages/CalendarPage'));
 const NewsPage = lazy(() => import('./pages/NewsPage'));
@@ -47,7 +45,6 @@ export default function App() {
   return (
     <Suspense fallback={<PageLoadingSkeleton fullScreen />}>
       <Routes>
-        <Route element={<AuthLoadingScreen />} path="/checkingauth" />
         <Route element={<InitialRoute />} path="/" />
         <Route element={<AuthenticationRoute />} path="/login/*" />
         <Route element={<AuthenticationRoute />} path="/register/*" />
@@ -56,7 +53,7 @@ export default function App() {
           <Route element={<TechnicalAnalysisPage />} path="/analysis/technical" />
           <Route element={<PsychologicalAnalysisPage />} path="/analysis/psychological" />
           <Route element={<TradesPage />} path="/trades" />
-          <Route element={<AddTradePage />} path="/trades/new" />
+          <Route element={<Navigate replace to="/trades" />} path="/trades/new" />
           <Route element={<ImportTradesPage />} path="/trades/import" />
           <Route element={<CalendarPage />} path="/tools/calendar" />
           <Route element={<NewsPage />} path="/tools/news" />

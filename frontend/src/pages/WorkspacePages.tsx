@@ -1253,6 +1253,15 @@ function TradeDetailsPage({ trade, onBack }: { trade: TradeItem; onBack: () => v
       <div className="trade-detail-bottom-grid">
         <Panel title="Détails du trade" subtitle="Contexte enregistré lors de l’exécution">
           <div className="trade-detail-context">
+            <div><span>Compte</span><strong>{trade.accountName || 'Non renseigné'}</strong></div>
+            <div><span>Stratégie</span><strong>{trade.strategy || 'Non renseignée'}</strong></div>
+            <div><span>Type de trade</span><strong>{trade.tradeType === 'day' ? 'Day trading' : trade.tradeType === 'scalping' ? 'Scalping' : trade.tradeType === 'swing' ? 'Swing' : 'Non renseigné'}</strong></div>
+            <div><span>Taille du contrat</span><strong>{trade.contractSize ?? 'Non renseignée'}</strong></div>
+            <div><span>Entrée prévue</span><strong>{trade.plannedEntryPrice === undefined ? 'Non renseignée' : priceFormatter.format(trade.plannedEntryPrice)}</strong></div>
+            <div><span>Stop loss</span><strong>{trade.stopLoss === undefined ? 'Non renseigné' : priceFormatter.format(trade.stopLoss)}</strong></div>
+            <div><span>Take profit</span><strong>{trade.takeProfit === undefined ? 'Non renseigné' : priceFormatter.format(trade.takeProfit)}</strong></div>
+            <div><span>Risque / rendement</span><strong>{trade.riskRewardRatio === undefined ? 'Non calculé' : `1 : ${trade.riskRewardRatio.toFixed(2)}`}</strong></div>
+            <div><span>Slippage défavorable (+)</span><strong>{trade.slippage === undefined ? 'Non calculé' : `${trade.slippage > 0 ? '+' : ''}${trade.slippage.toFixed(6)}`}</strong></div>
             <div><span>Setup</span><strong>{trade.setup || 'Non renseigné'}</strong></div>
             <div><span>Timeframe</span><strong>{trade.timeframe || 'Non renseigné'}</strong></div>
             <div><span>Émotion</span><strong>{trade.emotion || 'Non renseignée'}</strong></div>

@@ -1,412 +1,700 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ArrowUpRight,
+  BarChart2,
   Bell,
-  Bookmark,
-  CalendarDays,
-  Check,
   ChevronDown,
+  Crown,
+  Edit3,
   Heart,
-  ImagePlus,
-  MessageCircle,
+  Home,
+  LayoutGrid,
+  List,
+  MapPin,
+  MessageSquare,
   MoreHorizontal,
-  Plus,
   Search,
   Send,
   Share2,
-  ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
-  TrendingUp,
-  UsersRound,
+  ThumbsUp,
+  UserPlus,
+  Users,
+  X,
 } from 'lucide-react';
 import './CommunitiesPage.css';
+
+type CommentReply = {
+  id: string;
+  author: string;
+  initials: string;
+  time: string;
+  body: string;
+  likes: number;
+};
+
+type PostComment = {
+  id: string;
+  author: string;
+  initials: string;
+  time: string;
+  body: string;
+  likes: number;
+  replies?: CommentReply[];
+};
 
 type CommunityPost = {
   id: string;
   author: string;
   initials: string;
-  handle: string;
+  avatarBg: string;
+  locationOrPair: string;
   time: string;
-  instrument: string;
   body: string;
   bodyKey?: string;
-  instrumentKey?: string;
-  timeKey?: string;
+  hashtags: string[];
   likes: number;
-  comments: number;
-  tone: 'silver' | 'dark' | 'light';
+  commentsCount: number;
+  photoSrc?: string;
+  photoAlt?: string;
+  hasGallery?: boolean;
+  commentsList: PostComment[];
 };
 
-const examplePosts: CommunityPost[] = [
+const initialPosts: CommunityPost[] = [
   {
     id: 'eurusd-plan',
     author: 'Lina Moreau',
     initials: 'LM',
-    handle: '@lina.trades',
-    time: 'Il y a 18 min',
-    instrument: 'EURUSD',
-    body: '',
+    avatarBg: '#d97706',
+    locationOrPair: 'EURUSD · London Session',
+    time: '3 hours ago',
+    body: "More effort is wasted doing things that don't matter than is wasted doing things inefficiently. Focus on A+ liquidity sweeps and clean session highs rather than forcing every minor pullback.",
     bodyKey: 'community.samplePlanPost',
-    timeKey: 'community.sampleTime18m',
-    likes: 24,
-    comments: 6,
-    tone: 'silver',
+    hashtags: ['#SMC', '#EURUSD', '#PriceAction'],
+    likes: 4124,
+    commentsCount: 31,
+    photoSrc: '/testimonials/1181686.jpg',
+    photoAlt: 'Portrait d’une trader de la communauté',
+    commentsList: [
+      {
+        id: 'c-1',
+        author: 'Noah Benali',
+        initials: 'NB',
+        time: '2h',
+        body: 'Exactly this. Waiting for the 15m MSS after the London sweep changed my entire winrate this quarter.',
+        likes: 12,
+        replies: [
+          {
+            id: 'r-1',
+            author: 'Vous',
+            initials: 'TC',
+            time: '2h',
+            body: '100% agree! Discipline over frequency.',
+            likes: 12,
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'gold-review',
     author: 'Noah Benali',
     initials: 'NB',
-    handle: '@noah.market',
-    time: 'Il y a 42 min',
-    instrument: 'XAUUSD',
-    body: '',
+    avatarBg: '#2563eb',
+    locationOrPair: 'XAUUSD · New York Open',
+    time: '5 hours ago',
+    body: 'Clean HTF Order Block reaction on Gold right at the NY Killzone. Secured partials at 1:3 RR and trailed the runner below the 1H swing low.',
     bodyKey: 'community.sampleReviewPost',
-    timeKey: 'community.sampleTime42m',
-    likes: 17,
-    comments: 3,
-    tone: 'dark',
-  },
-  {
-    id: 'risk-note',
-    author: 'Maya Chen',
-    initials: 'MC',
-    handle: '@maya.risk',
-    time: 'Il y a 1 h',
-    instrument: 'RISK MANAGEMENT',
-    instrumentKey: 'community.riskManagement',
-    body: '',
-    bodyKey: 'community.sampleRiskPost',
-    timeKey: 'community.sampleTime1h',
-    likes: 31,
-    comments: 11,
-    tone: 'light',
+    hashtags: ['#Gold', '#XAUUSD', '#ICT'],
+    likes: 892,
+    commentsCount: 19,
+    photoSrc: '/testimonials/2379004.jpg',
+    photoAlt: 'Portrait d’un trader de la communauté',
+    hasGallery: true,
+    commentsList: [],
   },
 ];
 
-const conversations = [
-  { initials: 'AM', name: 'Adam M.', previewKey: 'community.conversationPreview1', online: true },
-  { initials: 'SB', name: 'Sarah B.', previewKey: 'community.conversationPreview2', online: true },
-  { initials: 'JR', name: 'Julien R.', previewKey: 'community.conversationPreview3', online: false },
+const favouritesList = [
+  { id: 'fav-1', name: 'Lina Moreau', initials: 'LM', color: '#d97706', fav: true },
+  { id: 'fav-2', name: 'Noah Benali', initials: 'NB', color: '#059669', fav: true },
+  { id: 'fav-3', name: 'Maya Chen', initials: 'MC', color: '#7c3aed', fav: true },
+  { id: 'fav-4', name: 'XAUUSD Desk', initials: 'AU', color: '#2563eb', fav: true },
 ];
 
-const upcomingEvents = [
-  { timeKey: 'community.eventTimeToday', titleKey: 'community.eventMarketReview', detailKey: 'community.eventLiveSession' },
-  { timeKey: 'community.eventTimeTomorrow', titleKey: 'community.eventRiskWorkshop', detailKey: 'community.eventCommunityWorkshop' },
+const communitiesList = [
+  { id: 'com-1', name: 'XAUUSD Desk', initials: 'AU', color: '#2563eb', fav: true },
+  { id: 'com-2', name: 'SMC & ICT Lab', initials: 'SM', color: '#111827', fav: false },
+  { id: 'com-3', name: 'Prop Firm Traders', initials: 'PF', color: '#dc2626', fav: false },
+  { id: 'com-4', name: 'Risk & Psychology', initials: 'RP', color: '#0284c7', fav: false },
+];
+
+const followingList = [
+  { id: 'fol-1', name: 'Lina Moreau', initials: 'LM', color: '#d97706', fav: true },
+  { id: 'fol-2', name: 'Noah Benali', initials: 'NB', color: '#059669', fav: true },
+  { id: 'fol-3', name: 'Maya Chen', initials: 'MC', color: '#7c3aed', fav: true },
+  { id: 'fol-4', name: 'Julien R.', initials: 'JR', color: '#475569', fav: false },
+  { id: 'fol-5', name: 'Amine S.', initials: 'AS', color: '#b45309', fav: false },
+];
+
+const recommendations = [
+  { id: 'rec-1', name: 'Iman Usmani', mutuals: '15 mutuals', initials: 'IU', color: '#334155' },
+  { id: 'rec-2', name: 'Maido Mane', mutuals: '24 mutuals', initials: 'MM', color: '#4f46e5' },
+  { id: 'rec-3', name: 'Javier Arifin', mutuals: '7 mutuals', initials: 'JA', color: '#0d9488' },
+  { id: 'rec-4', name: 'Ismail bin Mail', mutuals: '31 mutuals', initials: 'IB', color: '#1e293b' },
 ];
 
 export default function CommunitiesPage() {
-  const [posts, setPosts] = useState(examplePosts);
-  const [draft, setDraft] = useState('');
   const { t } = useTranslation();
-  const [filter, setFilter] = useState<'forYou' | 'followed' | 'recent'>('forYou');
+  const [posts, setPosts] = useState<CommunityPost[]>(initialPosts);
   const [search, setSearch] = useState('');
-  const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set());
-  const [followedGroups, setFollowedGroups] = useState<Set<string>>(new Set());
+  const [sidebarSearch, setSidebarSearch] = useState('');
+  const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set(['eurusd-plan']));
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [isComposerOpen, setIsComposerOpen] = useState(false);
+  const [newPostBody, setNewPostBody] = useState('');
+  const [newPostPair, setNewPostPair] = useState('EURUSD');
+  const [topics, setTopics] = useState([
+    'Price Action',
+    'Smart Money',
+    'XAUUSD',
+    'Risk Management',
+    'Prop Firms',
+    'Psychology',
+    'EURUSD',
+    'Backtesting',
+  ]);
+  const [addedUsers, setAddedUsers] = useState<Set<string>>(new Set());
 
   const visiblePosts = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return posts.filter((post) => (
-      !query
-      || post.author.toLowerCase().includes(query)
-      || (post.instrumentKey ? t(post.instrumentKey) : post.instrument).toLowerCase().includes(query)
-      || (post.bodyKey ? t(post.bodyKey) : post.body).toLowerCase().includes(query)
-    ));
-  }, [posts, search, t]);
-
-  function publishPost(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const body = draft.trim();
-    if (!body) return;
-
-    setPosts((current) => [{
-      id: `local-${Date.now()}`,
-      author: 'Vous',
-      initials: 'VO',
-      handle: '@vous',
-      time: t('community.justNow'),
-      instrument: t('community.discussion'),
-      body,
-      likes: 0,
-      comments: 0,
-      tone: 'light',
-    }, ...current]);
-    setDraft('');
-    setFilter('recent');
-  }
+    const q = search.trim().toLowerCase();
+    if (!q) return posts;
+    return posts.filter(
+      (post) =>
+        post.author.toLowerCase().includes(q) ||
+        post.locationOrPair.toLowerCase().includes(q) ||
+        post.body.toLowerCase().includes(q) ||
+        post.hashtags.some((tag) => tag.toLowerCase().includes(q))
+    );
+  }, [posts, search]);
 
   function toggleLike(postId: string) {
-    setLikedPosts((current) => {
-      const next = new Set(current);
+    setLikedPosts((prev) => {
+      const next = new Set(prev);
       if (next.has(postId)) next.delete(postId);
       else next.add(postId);
       return next;
     });
   }
 
-  function toggleFollow(group: string) {
-    setFollowedGroups((current) => {
-      const next = new Set(current);
-      if (next.has(group)) next.delete(group);
-      else next.add(group);
+  function handleCreatePost(e: FormEvent) {
+    e.preventDefault();
+    if (!newPostBody.trim()) return;
+
+    const created: CommunityPost = {
+      id: `post-${Date.now()}`,
+      author: 'TradeConnect Trader',
+      initials: 'TC',
+      avatarBg: '#2b7fff',
+      locationOrPair: `${newPostPair.toUpperCase()} · Live Desk`,
+      time: 'Just now',
+      body: newPostBody.trim(),
+      hashtags: [`#${newPostPair.toUpperCase()}`, '#TradingJournal'],
+      likes: 1,
+      commentsCount: 0,
+      commentsList: [],
+    };
+
+    setPosts((prev) => [created, ...prev]);
+    setLikedPosts((prev) => new Set(prev).add(created.id));
+    setNewPostBody('');
+    setIsComposerOpen(false);
+  }
+
+  function handleAddComment(e: FormEvent, postId: string) {
+    e.preventDefault();
+    const text = (commentDrafts[postId] || '').trim();
+    if (!text) return;
+
+    setPosts((prev) =>
+      prev.map((post) => {
+        if (post.id !== postId) return post;
+        return {
+          ...post,
+          commentsCount: post.commentsCount + 1,
+          commentsList: [
+            ...post.commentsList,
+            {
+              id: `c-${Date.now()}`,
+              author: 'Vous',
+              initials: 'TC',
+              time: 'À l’instant',
+              body: text,
+              likes: 0,
+            },
+          ],
+        };
+      })
+    );
+    setCommentDrafts((prev) => ({ ...prev, [postId]: '' }));
+  }
+
+  function removeTopic(topicToRemove: string) {
+    setTopics((prev) => prev.filter((item) => item !== topicToRemove));
+  }
+
+  function toggleAddUser(id: string) {
+    setAddedUsers((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   }
 
   return (
-    <section className="tc-community-page" aria-label={t('community.label')}>
-      <header className="tc-community-heading">
-        <div>
-          <p className="tc-community-eyebrow"><span /> {t('community.eyebrow')}</p>
-          <h1>{t('community.heading')}</h1>
-          <p>{t('community.description')}</p>
-        </div>
-        <div className="tc-community-heading-actions">
-          <button type="button" className="tc-community-icon-button" aria-label={t('community.notifications')}>
-            <Bell size={17} />
-          </button>
-          <button
-            type="button"
-            className="tc-community-primary"
-            onClick={() => document.getElementById('community-composer')?.focus()}
-          >
-            <Plus size={16} /> {t('community.newPost')}
-          </button>
+    <div className="twk-shell">
+      {/* TOP NAVIGATION BAR */}
+      <header className="twk-topbar">
+        <div className="twk-topbar-inner">
+          <div className="twk-brand">
+            <span className="twk-brand-logo" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+            </span>
+            <strong>TradeConnect</strong>
+          </div>
+
+          <nav className="twk-top-nav" aria-label="Primary Navigation">
+            <button type="button" className="twk-nav-pill is-active">
+              <Home size={16} />
+              <span>{t('community.feed', 'Home')}</span>
+            </button>
+            <button type="button" className="twk-nav-icon" aria-label="Spaces">
+              <LayoutGrid size={17} />
+            </button>
+            <button type="button" className="twk-nav-icon" aria-label="Journal Feed">
+              <List size={17} />
+            </button>
+            <button type="button" className="twk-nav-icon" aria-label="Analytics">
+              <BarChart2 size={17} />
+            </button>
+          </nav>
+
+          <label className="twk-global-search">
+            <Search size={15} />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('community.search', 'Search post and comments')}
+            />
+          </label>
+
+          <div className="twk-top-actions">
+            <button type="button" className="twk-badge-btn" aria-label="Requests">
+              <Users size={16} />
+              <span className="twk-dot is-blue" />
+            </button>
+            <button type="button" className="twk-badge-btn" aria-label="Messages">
+              <MessageSquare size={16} />
+              <span className="twk-dot is-red" />
+            </button>
+            <button type="button" className="twk-badge-btn" aria-label="Notifications">
+              <Bell size={16} />
+              <span className="twk-dot is-orange" />
+            </button>
+
+            <button type="button" className="twk-user-menu">
+              <span className="twk-avatar-sm" style={{ background: '#1e293b' }}>
+                TC
+              </span>
+              <span>Trader</span>
+              <ChevronDown size={14} />
+            </button>
+          </div>
         </div>
       </header>
 
-      <div className="tc-community-demo-note">
-        <Sparkles size={14} />
-        <span>{t('community.previewNote')}</span>
-      </div>
+      {/* MAIN 3-COLUMN LAYOUT */}
+      <div className="twk-container">
+        {/* LEFT SIDEBAR */}
+        <aside className="twk-left-col">
+          <div className="twk-card twk-sidebar-card">
+            <label className="twk-side-search">
+              <Search size={14} />
+              <input
+                type="text"
+                value={sidebarSearch}
+                onChange={(e) => setSidebarSearch(e.target.value)}
+                placeholder="Search people or group"
+              />
+            </label>
 
-      <div className="tc-community-grid">
-        <aside className="tc-community-left">
-          <section className="tc-community-card tc-community-profile">
-            <div className="tc-community-profile-row">
-              <span className="tc-community-avatar tc-community-avatar-large">TC</span>
-              <div><strong>{t('community.yourSpace')}</strong><span>{t('community.profileHandle')}</span></div>
-              <ShieldCheck size={15} />
+            <div className="twk-side-group">
+              <h4>FAVOURITES</h4>
+              <ul>
+                {favouritesList
+                  .filter((i) => i.name.toLowerCase().includes(sidebarSearch.toLowerCase()))
+                  .map((item) => (
+                    <li key={item.id}>
+                      <span className="twk-avatar-xs" style={{ background: item.color }}>
+                        {item.initials}
+                      </span>
+                      <span className="twk-side-name">{item.name}</span>
+                      <Heart size={13} className="twk-heart is-active" fill="currentColor" />
+                    </li>
+                  ))}
+              </ul>
             </div>
-            <p>{t('community.profileDescription')}</p>
-            <div className="tc-community-profile-stats">
-              <div><strong>0</strong><span>{t('community.followers')}</span></div>
-              <div><strong>{followedGroups.size}</strong><span>{t('community.followedGroups')}</span></div>
-              <div><strong>{posts.filter((post) => post.author === 'Vous').length}</strong><span>{t('community.postCount')}</span></div>
-            </div>
-          </section>
 
-          <nav className="tc-community-card tc-community-nav" aria-label={t('community.navigation')}>
-            <button type="button" className="is-active"><UsersRound size={16} /> {t('community.feed')}</button>
-            <button type="button"><MessageCircle size={16} /> {t('community.discussions')} <span className="tc-community-count">3</span></button>
-            <button type="button"><CalendarDays size={16} /> {t('community.events')}</button>
-            <button type="button"><Bookmark size={16} /> {t('community.saved')}</button>
-          </nav>
-
-          <section className="tc-community-card tc-community-groups">
-            <div className="tc-community-section-title">
-              <div><span>{t('community.heading').toLocaleUpperCase()}</span><strong>{t('community.yourSpaces')}</strong></div>
-              <button type="button" aria-label={t('community.discoverCommunities')}><ArrowUpRight size={15} /></button>
+            <div className="twk-side-group">
+              <h4>COMMUNITY</h4>
+              <ul>
+                {communitiesList
+                  .filter((i) => i.name.toLowerCase().includes(sidebarSearch.toLowerCase()))
+                  .map((item) => (
+                    <li key={item.id}>
+                      <span className="twk-avatar-xs" style={{ background: item.color }}>
+                        {item.initials}
+                      </span>
+                      <span className="twk-side-name">{item.name}</span>
+                      <Heart
+                        size={13}
+                        className={`twk-heart${item.fav ? ' is-active' : ''}`}
+                        fill={item.fav ? 'currentColor' : 'none'}
+                      />
+                    </li>
+                  ))}
+              </ul>
             </div>
-            {[
-              { name: 'Forex & Price Action', initials: 'FX', peopleKey: 'community.forexGroupDescription' },
-              { name: 'Gold Traders', initials: 'AU', peopleKey: 'community.goldGroupDescription' },
-              { name: 'Trading Psychology', initials: 'TP', peopleKey: 'community.psychologyGroupDescription' },
-            ].map((group) => {
-              const isFollowed = followedGroups.has(group.name);
-              return (
-                <div className="tc-community-group" key={group.name}>
-                  <span className="tc-community-group-mark">{group.initials}</span>
-                  <div><strong>{group.name}</strong><span>{t(group.peopleKey)}</span></div>
-                  <button
-                    type="button"
-                    aria-label={`${t(isFollowed ? 'community.unfollow' : 'community.follow')} ${group.name}`}
-                    aria-pressed={isFollowed}
-                    onClick={() => toggleFollow(group.name)}
-                  >
-                    {isFollowed ? <Check size={14} /> : <Plus size={14} />}
-                  </button>
-                </div>
-              );
-            })}
-            <button className="tc-community-text-link" type="button">{t('community.exploreCommunities')} <ArrowUpRight size={13} /></button>
-          </section>
+
+            <div className="twk-side-group">
+              <h4>FOLLOWING</h4>
+              <ul>
+                {followingList
+                  .filter((i) => i.name.toLowerCase().includes(sidebarSearch.toLowerCase()))
+                  .map((item) => (
+                    <li key={item.id}>
+                      <span className="twk-avatar-xs" style={{ background: item.color }}>
+                        {item.initials}
+                      </span>
+                      <span className="twk-side-name">{item.name}</span>
+                      <Heart
+                        size={13}
+                        className={`twk-heart${item.fav ? ' is-active' : ''}`}
+                        fill={item.fav ? 'currentColor' : 'none'}
+                      />
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          </div>
         </aside>
 
-        <main className="tc-community-feed">
-          <section className="tc-community-card tc-community-stories" aria-label={t('community.discover')}>
-            <div className="tc-community-section-title">
-              <div><span>{t('community.network')}</span><strong>{t('community.discover')}</strong></div>
-              <button type="button" aria-label={t('community.seeTraders')}><ArrowUpRight size={15} /></button>
-            </div>
-            <div className="tc-community-story-list">
-              {[
-                { initials: 'LM', name: 'Lina', active: true },
-                { initials: 'NB', name: 'Noah', active: false },
-                { initials: 'MC', name: 'Maya', active: true },
-                { initials: 'JR', name: 'Julien', active: false },
-                { initials: 'AS', name: 'Amine', active: true },
-                { initials: 'SK', name: 'Sara', active: false },
-              ].map((person) => (
-                <button className="tc-community-story" type="button" key={person.name}>
-                  <span className={`tc-community-story-ring${person.active ? ' is-active' : ''}`}>
-                    <span className="tc-community-avatar">{person.initials}</span>
-                  </span>
-                  <span>{person.name}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <form className="tc-community-card tc-community-composer" onSubmit={publishPost}>
-            <div className="tc-community-composer-top">
-              <span className="tc-community-avatar">TC</span>
-              <textarea
-                id="community-composer"
-                aria-label={t('community.writePost')}
-                maxLength={500}
-                onChange={(event) => setDraft(event.target.value)}
-                placeholder={t('community.placeholder')}
-                value={draft}
-                rows={2}
-              />
-              <button type="submit" className="tc-community-primary" disabled={!draft.trim()}>
-                {t('community.publish')} <Send size={14} />
-              </button>
-            </div>
-            <div className="tc-community-composer-bottom">
-              <span><ImagePlus size={15} /> {t('community.addImage')}</span>
-              <span><TrendingUp size={15} /> {t('community.addAsset')}</span>
-              <span className="tc-community-char-count">{draft.length}/500</span>
-            </div>
-          </form>
-
-          <section className="tc-community-feed-controls">
-            <div className="tc-community-tabs" role="tablist" aria-label={t('community.feedPosts')}>
-              {(['forYou', 'followed', 'recent'] as const).map((tab) => (
+        {/* CENTER FEED */}
+        <main className="twk-center-col">
+          {isComposerOpen && (
+            <form className="twk-card twk-composer-card" onSubmit={handleCreatePost}>
+              <div className="twk-composer-head">
+                <strong>New Market Note</strong>
                 <button
                   type="button"
-                  role="tab"
-                  aria-selected={filter === tab}
-                  className={filter === tab ? 'is-active' : ''}
-                  key={tab}
-                  onClick={() => setFilter(tab)}
+                  className="twk-icon-ghost"
+                  onClick={() => setIsComposerOpen(false)}
                 >
-                  {t(`community.${tab === 'followed' ? 'followedTab' : tab}`)}
+                  <X size={16} />
                 </button>
-              ))}
-            </div>
-            <label className="tc-community-search">
-              <Search size={15} />
-              <input
-                aria-label={t('community.searchPosts')}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder={t('community.search')}
-                value={search}
-              />
-            </label>
-            <button type="button" className="tc-community-filter-button" aria-label={t('community.filters')}><SlidersHorizontal size={15} /></button>
-          </section>
+              </div>
+              <div className="twk-composer-row">
+                <select
+                  value={newPostPair}
+                  onChange={(e) => setNewPostPair(e.target.value)}
+                  className="twk-pair-select"
+                >
+                  <option value="EURUSD">EURUSD</option>
+                  <option value="XAUUSD">XAUUSD</option>
+                  <option value="GBPUSD">GBPUSD</option>
+                  <option value="NAS100">NAS100</option>
+                </select>
+                <textarea
+                  rows={3}
+                  placeholder="Share your trade setup, liquidity bias, or execution review..."
+                  value={newPostBody}
+                  onChange={(e) => setNewPostBody(e.target.value)}
+                />
+              </div>
+              <div className="twk-composer-footer">
+                <button type="submit" className="twk-btn-primary" disabled={!newPostBody.trim()}>
+                  <Send size={14} /> Publish Note
+                </button>
+              </div>
+            </form>
+          )}
 
-          <div className="tc-community-post-list">
-            {visiblePosts.map((post) => {
-              const isLiked = likedPosts.has(post.id);
-              const instrument = post.instrumentKey ? t(post.instrumentKey) : post.instrument;
-              const body = post.bodyKey ? t(post.bodyKey) : post.body;
-              return (
-                <article className="tc-community-card tc-community-post" key={post.id}>
-                  <div className="tc-community-post-head">
-                    <span className="tc-community-avatar">{post.initials}</span>
-                    <div className="tc-community-post-author">
-                      <strong>{post.author} <ShieldCheck size={13} /></strong>
-                      <span>{post.handle} · {post.timeKey ? t(post.timeKey) : post.time}</span>
-                    </div>
-                    <button className="tc-community-more" type="button" aria-label={t('community.moreOptions')}><MoreHorizontal size={18} /></button>
-                  </div>
-                  <div className="tc-community-post-copy">
-                    <span className="tc-community-instrument">{instrument}</span>
-                    <p>{body}</p>
-                  </div>
-                  <div className={`tc-community-post-visual is-${post.tone}`} aria-label={t('community.marketIllustration', { instrument })}>
-                    <div className="tc-community-visual-grid" />
-                    <div className="tc-community-visual-copy">
-                      <span>{t('community.tradeNotes')}</span>
-                      <strong>{instrument}</strong>
-                      <small>{t('community.planExecution')}</small>
-                    </div>
-                    <div className="tc-community-visual-chart" aria-hidden="true">
-                      {[35, 48, 41, 58, 52, 68, 61, 76, 65, 82, 72, 91].map((height, index) => (
-                        <i key={`${post.id}-${index}`} style={{ height: `${height}%` }} />
-                      ))}
+          {visiblePosts.map((post) => {
+            const isLiked = likedPosts.has(post.id);
+            const displayLikes = post.likes + (isLiked ? 1 : 0);
+
+            return (
+              <article key={post.id} className="twk-card twk-post-card">
+                <div className="twk-post-header">
+                  <span className="twk-avatar-md" style={{ background: post.avatarBg }}>
+                    {post.initials}
+                  </span>
+                  <div className="twk-post-meta">
+                    <strong>{post.author}</strong>
+                    <div className="twk-post-sub">
+                      <span className="twk-location">
+                        <MapPin size={12} /> {post.locationOrPair}
+                      </span>
+                      <span className="twk-time">{post.time}</span>
                     </div>
                   </div>
-                  <div className="tc-community-post-actions">
-                    <button
-                      type="button"
-                      className={isLiked ? 'is-liked' : ''}
-                      aria-pressed={isLiked}
-                      onClick={() => toggleLike(post.id)}
-                    >
-                      <Heart size={16} fill={isLiked ? 'currentColor' : 'none'} /> {post.likes + (isLiked ? 1 : 0)}
+                  <button type="button" className="twk-icon-ghost" aria-label="More options">
+                    <MoreHorizontal size={18} />
+                  </button>
+                </div>
+
+                <p className="twk-post-body">{post.body}</p>
+
+                {post.photoSrc && (
+                  <figure className="twk-post-photo">
+                    <img src={post.photoSrc} alt={post.photoAlt ?? ''} loading="lazy" />
+                  </figure>
+                )}
+
+                <div className="twk-post-tags">
+                  {post.hashtags.map((tag) => (
+                    <span key={tag}>{tag}</span>
+                  ))}
+                </div>
+
+                {post.hasGallery && (
+                  <div className="twk-post-gallery">
+                    <div className="twk-gallery-tile is-chart-1">
+                      <span className="twk-chart-badge">XAUUSD · 1H OB</span>
+                      <div className="twk-mini-candles" aria-hidden="true">
+                        <i style={{ height: '42%' }} />
+                        <i style={{ height: '65%' }} />
+                        <i style={{ height: '50%' }} />
+                        <i style={{ height: '82%' }} />
+                        <i style={{ height: '74%' }} />
+                        <i style={{ height: '92%' }} />
+                      </div>
+                    </div>
+                    <div className="twk-gallery-tile is-chart-2">
+                      <span className="twk-chart-badge">RR 1:3.4 EXECUTED</span>
+                      <div className="twk-mini-candles" aria-hidden="true">
+                        <i style={{ height: '30%' }} />
+                        <i style={{ height: '48%' }} />
+                        <i style={{ height: '62%' }} />
+                        <i style={{ height: '58%' }} />
+                        <i style={{ height: '79%' }} />
+                        <i style={{ height: '88%' }} />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="twk-post-stats">
+                  <button
+                    type="button"
+                    className={`twk-stat-action${isLiked ? ' is-liked' : ''}`}
+                    onClick={() => toggleLike(post.id)}
+                  >
+                    <span className="twk-upvote-pill">▲</span>
+                    <span>{displayLikes.toLocaleString()}</span>
+                  </button>
+
+                  <button type="button" className="twk-stat-action">
+                    <MessageSquare size={15} />
+                    <span>{post.commentsCount} Comments</span>
+                  </button>
+
+                  <button type="button" className="twk-stat-action">
+                    <Share2 size={15} />
+                    <span>Share</span>
+                  </button>
+                </div>
+
+                {/* WRITE COMMENT BAR */}
+                <form
+                  className="twk-comment-box"
+                  onSubmit={(e) => handleAddComment(e, post.id)}
+                >
+                  <span className="twk-avatar-xs" style={{ background: '#1e293b' }}>
+                    TC
+                  </span>
+                  <input
+                    type="text"
+                    placeholder="Write your comment"
+                    value={commentDrafts[post.id] || ''}
+                    onChange={(e) =>
+                      setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
+                    }
+                  />
+                </form>
+
+                {/* NESTED COMMENTS */}
+                {post.commentsList.length > 0 && (
+                  <div className="twk-comments-thread">
+                    {post.commentsList.map((comment) => (
+                      <div key={comment.id} className="twk-comment-item">
+                        <span className="twk-avatar-xs" style={{ background: '#0f172a' }}>
+                          {comment.initials}
+                        </span>
+                        <div className="twk-comment-content">
+                          <div className="twk-comment-author">
+                            <strong>{comment.author}</strong>
+                            <span>{comment.time}</span>
+                          </div>
+                          <p>{comment.body}</p>
+                          <div className="twk-comment-actions">
+                            <span>
+                              <ThumbsUp size={12} /> {comment.likes}
+                            </span>
+                            <span>Reply</span>
+                            <span>•••</span>
+                          </div>
+
+                          {comment.replies?.map((reply) => (
+                            <div key={reply.id} className="twk-reply-item">
+                              <span className="twk-avatar-xs" style={{ background: '#1e293b' }}>
+                                {reply.initials}
+                              </span>
+                              <div className="twk-comment-content">
+                                <div className="twk-comment-author">
+                                  <strong>{reply.author}</strong>
+                                  <span>{reply.time}</span>
+                                </div>
+                                <p>{reply.body}</p>
+                                <div className="twk-comment-actions">
+                                  <span>
+                                    <ThumbsUp size={12} /> {reply.likes}
+                                  </span>
+                                  <span>Reply</span>
+                                  <span>•••</span>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+
+                    <button type="button" className="twk-view-all-btn">
+                      View All Comments
                     </button>
-                    <button type="button"><MessageCircle size={16} /> {t('community.comments', { count: post.comments })}</button>
-                    <button type="button"><Share2 size={15} /> {t('community.share')}</button>
-                    <button type="button" className="tc-community-save" aria-label={t('community.savePost')}><Bookmark size={15} /></button>
                   </div>
-                </article>
-              );
-            })}
-            {visiblePosts.length === 0 && (
-              <div className="tc-community-card tc-community-empty">{t('community.emptySearch')}</div>
-            )}
-          </div>
+                )}
+              </article>
+            );
+          })}
         </main>
 
-        <aside className="tc-community-right">
-          <section className="tc-community-card tc-community-messages">
-            <div className="tc-community-section-title">
-              <div><span>{t('community.privateSpace')}</span><strong>{t('community.messages')}</strong></div>
-              <button type="button" aria-label={t('community.newMessage')}><Plus size={15} /></button>
+        {/* RIGHT SIDEBAR */}
+        <aside className="twk-right-col">
+          {/* VISITORS BANNER */}
+          <div className="twk-visitors-banner">
+            <Crown size={14} />
+            <span>You had 20K visitors this week</span>
+          </div>
+
+          {/* PROFILE SUMMARY CARD */}
+          <div className="twk-card twk-profile-card">
+            <div className="twk-profile-cover" />
+            <div className="twk-profile-avatar-wrap">
+              <div className="twk-profile-avatar">TC</div>
             </div>
-            <label className="tc-community-search">
-              <Search size={14} />
-              <input aria-label={t('community.searchConversation')} placeholder={t('community.searchTrader')} />
-            </label>
-            <div className="tc-community-message-tabs"><button className="is-active" type="button">{t('community.primary')}</button><button type="button">{t('community.requests')} <span>2</span></button></div>
-            {conversations.map((conversation) => (
-              <button className="tc-community-conversation" type="button" key={conversation.name}>
-                <span className="tc-community-avatar">
-                  {conversation.initials}
-                  {conversation.online && <i />}
+            <div className="twk-profile-info">
+              <strong>
+                Christian Munie <Edit3 size={12} />
+              </strong>
+              <span>@munie_trades</span>
+            </div>
+
+            <div className="twk-profile-metrics">
+              <div>
+                <strong>{200 + posts.length}</strong>
+                <span>Posts</span>
+              </div>
+              <div>
+                <strong>11,2K</strong>
+                <span>Followers</span>
+              </div>
+              <div>
+                <strong>501</strong>
+                <span>Following</span>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="twk-btn-primary twk-full-btn"
+              onClick={() => setIsComposerOpen((prev) => !prev)}
+            >
+              <Edit3 size={14} />
+              <span>Create Post</span>
+            </button>
+          </div>
+
+          {/* RECOMMENDATIONS CARD */}
+          <div className="twk-card twk-widget-card">
+            <div className="twk-widget-head">
+              <h4>RECOMMENDATION</h4>
+            </div>
+            <ul className="twk-rec-list">
+              {recommendations.map((person) => {
+                const isAdded = addedUsers.has(person.id);
+                return (
+                  <li key={person.id}>
+                    <span className="twk-avatar-sm" style={{ background: person.color }}>
+                      {person.initials}
+                    </span>
+                    <div className="twk-rec-info">
+                      <strong>{person.name}</strong>
+                      <span>{person.mutuals}</span>
+                    </div>
+                    <button
+                      type="button"
+                      className={`twk-add-user-btn${isAdded ? ' is-added' : ''}`}
+                      onClick={() => toggleAddUser(person.id)}
+                      aria-label={`Follow ${person.name}`}
+                    >
+                      <UserPlus size={15} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+
+          {/* TOPICS YOU FOLLOW */}
+          <div className="twk-card twk-widget-card">
+            <div className="twk-widget-head">
+              <h4>TOPICS YOU FOLLOW</h4>
+              <SlidersHorizontal size={14} />
+            </div>
+            <div className="twk-topics-wrap">
+              {topics.map((topic) => (
+                <span key={topic} className="twk-topic-chip">
+                  {topic}
+                  <button
+                    type="button"
+                    onClick={() => removeTopic(topic)}
+                    aria-label={`Remove ${topic}`}
+                  >
+                    <X size={11} />
+                  </button>
                 </span>
-                <span><strong>{conversation.name}</strong><small>{t(conversation.previewKey)}</small></span>
-              </button>
-            ))}
-            <button type="button" className="tc-community-text-link">{t('community.seeMessages')} <ArrowUpRight size={13} /></button>
-          </section>
-
-          <section className="tc-community-card tc-community-events">
-            <div className="tc-community-section-title">
-              <div><span>{t('community.upcoming')}</span><strong>{t('community.events')}</strong></div>
-              <button type="button" aria-label={t('community.viewCalendar')}><ChevronDown size={15} /></button>
+              ))}
             </div>
-            {upcomingEvents.map((event) => (
-              <button className="tc-community-event" type="button" key={event.titleKey}>
-                <span className="tc-community-event-date"><CalendarDays size={15} /></span>
-                <span><small>{t(event.timeKey)}</small><strong>{t(event.titleKey)}</strong><em>{t(event.detailKey)}</em></span>
-              </button>
-            ))}
-            <button type="button" className="tc-community-text-link">{t('community.allEvents')} <ArrowUpRight size={13} /></button>
-          </section>
-
-          <section className="tc-community-card tc-community-guidelines">
-            <span className="tc-community-guidelines-icon"><ShieldCheck size={17} /></span>
-            <strong>{t('community.guidelinesTitle')}</strong>
-            <p>{t('community.guidelinesText')}</p>
-          </section>
+          </div>
         </aside>
       </div>
-    </section>
+    </div>
   );
 }

@@ -340,13 +340,17 @@
   border-radius: 8px;
   background: #2563eb;
   color: #fff;
+  font: inherit;
   font-size: 11px;
   font-weight: 600;
   text-decoration: none;
+  border: 0;
+  cursor: pointer;
   transition: background 150ms ease;
   white-space: nowrap;
 }
 .tradeconnect-create-trade-top:hover { background: #3b82f6; }
+.tradeconnect-sidebar-create-trade { width: 100%; font: inherit; font-size: 12px; }
 
 /* ── GLASS ACTIONS (notifs + profil) ───────────────────────── */
 .tradeconnect-glass-actions {
@@ -563,6 +567,9 @@
   align-items: center;
   justify-content: center;
   color: #fff;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
   text-decoration: none;
   transition: transform 160ms ease, background 160ms ease;
 }

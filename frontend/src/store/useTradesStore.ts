@@ -17,11 +17,20 @@ export interface TradeItem {
   id: string;
   userId: string;
   portfolioId?: string;
+  accountName?: string;
   symbol: string;
   side: 'buy' | 'sell';
   entryPrice: number;
+  plannedEntryPrice?: number;
   exitPrice?: number;
   quantity: number;
+  contractSize?: number;
+  stopLoss?: number;
+  takeProfit?: number;
+  riskRewardRatio?: number;
+  slippage?: number;
+  strategy?: string;
+  tradeType?: 'scalping' | 'day' | 'swing';
   profit: number;
   commission: number;
   swap: number;
@@ -57,7 +66,7 @@ interface TradesState {
   error: string | null;
 
   clearUserData: () => void;
-  fetchTrades: (filters?: { symbol?: string; emotion?: string; source?: string; limit?: number }) => Promise<void>;
+  fetchTrades: (filters?: { symbol?: string; emotion?: string; source?: string; limit?: number; portfolioId?: string }) => Promise<void>;
   createTrade: (trade: Partial<TradeItem>) => Promise<TradeItem>;
   updateTrade: (id: string, trade: Partial<TradeItem>) => Promise<TradeItem>;
   deleteTrade: (id: string) => Promise<void>;
