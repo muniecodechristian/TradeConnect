@@ -6414,103 +6414,94 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 .technical-average-source {
   flex: 0 0 auto;
-  padding: 5px 9px;
-  border: 1px solid rgb(56 189 248 / 22%);
+  padding: 4px 8px;
+  border: 1px solid var(--technical-secondary-border, #17385f);
   border-radius: 999px;
-  background: rgb(56 189 248 / 8%);
-  color: #7dd3fc;
-  font-size: 10px;
+  background: var(--technical-secondary-bg, #0b1524);
+  color: var(--technical-secondary-label, #8290a3);
+  font-size: 9px;
   font-weight: 600;
 }
 .technical-average-source.is-demo {
-  border-color: rgb(148 163 184 / 24%);
-  background: rgb(148 163 184 / 8%);
-  color: #a7b3c5;
+  border-color: var(--technical-secondary-border, #17385f);
+  background: var(--technical-secondary-bg, #0b1524);
+  color: var(--technical-secondary-label, #8290a3);
 }
 .technical-average-trades-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 .technical-average-trade-card {
-  position: relative;
-  isolation: isolate;
+  --average-text: #f1f5f9;
+  --average-muted: #8290a3;
+  --average-positive: #22c55e;
+  --average-negative: #ef4444;
+  --average-border: var(--technical-secondary-border, #17385f);
+  --average-surface: var(--technical-secondary-bg, #0b1524);
+  --average-accent: var(--average-text);
   min-width: 0;
-  overflow: hidden;
-  padding: 16px;
+  padding: 12px;
   border: 1px solid var(--average-border);
-  border-radius: 16px;
-  background: linear-gradient(135deg, #0d1d33, #091528 75%);
-  box-shadow: 0 12px 26px rgb(2 9 22 / 24%);
-}
-.technical-average-trade-card::before {
-  position: absolute;
-  z-index: -1;
-  top: -76px;
-  right: -54px;
-  width: 190px;
-  height: 150px;
-  border-radius: 50%;
-  background: radial-gradient(circle, var(--average-glow), transparent 68%);
-  content: "";
-  pointer-events: none;
+  border-radius: 12px;
+  background: var(--average-surface);
 }
 .technical-average-trade-card.is-overall {
-  --average-accent: #60a5fa;
-  --average-border: rgb(96 165 250 / 24%);
-  --average-glow: rgb(59 130 246 / 26%);
+  --average-accent: var(--average-text);
 }
 .technical-average-trade-card.is-winner {
-  --average-accent: #34d399;
-  --average-border: rgb(52 211 153 / 24%);
-  --average-glow: rgb(16 185 129 / 24%);
+  --average-accent: var(--average-positive);
 }
 .technical-average-trade-card.is-loser {
-  --average-accent: #fb7185;
-  --average-border: rgb(251 113 133 / 24%);
-  --average-glow: rgb(244 63 94 / 24%);
+  --average-accent: var(--average-negative);
+}
+.tradeconnect-layout[data-theme="light"] .technical-average-trade-card {
+  --average-text: #202124;
+  --average-muted: #687386;
+  --average-positive: #15803d;
+  --average-negative: #b91c1c;
 }
 .technical-average-trade-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 .technical-average-trade-header h3 {
-  color: #e2e8f0;
-  font-size: 12px;
+  color: var(--average-text);
+  font-size: 11px;
   font-weight: 700;
 }
 .technical-average-trade-header p {
-  margin-top: 4px;
-  color: #8392a8;
-  font-size: 10px;
+  margin-top: 2px;
+  color: var(--average-muted);
+  font-size: 9px;
   line-height: 1.45;
 }
 .technical-average-trade-icon {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   flex: 0 0 auto;
   place-items: center;
   border: 1px solid var(--average-border);
-  border-radius: 10px;
-  background: rgb(8 19 34 / 72%);
-  color: var(--average-accent);
+  border-radius: 8px;
+  background: var(--average-surface);
+  color: var(--average-muted);
 }
 .technical-average-trade-value {
   display: block;
-  margin-top: 18px;
+  margin-top: 12px;
   overflow: hidden;
   color: var(--average-accent);
-  font-size: clamp(24px, 2.5vw, 32px);
+  font-size: clamp(21px, 2vw, 25px);
   font-variant-numeric: tabular-nums;
-  font-weight: 750;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  letter-spacing: -0.03em;
   line-height: 1.1;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -6520,11 +6511,11 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 15px;
-  padding-top: 10px;
+  margin-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid rgb(148 163 184 / 12%);
-  color: #8795a9;
-  font-size: 10px;
+  color: var(--average-muted);
+  font-size: 9px;
 }
 .technical-average-trade-footer span:last-child {
   color: var(--average-accent);
@@ -6672,11 +6663,8 @@ h1 { margin: 0; color: #f1f4f7; font-size: 25px; font-weight: 600; letter-spacin
 @media (max-width: 600px) {
   .technical-analysis-page { gap: 10px; padding: 10px 2px max(20px, env(safe-area-inset-bottom)); }
   .technical-average-trades-heading { align-items: flex-start; flex-direction: column; gap: 8px; }
-  .technical-average-trades-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .technical-average-trade-card:first-child { grid-column: 1 / -1; }
-  .technical-average-trade-card { padding: 13px; border-radius: 12px; }
-  .technical-average-trade-value { margin-top: 12px; font-size: 25px; }
-  .technical-average-trade-footer { margin-top: 12px; padding-top: 8px; font-size: 9px; }
+  .technical-average-trades-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .technical-average-trade-value { margin-top: 10px; }
   .technical-strategy-charts { max-width: 100%; }
   .technical-analysis-page > .grid.technical-analysis-pnl-layout { grid-template-columns: minmax(0, 1fr); }
   .technical-analysis-page .technical-analysis-pnl-breakdowns { grid-template-columns: minmax(0, 1fr); }

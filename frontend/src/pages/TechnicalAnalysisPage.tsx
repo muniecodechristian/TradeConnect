@@ -5,6 +5,7 @@ import {
   Award,
   BarChart2,
   Activity,
+  Clock,
   Gauge,
   BookOpen,
   CheckCircle,
@@ -151,9 +152,9 @@ const averageTradeDemoData = {
   tradeCount: 40,
   winningTradeCount: 25,
   losingTradeCount: 15,
-  average: 1248.5 / 40,
-  averageWinner: 84.5,
-  averageLoser: -57.6,
+  averageDurationMinutes: 252,
+  averageWinnerDurationMinutes: 204,
+  averageLoserDurationMinutes: 332,
 };
 
 // weekdayData and assetPerformance are inlined in JSX
@@ -440,8 +441,8 @@ function SecondaryMetric({ label, value, detail, valueClassName = '' }: {
 function SectionTitle({ children, id }: { children: React.ReactNode; id?: string }) {
   return (
     <div id={id} className="flex items-center gap-2 mt-1 mb-0">
-      <div className="w-1 h-5 rounded-full bg-blue-500" />
-      <h2 className="text-sm font-bold text-slate-200 tracking-wide uppercase">{children}</h2>
+      <div className="w-1 h-4 rounded-full bg-blue-500" />
+      <h2 className="text-xs font-bold text-slate-200 tracking-wide uppercase">{children}</h2>
     </div>
   );
 }
@@ -466,6 +467,30 @@ function formatUsd(value: number): string {
 function getTradeTimestamp(trade: TradeItem): number {
   const timestamp = Date.parse(trade.closedAt ?? trade.openedAt);
   return Number.isFinite(timestamp) ? timestamp : 0;
+}
+
+function getTradeDurationMinutes(trade: TradeItem): number | null {
+  if (!trade.closedAt) return null;
+
+  const openedAt = Date.parse(trade.openedAt);
+  const closedAt = Date.parse(trade.closedAt);
+  if (!Number.isFinite(openedAt) || !Number.isFinite(closedAt) || closedAt < openedAt) return null;
+
+  return (closedAt - openedAt) / 60_000;
+}
+
+function formatDurationMinutes(value: number | null): string {
+  if (value === null || !Number.isFinite(value) || value < 0) return '—';
+
+  const totalMinutes = Math.round(value);
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+
+  if (days > 0) return `${days} j ${hours} h ${minutes} min`;
+  if (hours > 0 && minutes > 0) return `${hours} h ${minutes} min`;
+  if (hours > 0) return `${hours} h`;
+  return `${minutes} min`;
 }
 
 /* ======================================================
@@ -512,33 +537,46 @@ export default function TechnicalAnalysisPage() {
       .sort((left, right) => getTradeTimestamp(left) - getTradeTimestamp(right)),
     [trades],
   );
-  const averageTradeStats = useMemo(() => {
-    let totalPnL = 0;
-    let winningPnL = 0;
-    let losingPnL = 0;
+  const timedClosedTrades = useMemo(
+    () => closedTrades.flatMap(trade => {
+      const durationMinutes = getTradeDurationMinutes(trade);
+      return durationMinutes === null ? [] : [{ trade, durationMinutes }];
+    }),
+    [closedTrades],
+  );
+  const averageTradeDurationStats = useMemo(() => {
+    let totalDurationMinutes = 0;
+    let winningDurationMinutes = 0;
+    let losingDurationMinutes = 0;
     let winningTradeCount = 0;
     let losingTradeCount = 0;
 
-    for (const trade of closedTrades) {
-      totalPnL += trade.netPnL;
+    for (const { trade, durationMinutes } of timedClosedTrades) {
+      totalDurationMinutes += durationMinutes;
       if (trade.netPnL > 0) {
-        winningPnL += trade.netPnL;
+        winningDurationMinutes += durationMinutes;
         winningTradeCount += 1;
       } else if (trade.netPnL < 0) {
-        losingPnL += trade.netPnL;
+        losingDurationMinutes += durationMinutes;
         losingTradeCount += 1;
       }
     }
 
     return {
-      tradeCount: closedTrades.length,
+      tradeCount: timedClosedTrades.length,
       winningTradeCount,
       losingTradeCount,
-      average: closedTrades.length ? totalPnL / closedTrades.length : null,
-      averageWinner: winningTradeCount ? winningPnL / winningTradeCount : null,
-      averageLoser: losingTradeCount ? losingPnL / losingTradeCount : null,
+      averageDurationMinutes: timedClosedTrades.length
+        ? totalDurationMinutes / timedClosedTrades.length
+        : null,
+      averageWinnerDurationMinutes: winningTradeCount
+        ? winningDurationMinutes / winningTradeCount
+        : null,
+      averageLoserDurationMinutes: losingTradeCount
+        ? losingDurationMinutes / losingTradeCount
+        : null,
     };
-  }, [closedTrades]);
+  }, [timedClosedTrades]);
   const lotAnalysisRows = useMemo(() => buildLotAnalysisRows(closedTrades), [closedTrades]);
   const lotAnalysisHasLiveData = lotAnalysisRows.length > 0;
   const displayedLotAnalysisRows = lotAnalysisHasLiveData ? lotAnalysisRows : lotExampleRows;
@@ -588,31 +626,31 @@ export default function TechnicalAnalysisPage() {
     return { wins, losses };
   }, [closedTrades]);
   const useExecutionDemo = tradesLoading || Boolean(tradesError) || closedTrades.length === 0;
-  const displayedAverageTradeStats = useExecutionDemo ? averageTradeDemoData : averageTradeStats;
+  const displayedAverageTradeStats = useExecutionDemo ? averageTradeDemoData : averageTradeDurationStats;
   const averageTradeCards = [
     {
-      label: 'Trade moyen',
-      description: 'P&L net moyen sur tous les trades clôturés',
-      value: displayedAverageTradeStats.average,
+      label: "Durée moyenne d'un trade",
+      description: 'Temps entre son ouverture et sa clôture',
+      value: displayedAverageTradeStats.averageDurationMinutes,
       count: displayedAverageTradeStats.tradeCount,
       tone: 'overall',
-      icon: Activity,
+      icon: Clock,
     },
     {
-      label: 'Trade gagnant moyen',
-      description: 'Gain moyen par trade gagnant',
-      value: displayedAverageTradeStats.averageWinner,
+      label: "Durée moyenne d'un trade gagnant",
+      description: 'Trades clôturés avec un résultat positif',
+      value: displayedAverageTradeStats.averageWinnerDurationMinutes,
       count: displayedAverageTradeStats.winningTradeCount,
       tone: 'winner',
-      icon: TrendingUp,
+      icon: Clock,
     },
     {
-      label: 'Trade perdant moyen',
-      description: 'Perte moyenne par trade perdant',
-      value: displayedAverageTradeStats.averageLoser,
+      label: "Durée moyenne d'un trade perdant",
+      description: 'Trades clôturés avec un résultat négatif',
+      value: displayedAverageTradeStats.averageLoserDurationMinutes,
       count: displayedAverageTradeStats.losingTradeCount,
       tone: 'loser',
-      icon: TrendingDown,
+      icon: Clock,
     },
   ] as const;
   const displayedBestTrade = useExecutionDemo ? executionDemoData.bestTrade : bestTrade;
@@ -720,7 +758,7 @@ export default function TechnicalAnalysisPage() {
   }, [fetchTrades]);
 
   return (
-    <div className="technical-analysis-page text-slate-100 font-sans pb-16 space-y-5">
+    <div className="technical-analysis-page text-slate-100 font-sans pb-16 space-y-4">
 
       {/* ── NAVIGATION TABS ── */}
       <div className="technical-analysis-tabs flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none border-b border-slate-800/65">
@@ -794,9 +832,13 @@ export default function TechnicalAnalysisPage() {
 
       <section aria-labelledby="average-trade-title" className="technical-average-trades">
         <div className="technical-average-trades-heading">
-          <SectionTitle id="average-trade-title">Résultat moyen par trade</SectionTitle>
+          <SectionTitle id="average-trade-title">Durée moyenne des trades</SectionTitle>
           <span className={`technical-average-source${useExecutionDemo ? ' is-demo' : ''}`}>
-            {useExecutionDemo ? 'Aperçu de démonstration' : `${closedTrades.length} trades clôturés`}
+            {useExecutionDemo
+              ? 'Aperçu de démonstration'
+              : averageTradeDurationStats.tradeCount
+                ? `${averageTradeDurationStats.tradeCount} durées calculées`
+                : 'Durées indisponibles'}
           </span>
         </div>
         <div className="technical-average-trades-grid">
@@ -812,11 +854,11 @@ export default function TechnicalAnalysisPage() {
                 </span>
               </div>
               <strong className="technical-average-trade-value">
-                {value === null ? '—' : formatUsd(value)}
+                {formatDurationMinutes(value)}
               </strong>
               <div className="technical-average-trade-footer">
                 <span>{count} {count === 1 ? 'trade' : 'trades'}</span>
-                <span>{tone === 'overall' ? 'P&L net' : tone === 'winner' ? 'Gagnants' : 'Perdants'}</span>
+                <span>{tone === 'overall' ? 'Tous trades' : tone === 'winner' ? 'Gagnants' : 'Perdants'}</span>
               </div>
             </article>
           ))}
