@@ -7,6 +7,7 @@ import {
   MoreVertical,
   Plus,
   Scale,
+  Sparkles,
   Target,
   TrendingUp,
 } from 'lucide-react';
@@ -38,6 +39,32 @@ export default function MyStrategiesPage() {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? '—' : dateFormatter.format(date);
   };
+  const now = Date.now();
+  const demoStrategies = [
+    {
+      id: 'demo-trend-pullback',
+      name: t('pages.myStrategies.demoTrendName'),
+      description: t('pages.myStrategies.demoTrendDescription'),
+      createdAt: new Date(now - 21 * 24 * 60 * 60 * 1000).toISOString(),
+      updatedAt: new Date(now - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      id: 'demo-breakout-retest',
+      name: t('pages.myStrategies.demoBreakoutName'),
+      description: t('pages.myStrategies.demoBreakoutDescription'),
+      createdAt: new Date(now - 16 * 24 * 60 * 60 * 1000).toISOString(),
+      updatedAt: new Date(now - 1 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+    {
+      id: 'demo-session-momentum',
+      name: t('pages.myStrategies.demoSessionName'),
+      description: t('pages.myStrategies.demoSessionDescription'),
+      createdAt: new Date(now - 10 * 24 * 60 * 60 * 1000).toISOString(),
+      updatedAt: new Date(now - 3 * 24 * 60 * 60 * 1000).toISOString(),
+    },
+  ];
+  const showingDemoData = strategies.length === 0;
+  const visibleStrategies = showingDemoData ? demoStrategies : strategies;
 
   return (
     <div className="my-strategies-page">
@@ -46,7 +73,11 @@ export default function MyStrategiesPage() {
           <div>
             <span className="my-strategies-eyebrow">{t('navigation.tools')}</span>
             <h1>{t('pages.myStrategies.title')}</h1>
-            <p>{t('pages.myStrategies.total', { count: strategies.length })}</p>
+            <p>
+              {showingDemoData
+                ? t('pages.myStrategies.demoTotal', { count: demoStrategies.length })
+                : t('pages.myStrategies.total', { count: strategies.length })}
+            </p>
           </div>
           <button className="my-strategies-create" onClick={() => setIsCreateOpen(true)} type="button">
             <Plus aria-hidden="true" size={16} />
@@ -56,6 +87,13 @@ export default function MyStrategiesPage() {
       </header>
 
       <main className="my-strategies-content">
+        {showingDemoData && !isLoading && (
+          <div className="my-strategies-demo-notice" role="note">
+            <Sparkles aria-hidden="true" size={15} />
+            <span>{t('pages.myStrategies.demoNotice')}</span>
+          </div>
+        )}
+
         {error && (
           <div className="my-strategies-error" role="alert">
             <span>{error}</span>
@@ -71,24 +109,9 @@ export default function MyStrategiesPage() {
               <div aria-hidden="true" className="my-strategy-card my-strategy-skeleton" key={index} />
             ))}
           </section>
-        ) : !isAuthenticated ? (
-          <section className="my-strategies-empty">
-            <h2>{t('pages.myStrategies.signInTitle')}</h2>
-            <p>{t('pages.myStrategies.signInDescription')}</p>
-            <Link to="/login">{t('auth.signIn')}</Link>
-          </section>
-        ) : strategies.length === 0 ? (
-          <section className="my-strategies-empty">
-            <h2>{t('pages.myStrategies.emptyTitle')}</h2>
-            <p>{t('pages.myStrategies.emptyDescription')}</p>
-            <button onClick={() => setIsCreateOpen(true)} type="button">
-              <Plus aria-hidden="true" size={15} />
-              {t('pages.myStrategies.add')}
-            </button>
-          </section>
         ) : (
           <section aria-label={t('navigation.myStrategies')} className="my-strategies-grid">
-            {strategies.map((strategy, index) => {
+            {visibleStrategies.map((strategy, index) => {
               const Icon = strategyIcons[index % strategyIcons.length];
               const tone = strategyTones[index % strategyTones.length];
 
