@@ -76,6 +76,7 @@ const pageDetails: Record<string, { titleKey: string; subtitleKey: string }> = {
   '/tools/news':             { titleKey: 'pages.news.title', subtitleKey: 'pages.news.subtitle' },
   '/tools/calculator':       { titleKey: 'pages.calculator.title', subtitleKey: 'pages.calculator.subtitle' },
   '/tools/prices':           { titleKey: 'pages.prices.title', subtitleKey: 'pages.prices.subtitle' },
+  '/tools/my-strategies':    { titleKey: 'navigation.tools', subtitleKey: 'pages.myStrategies.subtitle' },
   '/tools/backtest':         { titleKey: 'pages.backtest.title', subtitleKey: 'pages.backtest.subtitle' },
   '/backtest':               { titleKey: 'pages.backtest.title', subtitleKey: 'pages.backtest.subtitle' },
   '/communautes':            { titleKey: 'pages.communities.title', subtitleKey: 'pages.communities.subtitle' },
@@ -550,6 +551,7 @@ const NAV_GROUPS = [
       { labelKey: 'navigation.calculator', to: '/tools/calculator' },
       { labelKey: 'navigation.prices', to: '/tools/prices' },
       { labelKey: 'navigation.backtest', to: '/tools/backtest' },
+      { labelKey: 'navigation.myStrategies', to: '/tools/my-strategies' },
     ],
   },
   {

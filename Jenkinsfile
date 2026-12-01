@@ -22,7 +22,7 @@ pipeline {
             dir('backend') {
               sh 'node --version'
               sh 'npm ci'
-              sh 'npx tsc --noEmit'
+              sh 'npx tsc --noEmit' 
               sh 'npm run build'
             }
           }

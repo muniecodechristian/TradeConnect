@@ -1,0 +1,275 @@
+.my-strategies-page {
+  min-height: calc(100vh - 100px);
+  overflow: hidden;
+  background: #f1f1f3;
+  color: #1d1d22;
+}
+
+.my-strategies-hero {
+  min-height: 178px;
+  padding: 25px clamp(20px, 3vw, 36px) 58px;
+  background: #202024;
+  color: #f8fafc;
+}
+
+.my-strategies-hero-content {
+  display: flex;
+  max-width: 1280px;
+  margin: 0 auto;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.my-strategies-eyebrow {
+  color: #c4b5fd;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+}
+
+.my-strategies-hero h1 {
+  margin: 8px 0 3px;
+  color: #fff;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+
+.my-strategies-hero p {
+  margin: 0;
+  color: #a1a1aa;
+  font-size: 13px;
+}
+
+.my-strategies-create,
+.my-strategies-empty button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 999px;
+  background: #d8b4fe;
+  color: #241a2e;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.my-strategies-create:hover,
+.my-strategies-empty button:hover {
+  transform: translateY(-1px);
+  background: #c084fc;
+}
+
+.my-strategies-create:focus-visible,
+.my-strategies-empty button:focus-visible,
+.my-strategies-empty a:focus-visible,
+.my-strategy-action:focus-visible,
+.my-strategies-error button:focus-visible {
+  outline: 2px solid #8b5cf6;
+  outline-offset: 3px;
+}
+
+.my-strategies-content {
+  position: relative;
+  max-width: 1340px;
+  margin: -35px auto 0;
+  padding: 0 clamp(16px, 2.5vw, 30px) 92px;
+}
+
+.my-strategies-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+}
+
+.my-strategy-card {
+  display: flex;
+  min-height: 204px;
+  flex-direction: column;
+  padding: 16px;
+  border: 1px solid #e8e8ec;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 5px 16px rgb(24 24 27 / 6%);
+  color: inherit;
+}
+
+.my-strategy-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 13px;
+}
+
+.my-strategy-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.my-strategy-icon.is-cyan { background: #e2f7f7; color: #14999b; }
+.my-strategy-icon.is-violet { background: #eee8fb; color: #7954b6; }
+.my-strategy-icon.is-blue { background: #e7efff; color: #4774c5; }
+.my-strategy-icon.is-purple { background: #f0e9fb; color: #8758b5; }
+.my-strategy-icon.is-amber { background: #fbf1df; color: #b17a24; }
+.my-strategy-icon.is-green { background: #e5f3ea; color: #438d61; }
+
+.my-strategy-more { color: #777780; }
+
+.my-strategy-card h2 {
+  margin: 0 0 6px;
+  color: #24242a;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.my-strategy-card > p {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: 36px;
+  margin: 0 0 12px;
+  color: #74747d;
+  font-size: 11px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.my-strategy-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.my-strategy-tags span {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #f2f2f5;
+  color: #555560;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.my-strategy-action {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  color: #6d4bb2;
+  font-size: 11px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.my-strategies-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 34px 20px;
+  border: 1px solid #e8e8ec;
+  border-radius: 16px;
+  background: #fff;
+  text-align: center;
+}
+
+.my-strategies-empty h2 {
+  margin: 0;
+  color: #24242a;
+  font-size: 16px;
+}
+
+.my-strategies-empty p {
+  max-width: 520px;
+  margin: 0;
+  color: #74747d;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.my-strategies-empty a {
+  color: #6d4bb2;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.my-strategies-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+  border: 1px solid #fecaca;
+  border-radius: 12px;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 12px;
+}
+
+.my-strategies-error button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.my-strategy-skeleton {
+  min-height: 204px;
+  border-color: #e8e8ec;
+  background: linear-gradient(100deg, #fff 25%, #f5f5f7 45%, #fff 65%);
+  background-size: 200% 100%;
+  animation: my-strategy-loading 1.2s ease-in-out infinite;
+}
+
+@keyframes my-strategy-loading {
+  to { background-position-x: -200%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .my-strategy-skeleton { animation: none; }
+}
+
+@media (max-width: 640px) {
+  .my-strategies-page { min-height: calc(100vh - 120px); }
+
+  .my-strategies-hero {
+    min-height: 184px;
+    padding: 22px 18px 58px;
+  }
+
+  .my-strategies-hero-content {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .my-strategies-create { min-height: 34px; }
+
+  .my-strategies-content {
+    margin-top: -35px;
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .my-strategies-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 11px;
+  }
+
+  .my-strategy-card { min-height: 190px; }
+}

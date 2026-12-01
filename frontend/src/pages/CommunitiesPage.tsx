@@ -48,6 +48,7 @@ type CommunityPost = {
   category: 'posts' | 'news' | 'highlights';
   author: string;
   initials: string;
+  avatar?: string;
   avatarBg: string;
   locationOrPair: string;
   time: string;
@@ -68,6 +69,7 @@ const initialPosts: CommunityPost[] = [
     category: 'posts',
     author: 'Lina Moreau',
     initials: 'LM',
+    avatar: '/testimonials/220453.jpg',
     avatarBg: '#d97706',
     locationOrPair: 'EURUSD · London Session',
     time: '3 hours ago',
@@ -104,6 +106,7 @@ const initialPosts: CommunityPost[] = [
     category: 'highlights',
     author: 'Noah Benali',
     initials: 'NB',
+    avatar: '/testimonials/2381069.jpg',
     avatarBg: '#2563eb',
     locationOrPair: 'XAUUSD · New York Open',
     time: '5 hours ago',
@@ -135,9 +138,9 @@ const initialPosts: CommunityPost[] = [
 ];
 
 const favouritesList = [
-  { id: 'fav-1', name: 'Lina Moreau', initials: 'LM', color: '#d97706', fav: true },
-  { id: 'fav-2', name: 'Noah Benali', initials: 'NB', color: '#059669', fav: true },
-  { id: 'fav-3', name: 'Maya Chen', initials: 'MC', color: '#7c3aed', fav: true },
+  { id: 'fav-1', name: 'Lina Moreau', initials: 'LM', color: '#d97706', avatar: '/testimonials/220453.jpg', fav: true },
+  { id: 'fav-2', name: 'Noah Benali', initials: 'NB', color: '#059669', avatar: '/testimonials/2381069.jpg', fav: true },
+  { id: 'fav-3', name: 'Maya Chen', initials: 'MC', color: '#7c3aed', avatar: '/testimonials/1239291.jpg', fav: true },
   { id: 'fav-4', name: 'XAUUSD Desk', initials: 'AU', color: '#2563eb', fav: true },
 ];
 
@@ -149,11 +152,11 @@ const communitiesList = [
 ];
 
 const followingList = [
-  { id: 'fol-1', name: 'Lina Moreau', initials: 'LM', color: '#d97706', fav: true },
-  { id: 'fol-2', name: 'Noah Benali', initials: 'NB', color: '#059669', fav: true },
-  { id: 'fol-3', name: 'Maya Chen', initials: 'MC', color: '#7c3aed', fav: true },
-  { id: 'fol-4', name: 'Julien R.', initials: 'JR', color: '#475569', fav: false },
-  { id: 'fol-5', name: 'Amine S.', initials: 'AS', color: '#b45309', fav: false },
+  { id: 'fol-1', name: 'Lina Moreau', initials: 'LM', color: '#d97706', avatar: '/testimonials/220453.jpg', fav: true },
+  { id: 'fol-2', name: 'Noah Benali', initials: 'NB', color: '#059669', avatar: '/testimonials/2381069.jpg', fav: true },
+  { id: 'fol-3', name: 'Maya Chen', initials: 'MC', color: '#7c3aed', avatar: '/testimonials/1239291.jpg', fav: true },
+  { id: 'fol-4', name: 'Julien R.', initials: 'JR', color: '#475569', avatar: '/testimonials/2379004.jpg', fav: false },
+  { id: 'fol-5', name: 'Amine S.', initials: 'AS', color: '#b45309', avatar: '/testimonials/614810.jpg', fav: false },
 ];
 
 const recommendations = [
@@ -363,8 +366,8 @@ export default function CommunitiesPage() {
                   .filter((i) => i.name.toLowerCase().includes(sidebarSearch.toLowerCase()))
                   .map((item) => (
                     <li key={item.id}>
-                      <span className="twk-avatar-xs" style={{ background: item.color }}>
-                        {item.initials}
+                      <span className="twk-avatar-xs" style={{ backgroundColor: item.color, backgroundImage: item.avatar ? `url(${item.avatar})` : undefined }}>
+                        {!item.avatar && item.initials}
                       </span>
                       <span className="twk-side-name">{item.name}</span>
                       <Heart size={13} className="twk-heart is-active" fill="currentColor" />
@@ -401,8 +404,8 @@ export default function CommunitiesPage() {
                   .filter((i) => i.name.toLowerCase().includes(sidebarSearch.toLowerCase()))
                   .map((item) => (
                     <li key={item.id}>
-                      <span className="twk-avatar-xs" style={{ background: item.color }}>
-                        {item.initials}
+                      <span className="twk-avatar-xs" style={{ backgroundColor: item.color, backgroundImage: item.avatar ? `url(${item.avatar})` : undefined }}>
+                        {!item.avatar && item.initials}
                       </span>
                       <span className="twk-side-name">{item.name}</span>
                       <Heart
@@ -494,8 +497,8 @@ export default function CommunitiesPage() {
             return (
               <article key={post.id} className="twk-card twk-post-card">
                 <div className="twk-post-header">
-                  <span className="twk-avatar-md" style={{ background: post.avatarBg }}>
-                    {post.initials}
+                  <span className="twk-avatar-md" style={{ backgroundColor: post.avatarBg, backgroundImage: post.avatar ? `url(${post.avatar})` : undefined }}>
+                    {!post.avatar && post.initials}
                   </span>
                   <div className="twk-post-meta">
                     <strong>{post.author}</strong>
