@@ -295,3 +295,44 @@
   .backtest-page .backtest-side-panel { grid-template-columns: minmax(0, 1fr); }
   .backtest-page .backtest-chart-panel { min-height: 250px; }
 }
+.backtest-page .backtest-replay-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--bt-border);
+  background: var(--bt-panel);
+}
+.backtest-page .backtest-replay-controls button,
+.backtest-page .backtest-replay-controls input {
+  min-height: 24px;
+  border: 1px solid var(--bt-border);
+  border-radius: 5px;
+  background: var(--bt-field);
+  color: var(--bt-text);
+  font-size: 10px;
+}
+.backtest-page .backtest-replay-controls button {
+  padding: 3px 8px;
+  cursor: pointer;
+}
+.backtest-page .backtest-replay-controls button.active {
+  border-color: var(--bt-accent);
+  color: #75b7ff;
+}
+.backtest-page .backtest-replay-controls button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.backtest-page .backtest-replay-controls input {
+  max-width: 138px;
+  margin-left: auto;
+  padding: 2px 5px;
+}
+.backtest-page .backtest-replay-controls span {
+  min-width: 58px;
+  color: var(--bt-muted);
+  font-size: 10px;
+  text-align: right;
+}

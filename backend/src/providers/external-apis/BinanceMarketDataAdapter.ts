@@ -7,7 +7,12 @@ import {
 import { redisCacheService } from '../../services/cache/RedisCacheService';
 import { retryWithLog } from '../../utils/retryWithLog';
 
-const BINANCE_KLINES_URL = 'https://api.binance.com/api/v3/klines';
+const BINANCE_KLINES_URLS = [
+  'https://api.binance.com/api/v3/klines',
+  'https://api1.binance.com/api/v3/klines',
+  'https://api2.binance.com/api/v3/klines',
+  'https://data-api.binance.vision/api/v3/klines',
+];
 const BINANCE_PAGE_LIMIT = 1000;
 const timeframeMilliseconds: Record<MarketTimeframe, number> = {
   '1m': 60_000,
@@ -21,7 +26,7 @@ const timeframeMilliseconds: Record<MarketTimeframe, number> = {
 const MARKET_DATA_CACHE_VERSION = 'v2';
 
 export class MarketDataProviderError extends Error {
-  constructor(message: string, public readonly status = 502) {
+  constructor(message: string, public readonly status = 503) {
     super(message);
     this.name = 'MarketDataProviderError';
   }
@@ -52,7 +57,7 @@ export class BinanceMarketDataAdapter implements MarketDataProvider {
         toMilliseconds,
         pageStart + intervalMilliseconds * (BINANCE_PAGE_LIMIT - 1),
       );
-      const url = new URL(BINANCE_KLINES_URL);
+      const url = new URL(BINANCE_KLINES_URLS[0]);
       url.searchParams.set('symbol', range.symbol);
       url.searchParams.set('interval', range.timeframe);
       url.searchParams.set('startTime', String(pageStart));

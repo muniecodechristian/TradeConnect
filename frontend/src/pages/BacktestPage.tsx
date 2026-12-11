@@ -26,7 +26,6 @@ import {
 } from 'lightweight-charts';
 import { useTranslation } from 'react-i18next';
 import { api } from '../lib/api';
-import { subscribeBars, unsubscribeBars } from '../lib/binanceDatafeed';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../components/ui/select';
 import './BacktestPage.css';
 
@@ -398,6 +397,10 @@ export default function BacktestPage() {
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DataTab>('candles');
   const [orders, setOrders] = useState<SimulatedOrder[]>([]);
+  const [backtestSessionId, setBacktestSessionId] = useState<string | null>(null);
+  const [replayIndex, setReplayIndex] = useState(0);
+  const [isReplayPlaying, setIsReplayPlaying] = useState(false);
+  const [replaySpeed, setReplaySpeed] = useState(1);
   const [tradeFeedback, setTradeFeedback] = useState('');
   const [isChartFullscreen, setIsChartFullscreen] = useState(false);
   const persistedCandleTimeRef = useRef<number | null>(null);
@@ -478,105 +481,53 @@ export default function BacktestPage() {
 
   useEffect(() => {
     if (loading || candles.length === 0) return;
-    if (finnhubPairs.has(symbol)) {
-      setLiveStatus('historical');
-      return;
-    }
-
-    const subscriberUID = `backtest:${symbol}:${timeframe}`;
-    let isActive = true;
-    subscribeBars(
-      { ticker: symbol },
-      timeframe,
-      (bar) => {
-        const liveCandle: MarketCandle = {
-          provider: 'binance',
-          time: Math.floor(bar.time / 1000),
-          open: bar.open,
-          high: bar.high,
-          low: bar.low,
-          close: bar.close,
-          volume: bar.volume,
-        };
-
-        const cachedThrough = persistedCandleTimeRef.current;
-        const closedThrough = liveCandle.time - timeframeSeconds[timeframe];
-        const lastAttemptedThrough = persistenceAttemptedThroughRef.current;
-        if (
-          cachedThrough !== null
-          && closedThrough > cachedThrough
-          && closedThrough > (lastAttemptedThrough ?? cachedThrough)
-          && !persistenceInFlightRef.current
-        ) {
-          const from = cachedThrough + timeframeSeconds[timeframe];
-          persistenceAttemptedThroughRef.current = closedThrough;
-          persistenceInFlightRef.current = true;
-          void api.get<MarketCandlesResponse>('/market/candles', {
-            params: { symbol, timeframe, from, to: closedThrough },
-          }).then(({ data }) => {
-            const persistedTimes = new Set(
-              data.candles
-                .filter((candle) => Number.isFinite(candle.time))
-                .map((candle) => candle.time),
-            );
-            for (let time = from; time <= closedThrough; time += timeframeSeconds[timeframe]) {
-              if (!persistedTimes.has(time)) {
-                throw new Error(`The market API did not confirm the closed candle at ${time}.`);
-              }
-            }
-            persistedCandleTimeRef.current = closedThrough;
-            if (isActive) setCacheWriteError('');
-          }).catch((persistenceError: unknown) => {
-            console.error('[Backtest] Failed to persist closed market candles through MongoDB.', persistenceError);
-            if (isActive) {
-              setCacheWriteError(
-                persistenceError instanceof Error ? persistenceError.message : 'Unknown MongoDB cache error.',
-              );
-            }
-          }).finally(() => {
-            if (isActive) persistenceInFlightRef.current = false;
-          });
-        }
-
-        setCandles((current) => {
-          if (current.length === 0) return current;
-          const last = current[current.length - 1];
-          if (liveCandle.time < last.time) return current;
-          if (liveCandle.time === last.time) return [...current.slice(0, -1), liveCandle];
-          return [...current.slice(-499), liveCandle];
-        });
-      },
-      subscriberUID,
-      undefined,
-      setLiveStatus,
-    );
-
-    return () => {
-      isActive = false;
-      unsubscribeBars(subscriberUID);
-    };
-  }, [candles.length === 0, loading, symbol, timeframe]);
+    setLiveStatus('historical');
+  }, [candles.length, loading, symbol, timeframe]);
 
   useEffect(() => {
     setDrawings([]);
   }, [symbol, timeframe]);
 
-  const latestCandle = candles[candles.length - 1];
-  const firstCandle = candles[0];
+  const visibleCandles = replayIndex === 0
+    ? (candles[0] ? [candles[0]] : [])
+    : candles.slice(0, replayIndex + 1);
+
+  useEffect(() => {
+    setIsReplayPlaying(false);
+    setReplayIndex(0);
+    setBacktestSessionId(null);
+  }, [symbol, timeframe, candles]);
+
+  useEffect(() => {
+    if (!isReplayPlaying || candles.length === 0) return;
+    const interval = window.setInterval(() => {
+      setReplayIndex((current) => {
+        if (current >= candles.length - 1) {
+          setIsReplayPlaying(false);
+          return current;
+        }
+        return current + 1;
+      });
+    }, Math.max(30, 500 / replaySpeed));
+    return () => window.clearInterval(interval);
+  }, [isReplayPlaying, replaySpeed, candles.length]);
+
+  const latestCandle = visibleCandles[visibleCandles.length - 1];
+  const firstCandle = visibleCandles[0];
   const latestPrice = latestCandle?.close ?? null;
   const periodChange = firstCandle && latestCandle
     ? ((latestCandle.close - firstCandle.open) / firstCandle.open) * 100
     : null;
-  const periodHigh = candles.length ? Math.max(...candles.map((candle) => candle.high)) : null;
-  const periodLow = candles.length ? Math.min(...candles.map((candle) => candle.low)) : null;
-  const totalVolume = candles.reduce((total, candle) => total + candle.volume, 0);
-  const bullishCount = candles.filter((candle) => candle.close >= candle.open).length;
-  const bullishRatio = candles.length ? Math.round((bullishCount / candles.length) * 100) : 0;
+  const periodHigh = visibleCandles.length ? Math.max(...visibleCandles.map((candle) => candle.high)) : null;
+  const periodLow = visibleCandles.length ? Math.min(...visibleCandles.map((candle) => candle.low)) : null;
+  const totalVolume = visibleCandles.reduce((total, candle) => total + candle.volume, 0);
+  const bullishCount = visibleCandles.filter((candle) => candle.close >= candle.open).length;
+  const bullishRatio = visibleCandles.length ? Math.round((bullishCount / visibleCandles.length) * 100) : 0;
   const previewPrice = orderType === 'limit'
     ? (limitPrice.trim() ? Number(limitPrice) : latestPrice)
     : latestPrice;
 
-  function simulateOrder() {
+  async function simulateOrder() {
     const quoteAmount = Number(amount);
     if (!latestPrice || !Number.isFinite(quoteAmount) || quoteAmount <= 0) {
       setTradeFeedback(t('backtest.invalidAmount'));
@@ -591,8 +542,12 @@ export default function BacktestPage() {
       setTradeFeedback(t('backtest.slippageRange'));
       return;
     }
-    const slippageFactor = orderType === 'market' ? 1 + (side === 'buy' ? 1 : -1) * slippagePercent / 100 : 1;
+
+    const slippageFactor = orderType === 'market'
+      ? 1 + (side === 'buy' ? 1 : -1) * slippagePercent / 100
+      : 1;
     const executionPrice = previewPrice * slippageFactor;
+
     setOrders((current) => [{
       id: Date.now(),
       side,
@@ -600,8 +555,45 @@ export default function BacktestPage() {
       price: executionPrice,
       amount: quoteAmount,
     }, ...current]);
+
+    try {
+      let sessionId = backtestSessionId;
+      if (!sessionId && candles[0]) {
+        const created = await api.post<{ session: { _id: string } }>('/backtest/sessions', {
+          symbol,
+          timeframe,
+          from: candles[0].time,
+          to: candles[candles.length - 1].time,
+          initialBalance: 10_000,
+          replaySpeed,
+        });
+        sessionId = created.data.session._id;
+        setBacktestSessionId(sessionId);
+      }
+
+      if (sessionId && latestCandle) {
+        await api.post(`/backtest/sessions/${sessionId}/orders`, {
+          side,
+          orderType,
+          quantity: quoteAmount / executionPrice,
+          limitPrice: orderType === 'limit' ? previewPrice : undefined,
+          price: executionPrice,
+          time: latestCandle.time,
+        });
+        await api.post(`/backtest/sessions/${sessionId}/step`, {
+          cursor: latestCandle.time,
+          status: isReplayPlaying ? 'running' : 'paused',
+          price: latestCandle.close,
+        });
+      }
+    } catch (persistenceError) {
+      console.error('[Backtest] Could not persist isolated simulation session.', persistenceError);
+    }
+
     setActiveTab('simulations');
-    setTradeFeedback(t('backtest.simulationSaved', { side: t(side === 'buy' ? 'backtest.buy' : 'backtest.sell').toLowerCase() }));
+    setTradeFeedback(t('backtest.simulationSaved', {
+      side: t(side === 'buy' ? 'backtest.buy' : 'backtest.sell').toLowerCase(),
+    }));
   }
 
   function applySymbol(value: string) {
@@ -711,6 +703,30 @@ export default function BacktestPage() {
                 </button>
                 <button type="button" aria-label={t('backtest.clearDrawings')} title={t('backtest.clearDrawings')} disabled={drawings.length === 0} onClick={() => setDrawings([])}><Trash2 size={14} /></button>
               </div>
+              <div className="backtest-replay-controls" role="group" aria-label="Historical replay controls">
+                <button type="button" onClick={() => setIsReplayPlaying((playing) => !playing)} disabled={candles.length === 0}>
+                  {isReplayPlaying ? 'Pause' : 'Play'}
+                </button>
+                <button type="button" onClick={() => setReplayIndex((current) => Math.min(candles.length - 1, current + 1))} disabled={candles.length === 0}>Step</button>
+                <button type="button" onClick={() => { setIsReplayPlaying(false); setReplayIndex(0); }}>Restart</button>
+                {[1, 2, 5, 10].map((speed) => (
+                  <button type="button" key={speed} className={replaySpeed === speed ? 'active' : ''} onClick={() => setReplaySpeed(speed)}>{speed}x</button>
+                ))}
+                <span>{replayIndex + 1}/{candles.length}</span>
+                <input
+                  aria-label="Jump replay to date"
+                  type="datetime-local"
+                  onChange={(event) => {
+                    const target = Math.floor(new Date(event.target.value).getTime() / 1000);
+                    if (!Number.isFinite(target)) return;
+                    const index = candles.findIndex((candle) => candle.time >= target);
+                    if (index >= 0) {
+                      setIsReplayPlaying(false);
+                      setReplayIndex(index);
+                    }
+                  }}
+                />
+              </div>
               <div className="backtest-timeframes" role="group" aria-label={t('backtest.chartIntervals')}>
                 {timeframes.map((interval) => (
                   <button type="button" key={interval} className={timeframe === interval ? 'active' : ''} onClick={() => setTimeframe(interval)}>
@@ -719,7 +735,7 @@ export default function BacktestPage() {
                 ))}
               </div>
               <CandleChart
-                candles={candles}
+                candles={visibleCandles}
                 dataKey={loadedDataKey}
                 theme={theme}
                 loading={loading}

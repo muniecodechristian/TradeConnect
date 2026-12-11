@@ -5,6 +5,14 @@ import { CandleModel } from '../models/Candle';
 import PortfolioModel from '../models/Portfolio';
 import { UserModel } from '../models/User';
 import { StrategyModel } from '../models/Strategy';
+import {
+  BacktestEquityPointModel,
+  BacktestExecutionModel,
+  BacktestOrderModel,
+  BacktestPositionModel,
+  BacktestResultModel,
+  BacktestSessionModel,
+} from '../models/Backtest';
 
 export async function connectToDatabase(): Promise<void> {
   await mongoose.connect(env.mongoUri);
@@ -20,5 +28,11 @@ export async function connectToDatabase(): Promise<void> {
     { $unset: { freePlanOwner: 1 } },
   );
   await PortfolioModel.createIndexes();
+  await BacktestSessionModel.createIndexes();
+  await BacktestPositionModel.createIndexes();
+  await BacktestOrderModel.createIndexes();
+  await BacktestExecutionModel.createIndexes();
+  await BacktestEquityPointModel.createIndexes();
+  await BacktestResultModel.createIndexes();
   console.info('Connected to MongoDB');
 }
