@@ -63,6 +63,7 @@ const translations = {
       openSidebarShortcut: 'Open sidebar (Ctrl+B)',
       closeSidebarShortcut: 'Close sidebar (Ctrl+B)',
       assistant: 'Talk to AI coach',
+      test: 'Test',
     },
     pages: {
       dashboard: { title: 'Dashboard', subtitle: 'An overview of your performance and progress.' },
@@ -99,6 +100,7 @@ const translations = {
         demoSessionName: 'Session momentum',
         demoSessionDescription: 'Follow the opening-session impulse with an ATR-based stop and a defined risk-to-reward target.',
       },
+      test: { title: 'Test', subtitle: 'Test' },
       communities: { title: 'Community', subtitle: 'Share your analysis and grow with other traders.' },
       weekly: { title: 'Weekly report', subtitle: 'Review your weekly report.' },
       monthly: { title: 'Monthly report', subtitle: 'Review and download your monthly report.' },
@@ -457,6 +459,7 @@ const translations = {
       openSidebarShortcut: 'Ouvrir la barre latérale (Ctrl+B)',
       closeSidebarShortcut: 'Fermer la barre latérale (Ctrl+B)',
       assistant: 'Parler au coach IA',
+      test: 'Test',
     },
     pages: {
       dashboard: { title: 'Dashboard', subtitle: "Vue d'ensemble de votre performance et de votre progression." },
@@ -470,6 +473,7 @@ const translations = {
       calculator: { title: 'Calculateur de lots et swaps', subtitle: 'Outils de calcul pour vos trades.' },
       prices: { title: 'Prix et comparaisons', subtitle: 'Prix et comparaisons des marchés.' },
       backtest: { title: 'Backtest', subtitle: 'Simulation de stratégie de trading.' },
+      test: { title: 'Test', subtitle: 'Test' },
       myStrategies: {
         title: 'Mes stratégies',
         subtitle: 'Retrouvez et gérez vos stratégies de trading.',
@@ -851,6 +855,7 @@ const translations = {
       openSidebarShortcut: 'Fungua upau wa pembeni (Ctrl+B)',
       closeSidebarShortcut: 'Funga upau wa pembeni (Ctrl+B)',
       assistant: 'Zungumza na kocha wa AI',
+      test: 'Test',
     },
     pages: {
       dashboard: { title: 'Dashibodi', subtitle: 'Muhtasari wa utendaji na maendeleo yako.' },
@@ -864,6 +869,7 @@ const translations = {
       calculator: { title: 'Kikokotoo cha loti na swap', subtitle: 'Zana za kuhesabu biashara zako.' },
       prices: { title: 'Bei na ulinganisho', subtitle: 'Bei na ulinganisho wa masoko.' },
       backtest: { title: 'Jaribio la mkakati', subtitle: 'Uigaji wa mkakati wa biashara.' },
+      test: { title: 'Test', subtitle: 'Test' },
       myStrategies: {
         title: 'Mikakati yangu',
         subtitle: 'Dhibiti mikakati yako ya biashara iliyohifadhiwa.',
@@ -1245,6 +1251,7 @@ const translations = {
       openSidebarShortcut: 'Fungola molongo ya pembeni (Ctrl+B)',
       closeSidebarShortcut: 'Kanga molongo ya pembeni (Ctrl+B)',
       assistant: 'Solola na moteyi ya AI',
+      test: 'Test',
     },
     pages: {
       dashboard: { title: 'Etando ya bokonzi', subtitle: 'Botali ya mosala mpe bokoli na yo.' },
@@ -1258,6 +1265,7 @@ const translations = {
       calculator: { title: 'Motuya ya loti mpe swap', subtitle: 'Bisaleli ya kotanga mimbongo na yo.' },
       prices: { title: 'Mituya mpe bokokanisi', subtitle: 'Mituya mpe bokokanisi ya bazando.' },
       backtest: { title: 'Momekano ya mayele', subtitle: 'Bomekoli ya mayele ya mombongo.' },
+      test: { title: 'Test', subtitle: 'Test' },
       myStrategies: {
         title: 'Mayele na ngai',
         subtitle: 'Tala mpe bongisa mayele na yo ya mombongo oyo obombi.',
@@ -1639,6 +1647,7 @@ const translations = {
       openSidebarShortcut: 'فتح الشريط الجانبي (Ctrl+B)',
       closeSidebarShortcut: 'إغلاق الشريط الجانبي (Ctrl+B)',
       assistant: 'تحدث إلى المدرب الذكي',
+      test: 'Test',
     },
     pages: {
       dashboard: { title: 'لوحة التحكم', subtitle: 'نظرة عامة على أدائك وتقدمك.' },
@@ -1652,6 +1661,7 @@ const translations = {
       calculator: { title: 'حاسبة اللوت والسواب', subtitle: 'أدوات حساب لصفقاتك.' },
       prices: { title: 'الأسعار والمقارنات', subtitle: 'أسعار الأسواق ومقارنتها.' },
       backtest: { title: 'اختبار الاستراتيجية', subtitle: 'محاكاة استراتيجية التداول.' },
+      test: { title: 'Test', subtitle: 'Test' },
       myStrategies: {
         title: 'استراتيجياتي',
         subtitle: 'أدر استراتيجيات التداول المحفوظة.',
@@ -2033,6 +2043,7 @@ const translations = {
       openSidebarShortcut: '打开侧边栏（Ctrl+B）',
       closeSidebarShortcut: '关闭侧边栏（Ctrl+B）',
       assistant: '咨询 AI 教练',
+      test: 'Test',
     },
     pages: {
       dashboard: { title: '仪表盘', subtitle: '查看您的交易表现与进度。' },
@@ -2046,6 +2057,7 @@ const translations = {
       calculator: { title: '手数与隔夜费计算器', subtitle: '交易计算工具。' },
       prices: { title: '价格与比较', subtitle: '市场价格与对比。' },
       backtest: { title: '策略回测', subtitle: '交易策略模拟。' },
+      test: { title: 'Test', subtitle: 'Test' },
       myStrategies: {
         title: '我的策略',
         subtitle: '管理已保存的交易策略。',
