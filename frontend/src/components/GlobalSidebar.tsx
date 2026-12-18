@@ -43,7 +43,6 @@ import {
   Search,
   Settings,
   UsersRound,
-  Beaker,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../store/useAuthStore';
@@ -84,7 +83,6 @@ const pageDetails: Record<string, { titleKey: string; subtitleKey: string }> = {
   '/reports/weekly':         { titleKey: 'pages.weekly.title', subtitleKey: 'pages.weekly.subtitle' },
   '/reports/monthly':        { titleKey: 'pages.monthly.title', subtitleKey: 'pages.monthly.subtitle' },
   '/settings':               { titleKey: 'pages.settings.title', subtitleKey: 'pages.settings.subtitle' },
-  '/test':                   { titleKey: 'pages.test.title', subtitleKey: 'pages.test.subtitle' },
 };
 
 /* ─────────────────────────────────────────────────────────────
@@ -754,28 +752,6 @@ function AppSidebarContent({ onCreateTrade }: { onCreateTrade: () => void }) {
             </Fragment>
           );
         })}
-
-        {/* Test */}
-        <SidebarGroup>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <NavLink
-                to="/test"
-                onMouseEnter={() => prefetchRoute('/test')}
-                onFocus={() => prefetchRoute('/test')}
-                onClick={close}
-                className="block"
-              >
-                {({ isActive }) => (
-                  <SidebarMenuButton isActive={isActive} tooltip={t('navigation.test')}>
-                    <Beaker size={16} className="shrink-0" />
-                    {!collapsed && <span>{t('navigation.test')}</span>}
-                  </SidebarMenuButton>
-                )}
-              </NavLink>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarGroup>
 
         {/* Paramètres */}
         <SidebarGroup>
