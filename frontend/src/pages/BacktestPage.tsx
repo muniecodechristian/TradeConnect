@@ -65,6 +65,63 @@ interface MarketCandlesResponse {
   candles: MarketCandle[];
 }
 
+async function fetchBinanceCandles(
+  symbol: string,
+  timeframe: MarketTimeframe,
+  from: number,
+  to: number,
+  signal: AbortSignal,
+): Promise<MarketCandle[]> {
+  const interval = timeframeSeconds[timeframe];
+  const startTime = Math.ceil(from / interval) * interval * 1000;
+  const endTime = (Math.floor(to / interval) * interval - 1) * 1000;
+  const endpoints = [
+    'https://data-api.binance.vision/api/v3/klines',
+    'https://api.binance.com/api/v3/klines',
+  ];
+  let lastError: Error | undefined;
+
+  for (const endpoint of endpoints) {
+    try {
+      const url = new URL(endpoint);
+      url.searchParams.set('symbol', symbol);
+      url.searchParams.set('interval', timeframe);
+      url.searchParams.set('startTime', String(startTime));
+      url.searchParams.set('endTime', String(endTime));
+      url.searchParams.set('limit', '500');
+
+      const response = await fetch(url, { signal });
+      if (!response.ok) throw new Error(`Binance returned HTTP ${response.status}.`);
+      const payload: unknown = await response.json();
+      if (!Array.isArray(payload)) throw new Error('Binance returned an invalid candle response.');
+
+      return payload.flatMap((row): MarketCandle[] => {
+        if (!Array.isArray(row) || row.length < 6) return [];
+        const [timestamp, open, high, low, close, volume] = row.slice(0, 6).map(Number);
+        if (
+          !Number.isSafeInteger(timestamp)
+          || ![open, high, low, close, volume].every(Number.isFinite)
+        ) return [];
+
+        return [{
+          provider: 'binance',
+          time: Math.floor(timestamp / 1000),
+          open,
+          high,
+          low,
+          close,
+          volume,
+        }];
+      });
+    } catch (error) {
+      if (signal.aborted) throw error;
+      lastError = error instanceof Error ? error : new Error('Binance candle request failed.');
+    }
+  }
+
+  throw lastError ?? new Error('Binance candle request failed.');
+}
+
 function getQuoteCurrency(symbol: string): string {
   return symbol.endsWith('USDT') ? 'USDT' : symbol.slice(-3);
 }
@@ -434,13 +491,20 @@ export default function BacktestPage() {
       try {
         const to = Math.floor(Date.now() / 1000);
         const from = to - timeframeSeconds[timeframe] * 500;
-        const { data } = await publicApi.get<MarketCandlesResponse>('/market/candles', {
-          params: { symbol, timeframe, from, to },
-          signal: controller.signal,
-        });
-        const nextCandles = data.candles
-          .filter((candle) => Number.isFinite(candle.time) && Number.isFinite(candle.close))
-          .sort((left, right) => left.time - right.time);
+        let nextCandles: MarketCandle[];
+        try {
+          const { data } = await publicApi.get<MarketCandlesResponse>('/market/candles', {
+            params: { symbol, timeframe, from, to },
+            signal: controller.signal,
+          });
+          nextCandles = data.candles
+            .filter((candle) => Number.isFinite(candle.time) && Number.isFinite(candle.close))
+            .sort((left, right) => left.time - right.time);
+          if (nextCandles.length === 0) throw new Error(i18n.t('backtest.noCandlesForPair'));
+        } catch (marketApiError) {
+          if (controller.signal.aborted || finnhubPairs.has(symbol)) throw marketApiError;
+          nextCandles = await fetchBinanceCandles(symbol, timeframe, from, to, controller.signal);
+        }
         if (nextCandles.length === 0) throw new Error(i18n.t('backtest.noCandlesForPair'));
         const latestCachedTime = nextCandles[nextCandles.length - 1].time;
         persistedCandleTimeRef.current = latestCachedTime;
