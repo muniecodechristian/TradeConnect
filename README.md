@@ -9,7 +9,7 @@ TradeConnect is a trading journal with a React/Vite frontend, an Express API, an
 3. Configure the Clerk application to allow your frontend origin. In the Clerk Dashboard, enable email sign-in and Google, and disable phone sign-in to offer only email and Google. The available methods are controlled by these Clerk settings.
 4. Start MongoDB locally (or run `docker compose up -d mongodb` after starting Docker Desktop), then run `.\dev\start.ps1` from the project root to launch the API and frontend in separate PowerShell windows. Alternatively, run `npm run dev` separately from `backend/` and `frontend/`.
 
-When the frontend is opened on `localhost` or `127.0.0.1`, API requests use the local backend on port `5000` through the Vite proxy, regardless of `VITE_API_URL`. On other hosts, set `VITE_API_URL` to the deployed API URL (for example, `https://your-backend-host/api`).
+When the frontend is opened on `localhost` or `127.0.0.1`, API requests use the local backend on port `5000` through the Vite proxy, regardless of `VITE_API_URL`. Other hosts use `https://tradeconnect-89v1.onrender.com/api` by default; set `VITE_API_URL` at build time to override it for another backend. The backend's `FRONTEND_URL` must match the deployed frontend origin.
 
 For Docker Compose, copy the root `.env.example` to `.env`, provide the three Clerk keys, a generated `WEBHOOK_ENCRYPTION_KEY`, and the public frontend origin, then run `docker compose up --build`. The frontend publishable key is embedded in the static frontend bundle; server secrets are only passed to the backend container.
 

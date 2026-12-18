@@ -25,7 +25,7 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts';
 import { useTranslation } from 'react-i18next';
-import { api } from '../lib/api';
+import { api, publicApi } from '../lib/api';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '../components/ui/select';
 import './BacktestPage.css';
 
@@ -434,7 +434,7 @@ export default function BacktestPage() {
       try {
         const to = Math.floor(Date.now() / 1000);
         const from = to - timeframeSeconds[timeframe] * 500;
-        const { data } = await api.get<MarketCandlesResponse>('/market/candles', {
+        const { data } = await publicApi.get<MarketCandlesResponse>('/market/candles', {
           params: { symbol, timeframe, from, to },
           signal: controller.signal,
         });

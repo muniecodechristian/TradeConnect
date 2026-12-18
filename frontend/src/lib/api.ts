@@ -14,13 +14,23 @@ export async function getAuthToken(): Promise<string | null> {
 
 const hostname = typeof window === 'undefined' ? '' : window.location.hostname;
 const isLocalHost = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(hostname);
-const apiBaseUrl = isLocalHost ? '/api' : import.meta.env.VITE_API_URL?.trim() || '/api';
+const configuredApiBaseUrl = import.meta.env.VITE_API_URL?.trim();
+const apiBaseUrl = isLocalHost
+  ? '/api'
+  : configuredApiBaseUrl?.startsWith('http')
+    ? configuredApiBaseUrl
+    : 'https://tradeconnect-89v1.onrender.com/api';
 
 export const api = axios.create({
   baseURL: apiBaseUrl,
   headers: {
     'Content-Type': 'application/json',
   },
+  timeout: 20_000,
+});
+
+export const publicApi = axios.create({
+  baseURL: apiBaseUrl,
   timeout: 20_000,
 });
 
