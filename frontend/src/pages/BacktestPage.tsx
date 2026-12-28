@@ -79,6 +79,7 @@ import {
   type OrderSide,
   type OrderTicketSubmitPayload,
 } from '../components/BacktestOrderModal';
+import { BacktestStatsSheet } from '../components/BacktestStatsSheet';
 import type { BacktestSessionDto } from '../components/BacktestSessionModal';
 
 type TradeSide = 'buy' | 'sell';
@@ -1178,6 +1179,7 @@ export default function BacktestPage() {
   const [isChartFullscreen, setIsChartFullscreen] = useState(false);
   const [showFloatingDrawBar, setShowFloatingDrawBar] = useState(true);
   const [showReplayTradingFooter, setShowReplayTradingFooter] = useState(true);
+  const [statsSheetOpen, setStatsSheetOpen] = useState(false);
 
   const historyAbortRef = useRef<AbortController | null>(null);
   const loadingOlderRef = useRef(false);
@@ -2346,8 +2348,26 @@ export default function BacktestPage() {
               }}
             >
               <div style={tvStyles.footerLeft}>
-                <SkipForward size={13} />
-                <span>Replay Trading</span>
+                <button
+                  type="button"
+                  onClick={() => setStatsSheetOpen((open) => !open)}
+                  aria-expanded={statsSheetOpen}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    border: 'none',
+                    background: 'transparent',
+                    color: statsSheetOpen ? '#2962ff' : textColor,
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: 'pointer',
+                    padding: '2px 4px',
+                  }}
+                >
+                  <SkipForward size={13} />
+                  <span>Backtest statistique</span>
+                </button>
                 <span style={{ color: mutedColor, fontWeight: 400, marginLeft: 8, fontVariantNumeric: 'tabular-nums' }}>
                   Solde: <strong style={{ color: textColor }}>{currentBalance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $</strong>
                 </span>
@@ -2392,6 +2412,22 @@ export default function BacktestPage() {
           onSubmit={(payload) => void handleExecuteOrder(payload)}
         />
       )}
+
+      <BacktestStatsSheet
+        open={statsSheetOpen}
+        onClose={() => setStatsSheetOpen(false)}
+        symbol={symbol}
+        theme={theme}
+        initialBalance={initialBalance}
+        currentBalance={currentBalance}
+        currentEquity={currentEquity}
+        unrealizedPnL={unrealizedPnLTotal}
+        realizedPnL={realizedPnLTotal}
+        latestPrice={latestPrice}
+        positions={positions}
+        orders={orders}
+        onClosePosition={handleClosePosition}
+      />
     </section>
   );
 }
