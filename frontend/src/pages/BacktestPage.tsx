@@ -1185,6 +1185,7 @@ export default function BacktestPage() {
   const candlesRef = useRef<MarketCandle[]>([]);
   candlesRef.current = candles;
   const activeKeyRef = useRef('');
+  const replayTimeRef = useRef<number | null>(null);
 
   const marketSource = FINNHUB_PAIRS.has(symbol) ? 'ICE' : 'BINANCE';
 
@@ -1333,9 +1334,22 @@ export default function BacktestPage() {
         if (nextCandles.length === 0) throw new Error(i18n.t('backtest.noCandlesForPair'));
 
         setCandles(nextCandles);
-        if (sessionMeta && sessionMeta.symbol === symbol && sessionMeta.replayCursor > sessionMeta.from) {
-          const cursorIndex = nextCandles.findIndex((c) => c.time >= sessionMeta.replayCursor);
-          setReplayIndex(cursorIndex === -1 ? nextCandles.length - 1 : cursorIndex);
+        const targetCursorTime =
+          replayTimeRef.current
+          ?? (sessionMeta && sessionMeta.symbol === symbol && sessionMeta.replayCursor > sessionMeta.from
+            ? sessionMeta.replayCursor
+            : null);
+
+        if (targetCursorTime !== null) {
+          let matchedIndex = 0;
+          for (let i = 0; i < nextCandles.length; i += 1) {
+            if (nextCandles[i].time <= targetCursorTime) {
+              matchedIndex = i;
+            } else {
+              break;
+            }
+          }
+          setReplayIndex(matchedIndex);
         } else {
           setReplayIndex(0);
         }
@@ -1376,11 +1390,17 @@ export default function BacktestPage() {
     };
   }, [i18n, reloadKey, routeSessionId, sessionError, sessionLoading, sessionMeta, symbol, timeframe]);
 
-  // Reset drawings & playback ONLY when switching session/symbol/timeframe/reload (never when history prepends)
+  // Reset drawings ONLY when switching session, symbol, or manual reload (keep drawings across timeframe switches!)
   useEffect(() => {
     setIsReplayPlaying(false);
     setDrawings([]);
-  }, [routeSessionId, symbol, timeframe, reloadKey]);
+    replayTimeRef.current = null;
+  }, [routeSessionId, symbol, reloadKey]);
+
+  // Pause playback when switching timeframe while preserving replayTimeRef
+  useEffect(() => {
+    setIsReplayPlaying(false);
+  }, [timeframe]);
 
   // Lazy backward historical pagination (no artificial start limit)
   const loadOlderHistory = useCallback(async () => {
@@ -1457,6 +1477,12 @@ export default function BacktestPage() {
   const latestCandle = visibleCandles[visibleCandles.length - 1];
   const firstCandle = visibleCandles[0];
   const latestPrice = latestCandle?.close ?? null;
+
+  useEffect(() => {
+    if (latestCandle) {
+      replayTimeRef.current = latestCandle.time;
+    }
+  }, [latestCandle]);
   const periodChange =
     firstCandle && latestCandle
       ? ((latestCandle.close - firstCandle.open) / firstCandle.open) * 100
@@ -1614,6 +1640,19 @@ export default function BacktestPage() {
   const textColor = isDark ? '#d1d4dc' : '#131722';
   const mutedColor = isDark ? '#787b86' : '#6a6d78';
   const activeBg = isDark ? '#2a2e39' : '#e9edf5';
+
+  const initialBalance = sessionMeta?.initialBalance ?? 10_000;
+  const realizedPnLTotal = positions.reduce(
+    (sum, pos) => sum + (pos.status === 'closed' ? (pos.realizedPnL ?? 0) : 0),
+    0,
+  );
+  const unrealizedPnLTotal = positions.reduce((sum, pos) => {
+    if (pos.status !== 'open') return sum;
+    const mark = latestPrice ?? pos.entryPrice;
+    return sum + (mark - pos.entryPrice) * pos.lots * (pos.side === 'buy' ? 1 : -1);
+  }, 0);
+  const currentBalance = initialBalance + realizedPnLTotal;
+  const currentEquity = currentBalance + unrealizedPnLTotal;
 
   const isAtReplayEnd = candles.length > 0 && replayIndex >= candles.length - 1;
   const sellPrice = latestPrice === null ? '—' : formatMarketPrice(symbol, latestPrice * 0.9999);
@@ -2222,7 +2261,15 @@ export default function BacktestPage() {
               <div style={tvStyles.footerLeft}>
                 <SkipForward size={13} />
                 <span>Replay Trading</span>
-                <ChevronDown size={13} color={mutedColor} />
+                <span style={{ color: mutedColor, fontWeight: 400, marginLeft: 8, fontVariantNumeric: 'tabular-nums' }}>
+                  Solde: <strong style={{ color: textColor }}>{currentBalance.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $</strong>
+                </span>
+                <span style={{ color: mutedColor, fontWeight: 400, marginLeft: 8, fontVariantNumeric: 'tabular-nums' }}>
+                  Équité: <strong style={{ color: currentEquity >= currentBalance ? '#22ab94' : '#f23645' }}>{currentEquity.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $</strong>
+                </span>
+                <span style={{ color: mutedColor, fontWeight: 400, marginLeft: 8, fontVariantNumeric: 'tabular-nums' }}>
+                  PnL latent: <strong style={{ color: unrealizedPnLTotal >= 0 ? '#22ab94' : '#f23645' }}>{unrealizedPnLTotal >= 0 ? '+' : ''}{unrealizedPnLTotal.toFixed(2)} $</strong>
+                </span>
               </div>
               <div style={tvStyles.footerRight}>
                 <button
