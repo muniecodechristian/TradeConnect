@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import {
   ArrowLeft,
-  Calendar,
   ChevronDown,
   ChevronUp,
   Crosshair,
@@ -63,7 +62,6 @@ import {
   formatMarketPrice,
   formatSignedPrice,
   getPriceScaleMargins,
-  getRangeStartTimestamp,
   isValidCandle,
   isValidSymbol,
   mergeCandles,
@@ -116,8 +114,6 @@ const BINANCE_PUBLIC_ENDPOINTS = [
   'https://api.binance.com/api/v3/klines',
   'https://api1.binance.com/api/v3/klines',
 ] as const;
-
-const RANGE_OPTIONS = ['1D', '5D', '1M', '3M', '6M', 'YTD', '1Y', '5Y', 'Tout'] as const;
 
 async function fetchBinanceCandles(
   symbol: string,
@@ -256,7 +252,6 @@ function CandleChart({
   onPrependedHandled,
   onNeedMoreHistory,
   onAddDrawing,
-  rangeRequest,
 }: {
   symbol: string;
   timeframe: MarketTimeframe;
@@ -277,7 +272,6 @@ function CandleChart({
   onPrependedHandled: () => void;
   onNeedMoreHistory: () => void;
   onAddDrawing: (drawing: ChartDrawing) => void;
-  rangeRequest: { range: string; seq: number } | null;
 }) {
   const { t } = useTranslation();
   const chartElement = useRef<HTMLDivElement>(null);
@@ -299,7 +293,6 @@ function CandleChart({
   const candlesRef = useRef(candles);
   candlesRef.current = candles;
   const textInputRef = useRef<HTMLInputElement>(null);
-  const lastHandledRangeSeq = useRef(0);
 
   useEffect(() => {
     if (!chartElement.current) return;
@@ -442,37 +435,6 @@ function CandleChart({
     appliedCandleCount.current = candleData.length;
     if (didRewind) resetToNormalRange();
   }, [chartState, candles, dataKey, loading, pendingPrependedCount, onPrependedHandled]);
-
-  // Range strip zoom handler
-  useEffect(() => {
-    if (!chartState || !rangeRequest || rangeRequest.seq === lastHandledRangeSeq.current) return;
-    if (candles.length === 0) return;
-    lastHandledRangeSeq.current = rangeRequest.seq;
-
-    const { chart } = chartState;
-    if (rangeRequest.range === 'Tout') {
-      if (candles.length >= NORMAL_VISIBLE_BARS) chart.timeScale().fitContent();
-      else chart.timeScale().setVisibleLogicalRange({ from: -2, to: NORMAL_VISIBLE_BARS - 2 });
-      onNeedMoreHistoryRef.current();
-      return;
-    }
-
-    const endTime = candles[candles.length - 1].time;
-    const targetStart = getRangeStartTimestamp(rangeRequest.range, endTime);
-    if (targetStart === null) return;
-
-    if (targetStart < candles[0].time) {
-      onNeedMoreHistoryRef.current();
-    }
-    const startIdx = candles.findIndex((c) => c.time >= targetStart);
-    const from = Math.max(0, startIdx === -1 ? 0 : startIdx);
-    const to = candles.length - 1 + 6;
-    if (candles.length < NORMAL_VISIBLE_BARS) {
-      chart.timeScale().setVisibleLogicalRange({ from: -2, to: NORMAL_VISIBLE_BARS - 2 });
-    } else {
-      chart.timeScale().setVisibleLogicalRange({ from, to });
-    }
-  }, [chartState, rangeRequest, candles]);
 
   // Sync SVG overlay dimensions, redraw on pan/zoom, and prefetch older candles near left edge
   useEffect(() => {
@@ -1029,8 +991,6 @@ export default function BacktestPage() {
   const [isChartFullscreen, setIsChartFullscreen] = useState(false);
   const [showFloatingDrawBar, setShowFloatingDrawBar] = useState(true);
   const [showReplayTradingFooter, setShowReplayTradingFooter] = useState(true);
-  const [selectedRange, setSelectedRange] = useState<string>('1Y');
-  const [rangeRequest, setRangeRequest] = useState<{ range: string; seq: number } | null>(null);
 
   const historyAbortRef = useRef<AbortController | null>(null);
   const loadingOlderRef = useRef(false);
@@ -1178,8 +1138,11 @@ export default function BacktestPage() {
           ? sessionMeta.from
           : to - interval * initialCount;
 
-        const nextCandles = await fetchCandleRange(symbol, timeframe, from, to, controller.signal);
+        const rawCandles = await fetchCandleRange(symbol, timeframe, from, to, controller.signal);
         if (controller.signal.aborted || activeKeyRef.current !== requestKey) return;
+        const nextCandles = sessionMeta && sessionMeta.symbol === symbol
+          ? rawCandles.filter((c) => c.time >= sessionMeta.from && c.time <= to)
+          : rawCandles;
         if (nextCandles.length === 0) throw new Error(i18n.t('backtest.noCandlesForPair'));
 
         setCandles(nextCandles);
@@ -1244,8 +1207,9 @@ export default function BacktestPage() {
       ? HISTORY_PAGE_SIZE_FINNHUB
       : HISTORY_PAGE_SIZE_CRYPTO;
     const to = currentCandles[0].time - interval;
-    const from = Math.max(0, to - interval * (pageSize - 1));
-    if (to <= 0 || from >= to) {
+    const minFrom = sessionMeta ? sessionMeta.from : 0;
+    const from = Math.max(minFrom, to - interval * (pageSize - 1));
+    if (to <= minFrom || from >= to) {
       hasMoreHistoryRef.current = false;
       setHistoryExhausted(true);
       return;
@@ -1380,11 +1344,6 @@ export default function BacktestPage() {
     );
   }
 
-  function handleSelectRange(range: string) {
-    setSelectedRange(range);
-    setRangeRequest((prev) => ({ range, seq: (prev?.seq ?? 0) + 1 }));
-  }
-
   function selectTool(tool: DrawingTool) {
     setDrawingTool(tool);
     if (tool !== 'emoji') setShowEmojiPicker(false);
@@ -1402,6 +1361,7 @@ export default function BacktestPage() {
     ? Math.abs(latestCandle.high - latestCandle.low).toFixed(FINNHUB_PAIRS.has(symbol) ? 4 : 2)
     : '0.0000';
 
+  const isAtReplayEnd = candles.length > 0 && replayIndex >= candles.length - 1;
   const sellPrice = latestPrice === null ? '—' : formatMarketPrice(symbol, latestPrice * 0.9999);
   const buyPrice = latestPrice === null ? '—' : formatMarketPrice(symbol, latestPrice);
 
@@ -1483,8 +1443,8 @@ export default function BacktestPage() {
 
           <button
             type="button"
-            style={{ ...tvStyles.replayPlayBtn, color: textColor }}
-            disabled={candles.length === 0}
+            style={{ ...tvStyles.replayPlayBtn, color: textColor, opacity: isAtReplayEnd ? 0.4 : 1 }}
+            disabled={candles.length === 0 || isAtReplayEnd}
             onClick={() => setIsReplayPlaying((playing) => !playing)}
             aria-label={isReplayPlaying ? 'Pause' : 'Play'}
           >
@@ -1509,8 +1469,8 @@ export default function BacktestPage() {
 
           <button
             type="button"
-            style={{ ...tvStyles.replayBarBtn, color: textColor }}
-            disabled={candles.length === 0}
+            style={{ ...tvStyles.replayBarBtn, color: textColor, opacity: isAtReplayEnd ? 0.4 : 1 }}
+            disabled={candles.length === 0 || isAtReplayEnd}
             onClick={() =>
               setReplayIndex((current) => Math.min(candles.length - 1, current + 1))
             }
@@ -1529,40 +1489,35 @@ export default function BacktestPage() {
             <SkipForward size={14} />
           </button>
 
-          <span style={{ ...tvStyles.replayCounter, color: mutedColor }}>
-            {replayIndex + 1}/{candles.length} · {orders.length} ordres
+          <span style={{ ...tvStyles.replayCounter, color: isAtReplayEnd ? '#f59e0b' : mutedColor }}>
+            {replayIndex + 1}/{candles.length} · {orders.length} ordres{isAtReplayEnd ? ' · Fin' : ''}
           </span>
         </div>
 
-        <div style={tvStyles.topRangeGroup}>
+        <div style={tvStyles.topRangeGroup} role="group" aria-label="Unités de temps">
           <div style={tvStyles.rangeButtons}>
-            {RANGE_OPTIONS.map((range) => (
+            {TIMEFRAMES.map((tf) => (
               <button
-                key={range}
+                key={tf}
                 type="button"
-                onClick={() => handleSelectRange(range)}
+                onClick={() => setTimeframe(tf)}
+                aria-pressed={timeframe === tf}
                 style={{
                   ...tvStyles.rangeBtn,
-                  color: selectedRange === range ? '#2962ff' : textColor,
+                  color: timeframe === tf ? '#2962ff' : textColor,
+                  fontWeight: timeframe === tf ? 700 : 500,
                   backgroundColor:
-                    selectedRange === range
+                    timeframe === tf
                       ? isDark
                         ? 'rgba(41, 98, 255, 0.16)'
                         : 'rgba(41, 98, 255, 0.1)'
                       : 'transparent',
                 }}
               >
-                {range}
+                {tf.toUpperCase()}
               </button>
             ))}
-            <Calendar size={13} color={mutedColor} style={{ marginLeft: 4, flexShrink: 0 }} />
           </div>
-
-          <span style={{ ...tvStyles.utcLabel, color: mutedColor }}>
-            {latestCandle
-              ? `${new Date(latestCandle.time * 1000).toISOString().slice(11, 19)} UTC`
-              : '00:00:00 UTC'}
-          </span>
         </div>
       </header>
 
@@ -1881,31 +1836,25 @@ export default function BacktestPage() {
                   <BacktestAssetBadge symbol={symbol} size={20} />
                   <strong style={{ color: textColor }}>{symbol}</strong>
                 </span>
-                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, pointerEvents: 'auto' }}>
-                  {TIMEFRAMES.map((tf) => (
-                    <button
-                      key={tf}
-                      type="button"
-                      onClick={() => setTimeframe(tf)}
-                      style={{
-                        border: 'none',
-                        borderRadius: 4,
-                        padding: '2px 5px',
-                        fontSize: 11,
-                        fontWeight: timeframe === tf ? 700 : 500,
-                        cursor: 'pointer',
-                        backgroundColor: timeframe === tf ? (isDark ? 'rgba(41, 98, 255, 0.2)' : 'rgba(41, 98, 255, 0.12)') : 'transparent',
-                        color: timeframe === tf ? '#2962ff' : mutedColor,
-                      }}
-                    >
-                      {tf.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
                 <span style={{ color: mutedColor, fontWeight: 500 }}>
-                  · {marketSource}
+                  {timeframe.toUpperCase()} · {marketSource}
                   {sessionMeta ? ` · ${sessionMeta.name || sessionMeta.symbol} · 1:${sessionMeta.leverage ?? 1}` : ''}
                 </span>
+                {isAtReplayEnd && (
+                  <span
+                    role="status"
+                    style={{
+                      padding: '2px 7px',
+                      borderRadius: 999,
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      backgroundColor: 'rgba(245, 158, 11, 0.18)',
+                      color: '#f59e0b',
+                    }}
+                  >
+                    Fin de la session
+                  </span>
+                )}
                 {latestCandle && (
                   <span style={tvStyles.ohlcLine}>
                     <span style={{ color: '#22ab94' }}>O {latestCandle.open.toFixed(4)}</span>
@@ -1975,7 +1924,6 @@ export default function BacktestPage() {
             onPrependedHandled={handlePrependedHandled}
             onNeedMoreHistory={() => void loadOlderHistory()}
             onAddDrawing={handleAddDrawing}
-            rangeRequest={rangeRequest}
           />
 
           {/* Replay Trading Footer */}
