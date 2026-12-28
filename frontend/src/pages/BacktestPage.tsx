@@ -59,6 +59,7 @@ import {
   METAL_PAIRS,
   NORMAL_VISIBLE_BARS,
   SAFE_EMOJIS,
+  TIMEFRAMES,
   TIMEFRAME_SECONDS,
   findNearestCandle,
   formatDurationSeconds,
@@ -1944,8 +1945,29 @@ export default function BacktestPage() {
                     </SelectGroup>
                   </SelectContent>
                 </Select>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, pointerEvents: 'auto' }}>
+                  {TIMEFRAMES.map((tf) => (
+                    <button
+                      key={tf}
+                      type="button"
+                      onClick={() => setTimeframe(tf)}
+                      style={{
+                        border: 'none',
+                        borderRadius: 4,
+                        padding: '2px 5px',
+                        fontSize: 11,
+                        fontWeight: timeframe === tf ? 700 : 500,
+                        cursor: 'pointer',
+                        backgroundColor: timeframe === tf ? (isDark ? 'rgba(41, 98, 255, 0.2)' : 'rgba(41, 98, 255, 0.12)') : 'transparent',
+                        color: timeframe === tf ? '#2962ff' : mutedColor,
+                      }}
+                    >
+                      {tf.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
                 <span style={{ color: mutedColor, fontWeight: 500 }}>
-                  {timeframe.toUpperCase()} · {marketSource}
+                  · {marketSource}
                   {sessionMeta ? ` · ${sessionMeta.name || sessionMeta.symbol} · 1:${sessionMeta.leverage ?? 1}` : ''}
                 </span>
                 {latestCandle && (

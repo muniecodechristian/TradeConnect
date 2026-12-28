@@ -88,4 +88,13 @@ export class BacktestController {
       next(error);
     }
   };
+
+  remove = async (req: AuthenticatedRequest, res: Response, next: NextFunction): Promise<void> => {
+    try {
+      await this.service.remove(req.userId!, req.params.id);
+      res.status(200).json({ ok: true });
+    } catch (error) {
+      next(error);
+    }
+  };
 }

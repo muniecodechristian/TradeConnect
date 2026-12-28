@@ -1,7 +1,7 @@
 import { type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import axios from 'axios';
-import { ArrowRight, CalendarRange, Lock, PlayCircle, Plus, Search, Wallet } from 'lucide-react';
+import { ArrowRight, CalendarRange, Lock, PlayCircle, Plus, Search, Trash2, Wallet } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuthStore } from '../store/useAuthStore';
 import { BacktestAssetBadge } from '../components/BacktestAssetBadge';
@@ -57,6 +57,7 @@ export default function BacktestSessionsPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [modalOpen, setModalOpen] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const isDark = theme === 'dark';
   const cardBg = isDark ? '#0f172a' : '#ffffff';
@@ -118,6 +119,24 @@ export default function BacktestSessionsPage() {
     setModalOpen(false);
     setSessions((prev) => [session, ...prev]);
     navigate(`/backtest/${session._id}`);
+  }
+
+  async function handleDeleteSession(event: React.MouseEvent, sessionId: string) {
+    event.stopPropagation();
+    if (deletingId) return;
+    setDeletingId(sessionId);
+    try {
+      await api.delete(`/backtest/sessions/${sessionId}`);
+      setSessions((prev) => prev.filter((item) => item._id !== sessionId));
+    } catch (deleteError) {
+      if (axios.isAxiosError<{ message?: string }>(deleteError)) {
+        setError(deleteError.response?.data?.message || 'Impossible de supprimer la session.');
+      } else {
+        setError('Erreur réseau lors de la suppression.');
+      }
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
@@ -309,8 +328,35 @@ export default function BacktestSessionsPage() {
                 </div>
 
                 <div style={{ ...styles.cardFooter, borderTopColor: border, color: '#3b82f6' }}>
-                  <span>Ouvrir le terminal</span>
-                  <ArrowRight size={14} />
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                    <span>Ouvrir le terminal</span>
+                    <ArrowRight size={14} />
+                  </span>
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Supprimer ${displayName}`}
+                    title="Supprimer la session"
+                    onClick={(event) => void handleDeleteSession(event, session._id)}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Enter' || event.key === ' ') {
+                        event.preventDefault();
+                        void handleDeleteSession(event as unknown as React.MouseEvent, session._id);
+                      }
+                    }}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: 5,
+                      borderRadius: 6,
+                      color: '#f23645',
+                      opacity: deletingId === session._id ? 0.5 : 0.85,
+                      cursor: deletingId === session._id ? 'wait' : 'pointer',
+                    }}
+                  >
+                    <Trash2 size={14} />
+                  </span>
                 </div>
               </button>
             );

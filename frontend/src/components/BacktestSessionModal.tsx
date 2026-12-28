@@ -103,7 +103,7 @@ export function BacktestSessionModal({ theme, onClose, onCreated }: BacktestSess
   const [name, setName] = useState('EURUSD · Replay');
   const [description, setDescription] = useState('');
   const [symbol, setSymbol] = useState('EURUSD');
-  const [timeframe, setTimeframe] = useState<MarketTimeframe>('1d');
+  const [timeframe] = useState<MarketTimeframe>('1d');
   const [balanceInput, setBalanceInput] = useState('10000');
   const [fromDate, setFromDate] = useState(() => monthsAgoIsoUtc(6));
   const [toDate, setToDate] = useState(defaultEnd);
@@ -372,31 +372,6 @@ export function BacktestSessionModal({ theme, onClose, onCreated }: BacktestSess
                   Non modifiable
                 </span>
               </div>
-            </div>
-          </div>
-
-          <div style={styles.field}>
-            <span style={styles.label}>Unité de temps</span>
-            <div style={styles.pillRow}>
-              {TIMEFRAMES.map((tf) => {
-                const active = timeframe === tf;
-                return (
-                  <button
-                    key={tf}
-                    type="button"
-                    onClick={() => setTimeframe(tf)}
-                    aria-pressed={active}
-                    style={{
-                      ...styles.pill,
-                      borderColor: active ? '#2563eb' : border,
-                      backgroundColor: active ? '#2563eb' : subtleBg,
-                      color: active ? '#ffffff' : text,
-                    }}
-                  >
-                    {tf.toUpperCase()}
-                  </button>
-                );
-              })}
             </div>
           </div>
 

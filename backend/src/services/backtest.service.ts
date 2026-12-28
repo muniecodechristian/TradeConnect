@@ -307,4 +307,16 @@ export class BacktestService {
 
     return result;
   }
+
+  async remove(userId: string, sessionId: string) {
+    const session = await this.ownedSession(userId, sessionId);
+    await Promise.all([
+      BacktestPositionModel.deleteMany({ sessionId: session._id, userId }).exec(),
+      BacktestOrderModel.deleteMany({ sessionId: session._id, userId }).exec(),
+      BacktestExecutionModel.deleteMany({ sessionId: session._id, userId }).exec(),
+      BacktestEquityPointModel.deleteMany({ sessionId: session._id, userId }).exec(),
+      BacktestResultModel.deleteOne({ sessionId: session._id, userId }).exec(),
+      BacktestSessionModel.deleteOne({ _id: session._id, userId }).exec(),
+    ]);
+  }
 }
