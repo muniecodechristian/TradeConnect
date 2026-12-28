@@ -74,10 +74,14 @@ import {
   type MarketTimeframe,
 } from '../lib/backtestChartHelpers';
 import { BacktestAssetBadge } from '../components/BacktestAssetBadge';
+import {
+  BacktestOrderModal,
+  type OrderSide,
+  type OrderTicketSubmitPayload,
+} from '../components/BacktestOrderModal';
 import type { BacktestSessionDto } from '../components/BacktestSessionModal';
 
 type TradeSide = 'buy' | 'sell';
-type OrderType = 'market' | 'limit';
 type LiveStatus = 'connecting' | 'live' | 'reconnecting' | 'paused' | 'offline' | 'historical';
 
 interface MarketCandlesResponse {
@@ -107,6 +111,19 @@ interface SimulatedOrder {
   time: number;
   price: number;
   amount: number;
+}
+
+export interface BacktestChartPosition {
+  id: number;
+  side: TradeSide;
+  entryPrice: number;
+  lots: number;
+  openedAt: number;
+  stopLoss?: number;
+  takeProfit?: number;
+  status: 'open' | 'closed';
+  closePrice?: number;
+  realizedPnL?: number;
 }
 
 const BINANCE_PUBLIC_ENDPOINTS = [
@@ -252,6 +269,11 @@ function CandleChart({
   onPrependedHandled,
   onNeedMoreHistory,
   onAddDrawing,
+  positions,
+  latestPrice,
+  onUpdatePositionLevel,
+  onInitPositionExits,
+  onClosePosition,
 }: {
   symbol: string;
   timeframe: MarketTimeframe;
@@ -272,6 +294,11 @@ function CandleChart({
   onPrependedHandled: () => void;
   onNeedMoreHistory: () => void;
   onAddDrawing: (drawing: ChartDrawing) => void;
+  positions: BacktestChartPosition[];
+  latestPrice: number | null;
+  onUpdatePositionLevel: (positionId: number, field: 'stopLoss' | 'takeProfit', price: number) => void;
+  onInitPositionExits: (positionId: number) => void;
+  onClosePosition: (positionId: number) => void;
 }) {
   const { t } = useTranslation();
   const chartElement = useRef<HTMLDivElement>(null);
@@ -284,6 +311,10 @@ function CandleChart({
   const [isBrushing, setIsBrushing] = useState(false);
   const [pendingText, setPendingText] = useState<PendingTextAnnotation | null>(null);
   const [textDraft, setTextDraft] = useState('');
+  const [draggingLevel, setDraggingLevel] = useState<{
+    positionId: number;
+    field: 'stopLoss' | 'takeProfit';
+  } | null>(null);
 
   const appliedDataKey = useRef('');
   const appliedCandleCount = useRef(0);
@@ -860,6 +891,163 @@ function CandleChart({
         }}
       >
         {draftDrawings.map(renderDrawing)}
+        {positions
+          .filter((pos) => pos.status === 'open')
+          .map((pos) => {
+            if (!chartState || plotSize.width <= 0) return null;
+            const entryYRaw = chartState.candles.priceToCoordinate(pos.entryPrice);
+            if (entryYRaw === null) return null;
+            const entryY = Number(entryYRaw);
+            const currentMark = latestPrice ?? pos.entryPrice;
+            const unrealized =
+              (currentMark - pos.entryPrice) * pos.lots * (pos.side === 'buy' ? 1 : -1);
+            const pnlLabel = `${unrealized >= 0 ? '+' : ''}${unrealized.toFixed(2)} USD`;
+            const badgeX = Math.max(120, plotSize.width - 210);
+
+            const tpYRaw =
+              pos.takeProfit !== undefined
+                ? chartState.candles.priceToCoordinate(pos.takeProfit)
+                : null;
+            const slYRaw =
+              pos.stopLoss !== undefined
+                ? chartState.candles.priceToCoordinate(pos.stopLoss)
+                : null;
+
+            const renderExitLine = (
+              field: 'takeProfit' | 'stopLoss',
+              price: number,
+              yVal: number,
+              color: string,
+              tag: string,
+            ) => {
+              const exitPnl = (price - pos.entryPrice) * pos.lots * (pos.side === 'buy' ? 1 : -1);
+              const exitLabel = `${tag} · ${pos.lots} · ${exitPnl >= 0 ? '+' : ''}${exitPnl.toFixed(2)} USD`;
+              return (
+                <g
+                  key={`${pos.id}-${field}`}
+                  style={{ pointerEvents: 'auto', cursor: 'ns-resize' }}
+                  onPointerDown={(event) => {
+                    event.stopPropagation();
+                    event.preventDefault();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    setDraggingLevel({ positionId: pos.id, field });
+                  }}
+                  onPointerMove={(event) => {
+                    if (
+                      !draggingLevel
+                      || draggingLevel.positionId !== pos.id
+                      || draggingLevel.field !== field
+                    ) {
+                      return;
+                    }
+                    const svg = event.currentTarget.ownerSVGElement;
+                    if (!svg) return;
+                    const rect = svg.getBoundingClientRect();
+                    const nextPrice = chartState.candles.coordinateToPrice(event.clientY - rect.top);
+                    if (nextPrice !== null && Number.isFinite(Number(nextPrice)) && Number(nextPrice) > 0) {
+                      onUpdatePositionLevel(pos.id, field, Number(nextPrice));
+                    }
+                  }}
+                  onPointerUp={(event) => {
+                    if (draggingLevel) {
+                      event.currentTarget.releasePointerCapture(event.pointerId);
+                      setDraggingLevel(null);
+                    }
+                  }}
+                >
+                  <line
+                    x1={0}
+                    y1={yVal}
+                    x2={plotSize.width}
+                    y2={yVal}
+                    stroke={color}
+                    strokeWidth={1.5}
+                    strokeDasharray="5 4"
+                  />
+                  <line x1={0} y1={yVal} x2={plotSize.width} y2={yVal} stroke="transparent" strokeWidth={12} />
+                  <rect x={badgeX} y={yVal - 11} width={175} height={22} rx={4} fill={color} />
+                  <text
+                    x={badgeX + 8}
+                    y={yVal + 3.5}
+                    fontSize={10.5}
+                    fontWeight={700}
+                    fill="#ffffff"
+                  >
+                    {exitLabel}
+                  </text>
+                </g>
+              );
+            };
+
+            return (
+              <g key={pos.id}>
+                {tpYRaw !== null &&
+                  pos.takeProfit !== undefined &&
+                  renderExitLine('takeProfit', pos.takeProfit, Number(tpYRaw), '#22ab94', 'TP')}
+                {slYRaw !== null &&
+                  pos.stopLoss !== undefined &&
+                  renderExitLine('stopLoss', pos.stopLoss, Number(slYRaw), '#f23645', 'SL')}
+
+                {/* Entry line & interactive pill */}
+                <g style={{ pointerEvents: 'auto' }}>
+                  <line
+                    x1={0}
+                    y1={entryY}
+                    x2={plotSize.width}
+                    y2={entryY}
+                    stroke="#2962ff"
+                    strokeWidth={1.5}
+                  />
+                  <g
+                    style={{ cursor: 'pointer' }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onInitPositionExits(pos.id);
+                    }}
+                  >
+                    <rect x={badgeX} y={entryY - 11} width={150} height={22} rx={4} fill="#2962ff" />
+                    <text
+                      x={badgeX + 8}
+                      y={entryY + 3.5}
+                      fontSize={10.5}
+                      fontWeight={700}
+                      fill="#ffffff"
+                    >
+                      {`${pos.side === 'buy' ? 'BUY' : 'SELL'} ${pos.lots} · ${pnlLabel}`}
+                    </text>
+                  </g>
+                  <g
+                    style={{ cursor: 'pointer' }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onClosePosition(pos.id);
+                    }}
+                  >
+                    <rect
+                      x={badgeX + 153}
+                      y={entryY - 11}
+                      width={22}
+                      height={22}
+                      rx={4}
+                      fill="#1e222d"
+                      stroke="#2962ff"
+                      strokeWidth={1}
+                    />
+                    <text
+                      x={badgeX + 164}
+                      y={entryY + 4}
+                      fontSize={11}
+                      fontWeight={700}
+                      fill="#ffffff"
+                      textAnchor="middle"
+                    >
+                      ✕
+                    </text>
+                  </g>
+                </g>
+              </g>
+            );
+          })}
         {magnetEnabled && draftEnd && nearestCandleForHint && (() => {
           if (!chartState) return null;
           const x = chartState.chart.timeScale().timeToCoordinate(draftEnd.time as UTCTimestamp);
@@ -978,10 +1166,9 @@ export default function BacktestPage() {
   const [drawingsLocked, setDrawingsLocked] = useState(false);
   const [drawings, setDrawings] = useState<ChartDrawing[]>([]);
   const [side, setSide] = useState<TradeSide>('buy');
-  const [orderType] = useState<OrderType>('market');
-  const [amount] = useState('100');
-  const [limitPrice] = useState('');
-  const [slippage] = useState('0.5');
+  const [lotsInput, setLotsInput] = useState('1');
+  const [orderModalSide, setOrderModalSide] = useState<OrderSide | null>(null);
+  const [positions, setPositions] = useState<BacktestChartPosition[]>([]);
   const [orders, setOrders] = useState<SimulatedOrder[]>([]);
   const [backtestSessionId, setBacktestSessionId] = useState<string | null>(routeSessionId ?? null);
   const [replayIndex, setReplayIndex] = useState(0);
@@ -1274,8 +1461,33 @@ export default function BacktestPage() {
     firstCandle && latestCandle
       ? ((latestCandle.close - firstCandle.open) / firstCandle.open) * 100
       : null;
-  const previewPrice =
-    orderType === 'limit' ? (limitPrice.trim() ? Number(limitPrice) : latestPrice) : latestPrice;
+
+  // Auto-trigger SL / TP when replay advances
+  useEffect(() => {
+    if (!latestCandle) return;
+    setPositions((prev) => {
+      let changed = false;
+      const next = prev.map((pos) => {
+        if (pos.status !== 'open') return pos;
+        const hitSl =
+          pos.stopLoss !== undefined
+          && ((pos.side === 'buy' && latestCandle.low <= pos.stopLoss)
+            || (pos.side === 'sell' && latestCandle.high >= pos.stopLoss));
+        const hitTp =
+          pos.takeProfit !== undefined
+          && ((pos.side === 'buy' && latestCandle.high >= pos.takeProfit)
+            || (pos.side === 'sell' && latestCandle.low <= pos.takeProfit));
+
+        if (!hitSl && !hitTp) return pos;
+        changed = true;
+        const closePrice = hitSl ? pos.stopLoss! : pos.takeProfit!;
+        const realizedPnL =
+          (closePrice - pos.entryPrice) * pos.lots * (pos.side === 'buy' ? 1 : -1);
+        return { ...pos, status: 'closed' as const, closePrice, realizedPnL };
+      });
+      return changed ? next : prev;
+    });
+  }, [latestCandle]);
 
   const handleAddDrawing = useCallback((drawing: ChartDrawing) => {
     setDrawings((prev) => {
@@ -1284,46 +1496,92 @@ export default function BacktestPage() {
     });
   }, []);
 
-  async function simulateOrder(nextSide: TradeSide) {
-    setSide(nextSide);
-    const quoteAmount = Number(amount);
-    if (!latestPrice || !Number.isFinite(quoteAmount) || quoteAmount <= 0) {
-      setTradeFeedback(t('backtest.invalidAmount'));
-      return;
-    }
-    if (!Number.isFinite(previewPrice) || !previewPrice || previewPrice <= 0) {
-      setTradeFeedback(t('backtest.invalidLimitPrice'));
-      return;
-    }
-    const slippagePercent = Number(slippage);
-    if (!Number.isFinite(slippagePercent) || slippagePercent < 0 || slippagePercent > 10) {
-      setTradeFeedback(t('backtest.slippageRange'));
-      return;
-    }
+  const handleUpdatePositionLevel = useCallback(
+    (positionId: number, field: 'stopLoss' | 'takeProfit', price: number) => {
+      setPositions((prev) =>
+        prev.map((pos) => (pos.id === positionId ? { ...pos, [field]: price } : pos)),
+      );
+    },
+    [],
+  );
 
-    const slippageFactor =
-      orderType === 'market' ? 1 + (nextSide === 'buy' ? 1 : -1) * (slippagePercent / 100) : 1;
-    const executionPrice = previewPrice * slippageFactor;
+  const handleInitPositionExits = useCallback((positionId: number) => {
+    setPositions((prev) =>
+      prev.map((pos) => {
+        if (pos.id !== positionId) return pos;
+        const tpFactor = pos.side === 'buy' ? 1.015 : 0.985;
+        const slFactor = pos.side === 'buy' ? 0.99 : 1.01;
+        return {
+          ...pos,
+          takeProfit: pos.takeProfit ?? pos.entryPrice * tpFactor,
+          stopLoss: pos.stopLoss ?? pos.entryPrice * slFactor,
+        };
+      }),
+    );
+  }, []);
 
+  const handleClosePosition = useCallback(
+    (positionId: number) => {
+      if (!latestPrice) return;
+      setPositions((prev) =>
+        prev.map((pos) => {
+          if (pos.id !== positionId || pos.status !== 'open') return pos;
+          const realizedPnL =
+            (latestPrice - pos.entryPrice) * pos.lots * (pos.side === 'buy' ? 1 : -1);
+          return {
+            ...pos,
+            status: 'closed' as const,
+            closePrice: latestPrice,
+            realizedPnL,
+          };
+        }),
+      );
+    },
+    [latestPrice],
+  );
+
+  async function handleExecuteOrder(payload: OrderTicketSubmitPayload) {
+    if (!latestPrice || !latestCandle) return;
+    setSide(payload.side);
+    setLotsInput(String(payload.lots));
+    setOrderModalSide(null);
+
+    const executionPrice =
+      payload.orderType === 'limit' && payload.limitPrice ? payload.limitPrice : latestPrice;
+
+    const newPosition: BacktestChartPosition = {
+      id: Date.now(),
+      side: payload.side,
+      entryPrice: executionPrice,
+      lots: payload.lots,
+      openedAt: latestCandle.time,
+      stopLoss: payload.stopLoss,
+      takeProfit: payload.takeProfit,
+      status: 'open',
+    };
+
+    setPositions((prev) => [newPosition, ...prev]);
     setOrders((current) => [
       {
-        id: Date.now(),
-        side: nextSide,
+        id: newPosition.id,
+        side: payload.side,
         time: Date.now(),
         price: executionPrice,
-        amount: quoteAmount,
+        amount: payload.lots * executionPrice,
       },
       ...current,
     ]);
 
     try {
       const sessionId = backtestSessionId;
-      if (sessionId && latestCandle) {
+      if (sessionId) {
         await api.post(`/backtest/sessions/${sessionId}/orders`, {
-          side: nextSide,
-          orderType,
-          quantity: quoteAmount / executionPrice,
-          limitPrice: orderType === 'limit' ? previewPrice : undefined,
+          side: payload.side,
+          orderType: payload.orderType,
+          quantity: payload.lots,
+          limitPrice: payload.limitPrice,
+          stopLoss: payload.stopLoss,
+          takeProfit: payload.takeProfit,
           price: executionPrice,
           time: latestCandle.time,
         });
@@ -1339,7 +1597,7 @@ export default function BacktestPage() {
 
     setTradeFeedback(
       t('backtest.simulationSaved', {
-        side: t(nextSide === 'buy' ? 'backtest.buy' : 'backtest.sell').toLowerCase(),
+        side: t(payload.side === 'buy' ? 'backtest.buy' : 'backtest.sell').toLowerCase(),
       }),
     );
   }
@@ -1356,10 +1614,6 @@ export default function BacktestPage() {
   const textColor = isDark ? '#d1d4dc' : '#131722';
   const mutedColor = isDark ? '#787b86' : '#6a6d78';
   const activeBg = isDark ? '#2a2e39' : '#e9edf5';
-
-  const spreadLabel = latestCandle
-    ? Math.abs(latestCandle.high - latestCandle.low).toFixed(FINNHUB_PAIRS.has(symbol) ? 4 : 2)
-    : '0.0000';
 
   const isAtReplayEnd = candles.length > 0 && replayIndex >= candles.length - 1;
   const sellPrice = latestPrice === null ? '—' : formatMarketPrice(symbol, latestPrice * 0.9999);
@@ -1878,22 +2132,47 @@ export default function BacktestPage() {
               <div style={tvStyles.sellBuyRow}>
                 <button
                   type="button"
-                  onClick={() => void simulateOrder('sell')}
+                  disabled={!latestPrice}
+                  onClick={() => setOrderModalSide('sell')}
                   style={{
                     ...tvStyles.sellBtn,
                     outline: side === 'sell' ? '2px solid #ffffff' : 'none',
+                    opacity: latestPrice ? 1 : 0.5,
                   }}
                 >
                   <span style={tvStyles.domPrice}>{sellPrice}</span>
                   <span style={tvStyles.domLabel}>SELL</span>
                 </button>
-                <span style={{ ...tvStyles.spreadText, color: mutedColor }}>{spreadLabel}</span>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  aria-label="Lots"
+                  title="Lots / Unités"
+                  value={lotsInput}
+                  onChange={(event) => setLotsInput(event.target.value)}
+                  style={{
+                    width: 44,
+                    height: 30,
+                    textAlign: 'center',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    borderRadius: 4,
+                    border: `1px solid ${borderColor}`,
+                    backgroundColor: surfaceBg,
+                    color: textColor,
+                    outline: 'none',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                />
                 <button
                   type="button"
-                  onClick={() => void simulateOrder('buy')}
+                  disabled={!latestPrice}
+                  onClick={() => setOrderModalSide('buy')}
                   style={{
                     ...tvStyles.buyBtn,
                     outline: side === 'buy' ? '2px solid #ffffff' : 'none',
+                    opacity: latestPrice ? 1 : 0.5,
                   }}
                 >
                   <span style={tvStyles.domPrice}>{buyPrice}</span>
@@ -1924,6 +2203,11 @@ export default function BacktestPage() {
             onPrependedHandled={handlePrependedHandled}
             onNeedMoreHistory={() => void loadOlderHistory()}
             onAddDrawing={handleAddDrawing}
+            positions={positions}
+            latestPrice={latestPrice}
+            onUpdatePositionLevel={handleUpdatePositionLevel}
+            onInitPositionExits={handleInitPositionExits}
+            onClosePosition={handleClosePosition}
           />
 
           {/* Replay Trading Footer */}
@@ -1962,6 +2246,18 @@ export default function BacktestPage() {
           )}
         </main>
       </div>
+
+      {orderModalSide && latestPrice !== null && (
+        <BacktestOrderModal
+          symbol={symbol}
+          initialSide={orderModalSide}
+          initialLots={lotsInput}
+          latestPrice={latestPrice}
+          theme={theme}
+          onClose={() => setOrderModalSide(null)}
+          onSubmit={(payload) => void handleExecuteOrder(payload)}
+        />
+      )}
     </section>
   );
 }
