@@ -4,6 +4,8 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import TradingBackground from '../components/TradingBackground';
 import { LanguageSelector } from '../components/LanguageSelector';
+import { LocalAuthForm } from '../components/LocalAuthForm';
+import { isClerkAuthEnabled } from '../lib/authMode';
 
 const authAppearance = {
   variables: {
@@ -92,7 +94,9 @@ export function AuthPage() {
             <p>{isRegister ? t('auth.registerPrompt') : t('auth.loginPrompt')}</p>
           </div>
           <div className="auth-clerk-widget">
-            {isRegister ? (
+            {!isClerkAuthEnabled ? (
+              <LocalAuthForm isRegister={isRegister} />
+            ) : isRegister ? (
               <SignUp
                 appearance={authAppearance}
                 fallbackRedirectUrl="/dashboard"

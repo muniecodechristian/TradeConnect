@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { GlobalSidebar } from './components/GlobalSidebar';
 import { LanguageSelector } from './components/LanguageSelector';
 import { PageLoadingSkeleton } from './components/PageLoadingSkeleton';
+import { isClerkAuthEnabled } from './lib/authMode';
 import { useAuthStore } from './store/useAuthStore';
 
 const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })));
@@ -95,9 +96,11 @@ function AuthenticationRoute() {
   const isRegister = useLocation().pathname.startsWith('/register');
   const { t } = useTranslation();
 
-  return import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
-    ? <AuthPage />
-    : (
+  if (!isClerkAuthEnabled || import.meta.env.VITE_CLERK_PUBLISHABLE_KEY) {
+    return <AuthPage />;
+  }
+
+  return (
       <main className="auth-page-container">
         <section className="auth-setup-notice">
           <LanguageSelector />
@@ -109,7 +112,7 @@ function AuthenticationRoute() {
           <a href="/">{t('auth.back')}</a>
         </section>
       </main>
-    );
+  );
 }
 
 function ProtectedBrokerPage() {

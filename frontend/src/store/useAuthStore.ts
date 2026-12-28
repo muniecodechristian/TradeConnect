@@ -18,6 +18,7 @@ interface AuthState {
   isLoading: boolean;
   error: string | null;
   setAuthenticated: (isAuthenticated: boolean) => void;
+  setUser: (user: User | null) => void;
   fetchMe: (sessionToken: string) => Promise<void>;
   decrementCreditsLocally: (amount?: number) => void;
 }
@@ -37,6 +38,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user: isAuthenticated ? state.user : null,
       error: null,
     }));
+  },
+
+  setUser: (user) => {
+    sessionGeneration += 1;
+    set({
+      user,
+      isAuthenticated: Boolean(user),
+      isLoading: false,
+      error: null,
+    });
   },
 
   fetchMe: async (sessionToken) => {

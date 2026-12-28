@@ -19,7 +19,7 @@ app.use(
     credentials: true,
   }),
 );
-if (hasClerkConfiguration) {
+if (env.authProvider === 'clerk' && hasClerkConfiguration) {
   app.use(clerkMiddleware({
     publishableKey: env.clerkPublishableKey,
     secretKey: env.clerkSecretKey,

@@ -5,6 +5,8 @@ dotenv.config();
 export const env = {
   port: Number(process.env.PORT ?? 5000),
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/tradeconnect',
+  authProvider: (process.env.AUTH_PROVIDER === 'clerk' ? 'clerk' : 'local') as 'local' | 'clerk',
+  jwtSecret: process.env.JWT_SECRET,
   redisEnabled: false,
   redisUrl: '',
   rabbitMqUrl: process.env.RABBITMQ_URL || 'amqp://127.0.0.1:5672',

@@ -1,7 +1,9 @@
 import { clerkClient, getAuth } from '@clerk/express';
 import { NextFunction, Request, Response } from 'express';
+import { env } from '../config/env';
 import { userRepository } from '../config/dependencies';
 import { UserAccount } from '../models/UserAccount';
+import { SESSION_COOKIE_NAME, parseCookieValue, verifySessionJwt } from '../utils/localAuthCrypto';
 
 export interface AuthenticatedRequest extends Request {
   userId?: string;
@@ -94,12 +96,36 @@ async function getOrCreateLocalUser(
 }
 
 export function createAuthMiddleware(options: AuthMiddlewareOptions = {}) {
-  return async function verifyClerkSession(
+  return async function verifySession(
     req: AuthenticatedRequest,
     res: Response,
     next: NextFunction,
   ): Promise<void> {
     try {
+      if (env.authProvider === 'local') {
+        const token = parseCookieValue(req.headers.cookie, SESSION_COOKIE_NAME);
+        const payload = token ? verifySessionJwt(token) : null;
+        if (!payload) {
+          res.status(401).json({
+            error: 'Unauthorized',
+            message: 'Session invalide ou expirée.',
+          });
+          return;
+        }
+        const localUser = await userRepository.findById(payload.sub);
+        if (!localUser?.id) {
+          res.status(401).json({
+            error: 'Unauthorized',
+            message: 'Utilisateur introuvable.',
+          });
+          return;
+        }
+        req.userId = localUser.id;
+        req.userEmail = localUser.email;
+        next();
+        return;
+      }
+
       const { userId: clerkUserId } = getAuth(req);
       if (!clerkUserId) {
         res.status(401).json({

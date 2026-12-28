@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { useClerk } from '@clerk/react';
 import { useNavigate } from 'react-router-dom';
+import { api } from '../lib/api';
+import { isClerkAuthEnabled } from '../lib/authMode';
+import { useAuthStore } from '../store/useAuthStore';
 
 interface SignOutButtonProps {
   ariaLabel: string;
@@ -8,7 +11,7 @@ interface SignOutButtonProps {
   className: string;
 }
 
-export function SignOutButton({ ariaLabel, children, className }: SignOutButtonProps) {
+function ClerkSignOutButton({ ariaLabel, children, className }: SignOutButtonProps) {
   const { signOut } = useClerk();
   const navigate = useNavigate();
   const [isSigningOut, setIsSigningOut] = useState(false);
@@ -45,4 +48,44 @@ export function SignOutButton({ ariaLabel, children, className }: SignOutButtonP
       {error && <span className="mt-1 max-w-xs text-xs text-rose-300" role="alert">{error}</span>}
     </div>
   );
+}
+
+function LocalSignOutButton({ ariaLabel, children, className }: SignOutButtonProps) {
+  const navigate = useNavigate();
+  const setUser = useAuthStore((state) => state.setUser);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await api.post('/auth/logout');
+    } catch {
+      // Clear local state even if network fails
+    } finally {
+      setUser(null);
+      setIsSigningOut(false);
+      navigate('/', { replace: true });
+    }
+  }
+
+  return (
+    <button
+      aria-label={ariaLabel}
+      aria-busy={isSigningOut}
+      className={className}
+      disabled={isSigningOut}
+      onClick={() => void handleSignOut()}
+      title={ariaLabel}
+      type="button"
+    >
+      {children}
+    </button>
+  );
+}
+
+export function SignOutButton(props: SignOutButtonProps) {
+  return isClerkAuthEnabled
+    ? <ClerkSignOutButton {...props} />
+    : <LocalSignOutButton {...props} />;
 }

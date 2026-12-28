@@ -7,6 +7,8 @@ import { useTranslation } from 'react-i18next';
 import './i18n';
 import App from './App';
 import { ClerkSessionBridge } from './components/ClerkSessionBridge';
+import { LocalSessionBridge } from './components/LocalSessionBridge';
+import { isClerkAuthEnabled } from './lib/authMode';
 import { getClerkLocalization } from './lib/clerkLocalization';
 import '@fontsource-variable/geist';
 import './style.css';
@@ -27,12 +29,14 @@ const queryClient = new QueryClient({
 const application = (
   <QueryClientProvider client={queryClient}>
     <BrowserRouter>
-      {clerkPublishableKey ? (
+      {isClerkAuthEnabled ? (
         <ClerkSessionBridge>
           <App />
         </ClerkSessionBridge>
       ) : (
-        <App />
+        <LocalSessionBridge>
+          <App />
+        </LocalSessionBridge>
       )}
     </BrowserRouter>
   </QueryClientProvider>
@@ -63,7 +67,7 @@ if (import.meta.hot) {
 
 root.render(
   <StrictMode>
-    {clerkPublishableKey ? (
+    {isClerkAuthEnabled ? (
       <LocalizedClerkProvider />
     ) : application}
   </StrictMode>,
