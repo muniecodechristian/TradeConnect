@@ -20,6 +20,7 @@ const PricesPage = lazy(() => import('./pages/PricesPage'));
 const MyStrategiesPage = lazy(() => import('./pages/MyStrategiesPage'));
 const WeeklyReportPage = lazy(() => import('./pages/WeeklyReportPage'));
 const MonthlyReportPage = lazy(() => import('./pages/MonthlyReportPage'));
+const BacktestSessionsPage = lazy(() => import('./pages/BacktestSessionsPage'));
 const BacktestPage = lazy(() => import('./pages/BacktestPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const CommunitiesPage = lazy(() => import('./pages/CommunitiesPage'));
@@ -61,8 +62,10 @@ export default function App() {
           <Route element={<CalculatorPage />} path="/tools/calculator" />
           <Route element={<PricesPage />} path="/tools/prices" />
           <Route element={<MyStrategiesPage />} path="/tools/my-strategies" />
-          <Route element={<BacktestPage />} path="/backtest" />
-          <Route element={<BacktestPage />} path="/tools/backtest" />
+          <Route element={<BacktestSessionsPage />} path="/backtest" />
+          <Route element={<BacktestSessionsPage />} path="/tools/backtest" />
+          <Route element={<BacktestPage />} path="/backtest/:sessionId" />
+          <Route element={<BacktestPage />} path="/tools/backtest/:sessionId" />
           <Route element={<CommunitiesPage />} path="/communautes" />
           <Route element={<WeeklyReportPage />} path="/reports/weekly" />
           <Route element={<MonthlyReportPage />} path="/reports/monthly" />

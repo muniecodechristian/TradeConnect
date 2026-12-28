@@ -17,6 +17,7 @@ import {
   Suspense,
   useState,
   useCallback,
+  useRef,
   type ReactNode,
 } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
@@ -116,6 +117,7 @@ interface SidebarProviderProps {
   defaultOpen?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  className?: string;
   children: ReactNode;
   style?: React.CSSProperties;
 }
@@ -124,6 +126,7 @@ export function SidebarProvider({
   defaultOpen = true,
   open: controlledOpen,
   onOpenChange,
+  className = '',
   children,
   style,
 }: SidebarProviderProps) {
@@ -173,7 +176,7 @@ export function SidebarProvider({
       <div
         data-sidebar-state={state}
         style={style}
-        className="tc-sidebar-provider flex min-h-screen w-full"
+        className={`tc-sidebar-provider flex min-h-screen w-full ${className}`}
       >
         {children}
       </div>
@@ -874,7 +877,12 @@ export function GlobalSidebar() {
     });
   }, [pathname]);
 
-  const page = pageDetails[pathname] ?? pageDetails['/dashboard'];
+  const isBacktestHubRoute = pathname === '/backtest' || pathname === '/tools/backtest';
+  const isBacktestChartRoute = /^\/(?:tools\/)?backtest\/[^/]+$/.test(pathname);
+  const isBacktestRoute = isBacktestHubRoute || isBacktestChartRoute;
+  const page = pageDetails[pathname]
+    ?? (isBacktestChartRoute ? pageDetails['/backtest'] : undefined)
+    ?? pageDetails['/dashboard'];
   const formattedDate = new Intl.DateTimeFormat(getIntlLocale(i18n.resolvedLanguage ?? 'fr'), {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
   }).format(new Date(`${selectedDate}T12:00:00Z`));
@@ -908,9 +916,36 @@ export function GlobalSidebar() {
   const openPortfolioSetupModal = useCallback(() => setPortfolioSetupModalOpen(true), []);
   const closePortfolioSetupModal = useCallback(() => setPortfolioSetupModalOpen(false), []);
 
+  const [sidebarOpen, setSidebarOpen] = useState(!isBacktestChartRoute);
+  const sidebarOpenRef = useRef(sidebarOpen);
+  sidebarOpenRef.current = sidebarOpen;
+  const sidebarOpenBeforeBacktestRef = useRef<boolean | null>(null);
+  const prevIsBacktestChartRef = useRef(isBacktestChartRoute);
+
+  useEffect(() => {
+    const wasBacktestChart = prevIsBacktestChartRef.current;
+    prevIsBacktestChartRef.current = isBacktestChartRoute;
+
+    if (isBacktestChartRoute && !wasBacktestChart) {
+      sidebarOpenBeforeBacktestRef.current = sidebarOpenRef.current;
+      setSidebarOpen(false);
+    } else if (!isBacktestChartRoute && wasBacktestChart) {
+      setSidebarOpen(sidebarOpenBeforeBacktestRef.current ?? true);
+      sidebarOpenBeforeBacktestRef.current = null;
+    }
+  }, [isBacktestChartRoute]);
+
   return (
-    <SidebarProvider defaultOpen>
-      <div className="tradeconnect-layout min-h-screen bg-[#070b14] text-slate-100 font-sans flex w-full" data-theme={theme} dir={direction}>
+    <SidebarProvider
+      open={sidebarOpen}
+      onOpenChange={setSidebarOpen}
+      className={isBacktestChartRoute ? 'tc-sidebar-provider--backtest' : ''}
+    >
+      <div
+        className={`tradeconnect-layout min-h-screen bg-[#070b14] text-slate-100 font-sans flex w-full${isBacktestChartRoute ? ' tradeconnect-layout--backtest' : ''}`}
+        data-theme={theme}
+        dir={direction}
+      >
 
         {/* ── SIDEBAR PANEL ── */}
         <Sidebar collapsible="icon" dir={direction} side={direction === 'rtl' ? 'right' : 'left'}>
@@ -1050,7 +1085,9 @@ export function GlobalSidebar() {
           />
 
           {/* ── PAGE CONTENT ── */}
-          <main className="tc-page-content tradeconnect-page-content flex-1 min-w-0 bg-[#070b14]">
+          <main
+            className={`tc-page-content tradeconnect-page-content flex-1 min-w-0 bg-[#070b14]${isBacktestChartRoute ? ' tc-page-content--backtest' : ''}`}
+          >
             <Suspense fallback={<PageLoadingSkeleton />}>
               <Outlet context={{ selectedDate, selectedAsset, selectedPortfolioId, theme, openCreateTradeModal }} />
             </Suspense>
@@ -1061,18 +1098,20 @@ export function GlobalSidebar() {
         <PwaInstallPrompt />
 
         {/* ── FAB IA COACH ── */}
-        <button
-          aria-label={t('navigation.assistant')}
-          className="tradeconnect-ai-fab"
-          onClick={() => setAssistantOpen((o) => !o)}
-          type="button"
-        >
-          <img alt="" src="/assistant/tradeconnect-robot.svg" />
-          <span className="tradeconnect-ai-tooltip">{t('navigation.assistant')}</span>
-        </button>
+        {!isBacktestRoute && (
+          <button
+            aria-label={t('navigation.assistant')}
+            className="tradeconnect-ai-fab"
+            onClick={() => setAssistantOpen((o) => !o)}
+            type="button"
+          >
+            <img alt="" src="/assistant/tradeconnect-robot.svg" />
+            <span className="tradeconnect-ai-tooltip">{t('navigation.assistant')}</span>
+          </button>
+        )}
 
         {/* ── FAB CRÉER TRADE ── */}
-        {pathname !== '/communautes' && (
+        {pathname !== '/communautes' && !isBacktestRoute && (
           <button aria-label={t('navigation.createTrade')} className="tradeconnect-create-trade-fab" onClick={openCreateTradeModal} type="button">
             <Plus aria-hidden="true" size={23} />
             <span className="tradeconnect-create-trade-tooltip">{t('navigation.createTrade')}</span>

@@ -4,10 +4,13 @@ import { AuthenticatedRequest } from '../middlewares/authMiddleware';
 import { BacktestService } from '../services/backtest.service';
 
 const createSchema = z.strictObject({
+  name: z.string().trim().min(1, 'Session name is required.').max(120),
+  description: z.string().trim().max(500).optional(),
   symbol: z.string().trim().regex(/^[A-Z0-9]{5,20}$/i).transform((value) => value.toUpperCase()),
   timeframe: z.enum(['1m', '5m', '15m', '1h', '4h', '1d']),
   from: z.number().int().nonnegative(),
   to: z.number().int().positive(),
+  leverage: z.literal(1).optional().default(1),
   initialBalance: z.number().positive().max(1_000_000_000),
   replaySpeed: z.number().positive().min(0.25).max(100).optional(),
 }).refine((value) => value.from < value.to, { message: 'to must be greater than from.' });

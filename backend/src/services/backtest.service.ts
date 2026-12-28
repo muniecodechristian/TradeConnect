@@ -10,10 +10,13 @@ import {
 } from '../models/Backtest';
 
 export interface CreateBacktestInput {
+  name: string;
+  description?: string;
   symbol: string;
   timeframe: '1m' | '5m' | '15m' | '1h' | '4h' | '1d';
   from: number;
   to: number;
+  leverage?: 1;
   initialBalance: number;
   replaySpeed?: number;
 }
@@ -55,10 +58,13 @@ export class BacktestService {
   async create(userId: string, input: CreateBacktestInput) {
     const session = await BacktestSessionModel.create({
       userId,
+      name: input.name,
+      description: input.description ?? '',
       symbol: input.symbol,
       timeframe: input.timeframe,
       from: input.from,
       to: input.to,
+      leverage: 1,
       replayCursor: input.from,
       replaySpeed: input.replaySpeed ?? 1,
       status: 'created',

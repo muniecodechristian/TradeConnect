@@ -2,10 +2,13 @@ import { Schema, model, Types } from 'mongoose';
 
 export interface IBacktestSession {
   userId: Types.ObjectId;
+  name: string;
+  description?: string;
   symbol: string;
   timeframe: '1m' | '5m' | '15m' | '1h' | '4h' | '1d';
   from: number;
   to: number;
+  leverage: number;
   replayCursor: number;
   replaySpeed: number;
   status: 'created' | 'running' | 'paused' | 'completed';
@@ -93,10 +96,13 @@ export interface IBacktestResult {
 const sessionSchema = new Schema<IBacktestSession>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+    name: { type: String, trim: true, maxlength: 120, default: '' },
+    description: { type: String, trim: true, maxlength: 500, default: '' },
     symbol: { type: String, required: true, uppercase: true, trim: true },
     timeframe: { type: String, required: true, enum: ['1m', '5m', '15m', '1h', '4h', '1d'], index: true },
     from: { type: Number, required: true },
     to: { type: Number, required: true },
+    leverage: { type: Number, required: true, default: 1, min: 1, max: 1, immutable: true },
     replayCursor: { type: Number, required: true, default: 0 },
     replaySpeed: { type: Number, required: true, min: 0.25, max: 100, default: 1 },
     status: { type: String, required: true, enum: ['created', 'running', 'paused', 'completed'], default: 'created', index: true },

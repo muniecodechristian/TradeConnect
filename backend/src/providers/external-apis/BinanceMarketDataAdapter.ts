@@ -57,33 +57,42 @@ export class BinanceMarketDataAdapter implements MarketDataProvider {
         toMilliseconds,
         pageStart + intervalMilliseconds * (BINANCE_PAGE_LIMIT - 1),
       );
-      const url = new URL(BINANCE_KLINES_URLS[0]);
-      url.searchParams.set('symbol', range.symbol);
-      url.searchParams.set('interval', range.timeframe);
-      url.searchParams.set('startTime', String(pageStart));
-      url.searchParams.set('endTime', String(pageEnd));
-      url.searchParams.set('limit', String(BINANCE_PAGE_LIMIT));
-
       let payload: unknown;
+      let lastError: unknown;
 
-      try {
-        payload = await retryWithLog(
-          async () => {
-            const response = await this.request(url, { signal: AbortSignal.timeout(15_000) });
-            if (!response.ok) {
-              throw new MarketDataProviderError(`Binance returned HTTP ${response.status}.`, response.status);
-            }
-            return await response.json();
-          },
-          {
-            taskName: `Binance:fetchKlines:${range.symbol}:${range.timeframe}`,
-            maxAttempts: 3,
-            initialDelayMs: 300,
-            context: { symbol: range.symbol, timeframe: range.timeframe, pageStart },
-          },
-        );
-      } catch (error) {
-        const detail = error instanceof Error ? error.message : 'Unknown network error.';
+      for (const endpoint of BINANCE_KLINES_URLS) {
+        const url = new URL(endpoint);
+        url.searchParams.set('symbol', range.symbol);
+        url.searchParams.set('interval', range.timeframe);
+        url.searchParams.set('startTime', String(pageStart));
+        url.searchParams.set('endTime', String(pageEnd));
+        url.searchParams.set('limit', String(BINANCE_PAGE_LIMIT));
+
+        try {
+          payload = await retryWithLog(
+            async () => {
+              const response = await this.request(url, { signal: AbortSignal.timeout(15_000) });
+              if (!response.ok) {
+                throw new MarketDataProviderError(`Binance returned HTTP ${response.status}.`, response.status);
+              }
+              return await response.json();
+            },
+            {
+              taskName: `Binance:fetchKlines:${range.symbol}:${range.timeframe}`,
+              maxAttempts: 2,
+              initialDelayMs: 250,
+              context: { symbol: range.symbol, timeframe: range.timeframe, pageStart, endpoint },
+            },
+          );
+          lastError = undefined;
+          break;
+        } catch (error) {
+          lastError = error;
+        }
+      }
+
+      if (lastError !== undefined) {
+        const detail = lastError instanceof Error ? lastError.message : 'Unknown network error.';
         throw new MarketDataProviderError(`Binance request failed: ${detail}`);
       }
 
