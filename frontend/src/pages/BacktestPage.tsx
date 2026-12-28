@@ -1319,26 +1319,37 @@ export default function BacktestPage() {
         const initialCount = FINNHUB_PAIRS.has(symbol)
           ? INITIAL_FINNHUB_CANDLES
           : INITIAL_CRYPTO_CANDLES;
-        const to = sessionMeta && sessionMeta.symbol === symbol
+        const sessionTo = sessionMeta && sessionMeta.symbol === symbol
           ? Math.min(nowSec, sessionMeta.to)
           : nowSec;
-        const from = sessionMeta && sessionMeta.symbol === symbol
+        const sessionFrom = sessionMeta && sessionMeta.symbol === symbol
           ? sessionMeta.from
-          : to - interval * initialCount;
+          : sessionTo - interval * initialCount;
 
-        const rawCandles = await fetchCandleRange(symbol, timeframe, from, to, controller.signal);
-        if (controller.signal.aborted || activeKeyRef.current !== requestKey) return;
-        const nextCandles = sessionMeta && sessionMeta.symbol === symbol
-          ? rawCandles.filter((c) => c.time >= sessionMeta.from && c.time <= to)
-          : rawCandles;
-        if (nextCandles.length === 0) throw new Error(i18n.t('backtest.noCandlesForPair'));
-
-        setCandles(nextCandles);
         const targetCursorTime =
           replayTimeRef.current
           ?? (sessionMeta && sessionMeta.symbol === symbol && sessionMeta.replayCursor > sessionMeta.from
             ? sessionMeta.replayCursor
             : null);
+
+        // When switching timeframes mid-replay, center the fetched window around targetCursorTime
+        // so smaller timeframes (e.g. M5/M1) land on the exact same date instead of truncating at limit=1000.
+        const halfWindow = Math.floor(initialCount / 2);
+        const from = targetCursorTime !== null
+          ? Math.max(sessionFrom, targetCursorTime - interval * halfWindow)
+          : sessionFrom;
+        const to = targetCursorTime !== null
+          ? Math.min(sessionTo, targetCursorTime + interval * halfWindow)
+          : sessionTo;
+
+        const rawCandles = await fetchCandleRange(symbol, timeframe, from, to, controller.signal);
+        if (controller.signal.aborted || activeKeyRef.current !== requestKey) return;
+        const nextCandles = sessionMeta && sessionMeta.symbol === symbol
+          ? rawCandles.filter((c) => c.time >= sessionFrom && c.time <= to)
+          : rawCandles;
+        if (nextCandles.length === 0) throw new Error(i18n.t('backtest.noCandlesForPair'));
+
+        setCandles(nextCandles);
 
         if (targetCursorTime !== null) {
           let matchedIndex = 0;
