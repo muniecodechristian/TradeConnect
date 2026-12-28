@@ -1186,6 +1186,9 @@ export default function BacktestPage() {
   candlesRef.current = candles;
   const activeKeyRef = useRef('');
   const replayTimeRef = useRef<number | null>(null);
+  const switchingTimeframeRef = useRef(false);
+  const loadingNewerRef = useRef(false);
+  const newerAbortRef = useRef<AbortController | null>(null);
 
   const marketSource = FINNHUB_PAIRS.has(symbol) ? 'ICE' : 'BINANCE';
 
@@ -1301,7 +1304,10 @@ export default function BacktestPage() {
     const controller = new AbortController();
     historyAbortRef.current?.abort();
     historyAbortRef.current = null;
+    newerAbortRef.current?.abort();
+    newerAbortRef.current = null;
     loadingOlderRef.current = false;
+    loadingNewerRef.current = false;
     hasMoreHistoryRef.current = true;
     const requestKey = `${routeSessionId ?? 'free'}:${symbol}:${timeframe}:${reloadKey}`;
     activeKeyRef.current = requestKey;
@@ -1316,15 +1322,19 @@ export default function BacktestPage() {
       try {
         const nowSec = Math.floor(Date.now() / 1000);
         const interval = TIMEFRAME_SECONDS[timeframe];
-        const initialCount = FINNHUB_PAIRS.has(symbol)
+        const sourceTimeframe: MarketTimeframe =
+          timeframe === '10m' ? '5m' : timeframe === '30m' ? '15m' : timeframe;
+        const sourceInterval = TIMEFRAME_SECONDS[sourceTimeframe];
+        const maxRawCandles = FINNHUB_PAIRS.has(symbol)
           ? INITIAL_FINNHUB_CANDLES
           : INITIAL_CRYPTO_CANDLES;
+
         const sessionTo = sessionMeta && sessionMeta.symbol === symbol
           ? Math.min(nowSec, sessionMeta.to)
           : nowSec;
         const sessionFrom = sessionMeta && sessionMeta.symbol === symbol
           ? sessionMeta.from
-          : sessionTo - interval * initialCount;
+          : sessionTo - sourceInterval * maxRawCandles;
 
         const targetCursorTime =
           replayTimeRef.current
@@ -1332,26 +1342,27 @@ export default function BacktestPage() {
             ? sessionMeta.replayCursor
             : null);
 
-        // When switching timeframes mid-replay, center the fetched window around targetCursorTime
-        // so smaller timeframes (e.g. M5/M1) land on the exact same date instead of truncating at limit=1000.
-        const halfWindow = Math.floor(initialCount / 2);
+        // Always bound the request by sourceInterval * maxRawCandles so providers with limit=1000
+        // (especially for aggregated 10m/30m) ALWAYS return a window containing targetCursorTime.
+        const safeHalfRaw = Math.max(10, Math.floor(maxRawCandles / 2) - 5);
         const from = targetCursorTime !== null
-          ? Math.max(sessionFrom, targetCursorTime - interval * halfWindow)
+          ? Math.max(sessionFrom, targetCursorTime - sourceInterval * safeHalfRaw)
           : sessionFrom;
         const to = targetCursorTime !== null
-          ? Math.min(sessionTo, targetCursorTime + interval * halfWindow)
-          : sessionTo;
+          ? Math.min(sessionTo, targetCursorTime + sourceInterval * safeHalfRaw)
+          : Math.min(sessionTo, sessionFrom + sourceInterval * (maxRawCandles - 10));
 
         const rawCandles = await fetchCandleRange(symbol, timeframe, from, to, controller.signal);
         if (controller.signal.aborted || activeKeyRef.current !== requestKey) return;
         const nextCandles = sessionMeta && sessionMeta.symbol === symbol
-          ? rawCandles.filter((c) => c.time >= sessionFrom && c.time <= to)
+          ? rawCandles.filter((c) => c.time >= sessionFrom && c.time <= sessionTo)
           : rawCandles;
         if (nextCandles.length === 0) throw new Error(i18n.t('backtest.noCandlesForPair'));
 
         setCandles(nextCandles);
 
         if (targetCursorTime !== null) {
+          // Find the latest candle whose time is <= targetCursorTime (never jump to the end).
           let matchedIndex = 0;
           for (let i = 0; i < nextCandles.length; i += 1) {
             if (nextCandles[i].time <= targetCursorTime) {
@@ -1361,11 +1372,17 @@ export default function BacktestPage() {
             }
           }
           setReplayIndex(matchedIndex);
+          // Re-anchor replayTimeRef to the exact matched candle only after the transition settles.
+          replayTimeRef.current = nextCandles[matchedIndex]?.time ?? targetCursorTime;
         } else {
           setReplayIndex(0);
+          replayTimeRef.current = nextCandles[0]?.time ?? null;
         }
+        switchingTimeframeRef.current = false;
         setLiveStatus('historical');
+        void interval;
       } catch (loadError) {
+        switchingTimeframeRef.current = false;
         if (controller.signal.aborted || activeKeyRef.current !== requestKey) return;
         const status = axios.isAxiosError(loadError) ? loadError.response?.status : undefined;
         const responseMessage = axios.isAxiosError<{ message?: unknown }>(loadError)
@@ -1398,6 +1415,7 @@ export default function BacktestPage() {
     return () => {
       controller.abort();
       historyAbortRef.current?.abort();
+      newerAbortRef.current?.abort();
     };
   }, [i18n, reloadKey, routeSessionId, sessionError, sessionLoading, sessionMeta, symbol, timeframe]);
 
@@ -1490,10 +1508,65 @@ export default function BacktestPage() {
   const latestPrice = latestCandle?.close ?? null;
 
   useEffect(() => {
+    // Do NOT overwrite the anchored cursor timestamp while switching timeframes
+    if (latestCandle && !loading && !switchingTimeframeRef.current) {
+      replayTimeRef.current = latestCandle.time;
+    }
+  }, [latestCandle, loading]);
+
+  // Seamless forward pagination during replay when approaching the end of the loaded window
+  // so "Fin de la session" ONLY triggers at the real session end date (sessionMeta.to).
+  const sessionEndSec = sessionMeta && sessionMeta.symbol === symbol
+    ? Math.min(Math.floor(Date.now() / 1000), sessionMeta.to)
+    : null;
+  const hasMoreForwardCandles = Boolean(
+    sessionEndSec !== null
+    && candles.length > 0
+    && candles[candles.length - 1].time + TIMEFRAME_SECONDS[timeframe] < sessionEndSec,
+  );
+
+  useEffect(() => {
+    if (loading || !hasMoreForwardCandles || loadingNewerRef.current || candles.length === 0) return;
+    if (candles.length - 1 - replayIndex > 120) return;
+
+    const requestKey = activeKeyRef.current;
+    const interval = TIMEFRAME_SECONDS[timeframe];
+    const sourceTimeframe: MarketTimeframe =
+      timeframe === '10m' ? '5m' : timeframe === '30m' ? '15m' : timeframe;
+    const sourceInterval = TIMEFRAME_SECONDS[sourceTimeframe];
+    const maxRaw = FINNHUB_PAIRS.has(symbol) ? HISTORY_PAGE_SIZE_FINNHUB : HISTORY_PAGE_SIZE_CRYPTO;
+    const from = candles[candles.length - 1].time + interval;
+    const to = Math.min(sessionEndSec!, from + sourceInterval * (maxRaw - 10));
+    if (from >= to) return;
+
+    const controller = new AbortController();
+    newerAbortRef.current = controller;
+    loadingNewerRef.current = true;
+
+    void fetchCandleRange(symbol, timeframe, from, to, controller.signal)
+      .then((newer) => {
+        if (controller.signal.aborted || activeKeyRef.current !== requestKey || newer.length === 0) return;
+        const { merged } = mergeCandles(newer, candlesRef.current);
+        setCandles(merged);
+      })
+      .catch((err) => {
+        if (!controller.signal.aborted) console.warn('[Backtest] Forward pagination failed:', err);
+      })
+      .finally(() => {
+        if (newerAbortRef.current === controller) newerAbortRef.current = null;
+        if (activeKeyRef.current === requestKey) loadingNewerRef.current = false;
+      });
+  }, [candles, hasMoreForwardCandles, loading, replayIndex, sessionEndSec, symbol, timeframe]);
+
+  function handleTimeframeChange(nextTf: MarketTimeframe) {
+    if (nextTf === timeframe) return;
     if (latestCandle) {
       replayTimeRef.current = latestCandle.time;
     }
-  }, [latestCandle]);
+    switchingTimeframeRef.current = true;
+    setIsReplayPlaying(false);
+    setTimeframe(nextTf);
+  }
   const periodChange =
     firstCandle && latestCandle
       ? ((latestCandle.close - firstCandle.open) / firstCandle.open) * 100
@@ -1665,7 +1738,10 @@ export default function BacktestPage() {
   const currentBalance = initialBalance + realizedPnLTotal;
   const currentEquity = currentBalance + unrealizedPnLTotal;
 
-  const isAtReplayEnd = candles.length > 0 && replayIndex >= candles.length - 1;
+  const isAtReplayEnd =
+    candles.length > 0
+    && replayIndex >= candles.length - 1
+    && !hasMoreForwardCandles;
   const sellPrice = latestPrice === null ? '—' : formatMarketPrice(symbol, latestPrice * 0.9999);
   const buyPrice = latestPrice === null ? '—' : formatMarketPrice(symbol, latestPrice);
 
@@ -1804,7 +1880,7 @@ export default function BacktestPage() {
               <button
                 key={tf}
                 type="button"
-                onClick={() => setTimeframe(tf)}
+                onClick={() => handleTimeframeChange(tf)}
                 aria-pressed={timeframe === tf}
                 style={{
                   ...tvStyles.rangeBtn,
