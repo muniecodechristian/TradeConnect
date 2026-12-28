@@ -1,14 +1,37 @@
-export const TIMEFRAMES = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
+export const TIMEFRAMES = ['1m', '5m', '10m', '15m', '30m', '1h', '4h', '1d'] as const;
 export type MarketTimeframe = (typeof TIMEFRAMES)[number];
 
 export const TIMEFRAME_SECONDS: Record<MarketTimeframe, number> = {
   '1m': 60,
   '5m': 300,
+  '10m': 600,
   '15m': 900,
+  '30m': 1800,
   '1h': 3600,
   '4h': 14_400,
   '1d': 86_400,
 };
+
+export function aggregateCandles(candles: MarketCandle[], bucketSeconds: number): MarketCandle[] {
+  if (candles.length === 0 || bucketSeconds <= 0) return candles;
+  const grouped = new Map<number, MarketCandle>();
+
+  for (const candle of candles) {
+    if (!isValidCandle(candle)) continue;
+    const bucket = Math.floor(candle.time / bucketSeconds) * bucketSeconds;
+    const existing = grouped.get(bucket);
+    if (existing) {
+      existing.high = Math.max(existing.high, candle.high);
+      existing.low = Math.min(existing.low, candle.low);
+      existing.close = candle.close;
+      existing.volume += candle.volume;
+    } else {
+      grouped.set(bucket, { ...candle, time: bucket });
+    }
+  }
+
+  return [...grouped.values()].sort((left, right) => left.time - right.time);
+}
 
 export const CRYPTO_PAIRS = [
   'BTCUSDT',

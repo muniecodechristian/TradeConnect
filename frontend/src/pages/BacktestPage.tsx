@@ -42,12 +42,9 @@ import {
 import { useTranslation } from 'react-i18next';
 import { api, publicApi } from '../lib/api';
 import {
-  ALL_PAIRS,
-  CRYPTO_PAIRS,
   DEFAULT_BAR_SPACING,
   FIB_LEVELS,
   FINNHUB_PAIRS,
-  FOREX_PAIRS,
   HISTORY_PAGE_SIZE_CRYPTO,
   HISTORY_PAGE_SIZE_FINNHUB,
   HISTORY_PREFETCH_THRESHOLD,
@@ -56,11 +53,11 @@ import {
   MAX_BRUSH_POINTS,
   MAX_DRAWINGS,
   MAX_TEXT_LENGTH,
-  METAL_PAIRS,
   NORMAL_VISIBLE_BARS,
   SAFE_EMOJIS,
   TIMEFRAMES,
   TIMEFRAME_SECONDS,
+  aggregateCandles,
   findNearestCandle,
   formatDurationSeconds,
   formatMarketPrice,
@@ -80,14 +77,6 @@ import {
 } from '../lib/backtestChartHelpers';
 import { BacktestAssetBadge } from '../components/BacktestAssetBadge';
 import type { BacktestSessionDto } from '../components/BacktestSessionModal';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-} from '../components/ui/select';
 
 type TradeSide = 'buy' | 'sell';
 type OrderType = 'market' | 'limit';
@@ -203,21 +192,36 @@ async function fetchCandleRange(
   const safeTo = Math.floor(to);
   if (safeFrom > safeTo) return [];
 
+  // 10m and 30m are aggregated cleanly from 5m and 15m so both Binance & Finnhub work reliably
+  const sourceTimeframe: MarketTimeframe =
+    timeframe === '10m' ? '5m' : timeframe === '30m' ? '15m' : timeframe;
+  const targetBucketSeconds =
+    timeframe === '10m' || timeframe === '30m' ? TIMEFRAME_SECONDS[timeframe] : 0;
+
+  let rawCandles: MarketCandle[];
   try {
     const { data } = await publicApi.get<MarketCandlesResponse>('/market/candles', {
-      params: { symbol, timeframe, from: safeFrom, to: safeTo },
+      params: { symbol, timeframe: sourceTimeframe, from: safeFrom, to: safeTo },
       signal,
     });
     const normalized = Array.isArray(data.candles)
       ? data.candles.filter(isValidCandle).sort((left, right) => left.time - right.time)
       : [];
-    if (normalized.length > 0) return normalized;
-    if (FINNHUB_PAIRS.has(symbol)) return [];
-    return await fetchBinanceCandles(symbol, timeframe, safeFrom, safeTo, signal);
+    if (normalized.length > 0) {
+      rawCandles = normalized;
+    } else if (FINNHUB_PAIRS.has(symbol)) {
+      rawCandles = [];
+    } else {
+      rawCandles = await fetchBinanceCandles(symbol, sourceTimeframe, safeFrom, safeTo, signal);
+    }
   } catch (marketApiError) {
     if (signal.aborted || FINNHUB_PAIRS.has(symbol)) throw marketApiError;
-    return await fetchBinanceCandles(symbol, timeframe, safeFrom, safeTo, signal);
+    rawCandles = await fetchBinanceCandles(symbol, sourceTimeframe, safeFrom, safeTo, signal);
   }
+
+  return targetBucketSeconds > 0
+    ? aggregateCandles(rawCandles, targetBucketSeconds)
+    : rawCandles;
 }
 
 function toUnixSeconds(time: Time | null): number | null {
@@ -1376,16 +1380,6 @@ export default function BacktestPage() {
     );
   }
 
-  function applySymbol(value: string) {
-    const nextSymbol = value.trim().toUpperCase();
-    if (!isValidSymbol(nextSymbol)) {
-      setError(t('backtest.invalidSymbol'));
-      return;
-    }
-    setSymbol(nextSymbol);
-    setError('');
-  }
-
   function handleSelectRange(range: string) {
     setSelectedRange(range);
     setRangeRequest((prev) => ({ range, seq: (prev?.seq ?? 0) + 1 }));
@@ -1883,68 +1877,10 @@ export default function BacktestPage() {
           <div style={tvStyles.chartLegendRow}>
             <div style={tvStyles.legendLeft}>
               <div style={tvStyles.legendTitleLine}>
-                <Select onValueChange={applySymbol} value={symbol}>
-                  <SelectTrigger
-                    aria-label={t('backtest.choosePair')}
-                    style={{
-                      ...tvStyles.legendAssetTrigger,
-                      color: textColor,
-                      backgroundColor: isDark ? 'rgba(19, 23, 34, 0.72)' : 'rgba(255, 255, 255, 0.85)',
-                      borderColor,
-                    }}
-                  >
-                    <span style={tvStyles.assetTriggerInner}>
-                      <BacktestAssetBadge symbol={symbol} size={20} />
-                      <strong>{symbol}</strong>
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent align="start">
-                    {!ALL_PAIRS.includes(symbol) && (
-                      <SelectGroup>
-                        <SelectLabel>{t('backtest.custom')}</SelectLabel>
-                        <SelectItem value={symbol}>
-                          <span style={tvStyles.assetOptionRow}>
-                            <BacktestAssetBadge symbol={symbol} size={18} />
-                            <span>{symbol}</span>
-                          </span>
-                        </SelectItem>
-                      </SelectGroup>
-                    )}
-                    <SelectGroup>
-                      <SelectLabel>{t('backtest.crypto')}</SelectLabel>
-                      {CRYPTO_PAIRS.map((pair) => (
-                        <SelectItem value={pair} key={pair}>
-                          <span style={tvStyles.assetOptionRow}>
-                            <BacktestAssetBadge symbol={pair} size={18} />
-                            <span>{pair}</span>
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                    <SelectGroup>
-                      <SelectLabel>{t('backtest.forex')}</SelectLabel>
-                      {FOREX_PAIRS.map((pair) => (
-                        <SelectItem value={pair} key={pair}>
-                          <span style={tvStyles.assetOptionRow}>
-                            <BacktestAssetBadge symbol={pair} size={18} />
-                            <span>{pair}</span>
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                    <SelectGroup>
-                      <SelectLabel>{t('backtest.metals')}</SelectLabel>
-                      {METAL_PAIRS.map((pair) => (
-                        <SelectItem value={pair} key={pair}>
-                          <span style={tvStyles.assetOptionRow}>
-                            <BacktestAssetBadge symbol={pair} size={18} />
-                            <span>{pair}</span>
-                          </span>
-                        </SelectItem>
-                      ))}
-                    </SelectGroup>
-                  </SelectContent>
-                </Select>
+                <span style={tvStyles.assetTriggerInner}>
+                  <BacktestAssetBadge symbol={symbol} size={20} />
+                  <strong style={{ color: textColor }}>{symbol}</strong>
+                </span>
                 <div style={{ display: 'inline-flex', alignItems: 'center', gap: 2, pointerEvents: 'auto' }}>
                   {TIMEFRAMES.map((tf) => (
                     <button
