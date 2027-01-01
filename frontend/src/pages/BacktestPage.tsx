@@ -14,6 +14,7 @@ import {
   Minus,
   Pause,
   Play,
+  Plus,
   RotateCcw,
   Ruler,
   Sigma,
@@ -1128,10 +1129,89 @@ function CandleChart({
         </div>
       )}
 
-      <div style={tvStyles.replayWatermark} aria-hidden="true">
-        <SkipForward size={36} strokeWidth={1.5} />
-        <span>Replay</span>
-      </div>
+      {/* Native TradingView-style zoom controls */}
+      {!loading && candles.length > 0 && (
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 34,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 18,
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 2,
+            padding: '2px 4px',
+            borderRadius: 6,
+            backgroundColor: theme === 'dark' ? 'rgba(30, 34, 45, 0.88)' : 'rgba(255, 255, 255, 0.92)',
+            border: `1px solid ${theme === 'dark' ? '#2a2e39' : '#e0e3eb'}`,
+            boxShadow: '0 2px 8px rgba(0,0,0,0.18)',
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Zoom arrière"
+            title="Zoom arrière"
+            onClick={() => {
+              if (!chartElement.current) return;
+              const rect = chartElement.current.getBoundingClientRect();
+              zoomAtCoordinate(rect.left + rect.width / 2, rect.left, 1.38);
+            }}
+            style={{
+              ...tvStyles.iconBtn,
+              color: theme === 'dark' ? '#d1d4dc' : '#131722',
+              width: 24,
+              height: 24,
+              padding: 0,
+            }}
+          >
+            <Minus size={14} />
+          </button>
+          <button
+            type="button"
+            aria-label="Zoom avant"
+            title="Zoom avant"
+            onClick={() => {
+              if (!chartElement.current) return;
+              const rect = chartElement.current.getBoundingClientRect();
+              zoomAtCoordinate(rect.left + rect.width / 2, rect.left, 0.72);
+            }}
+            style={{
+              ...tvStyles.iconBtn,
+              color: theme === 'dark' ? '#d1d4dc' : '#131722',
+              width: 24,
+              height: 24,
+              padding: 0,
+            }}
+          >
+            <Plus size={14} />
+          </button>
+          <button
+            type="button"
+            aria-label="Réinitialiser le zoom"
+            title="Réinitialiser le zoom"
+            onClick={() => {
+              if (!chartState || candles.length === 0) return;
+              const lastIndex = candles.length - 1;
+              const visibleRange =
+                candles.length < NORMAL_VISIBLE_BARS
+                  ? { from: -2, to: NORMAL_VISIBLE_BARS - 2 }
+                  : { from: lastIndex - NORMAL_VISIBLE_BARS + 8, to: lastIndex + 8 };
+              chartState.chart.timeScale().applyOptions({ barSpacing: DEFAULT_BAR_SPACING, rightOffset: 8 });
+              chartState.chart.timeScale().setVisibleLogicalRange(visibleRange);
+            }}
+            style={{
+              ...tvStyles.iconBtn,
+              color: theme === 'dark' ? '#d1d4dc' : '#131722',
+              width: 24,
+              height: 24,
+              padding: 0,
+            }}
+          >
+            <RotateCcw size={12} />
+          </button>
+        </div>
+      )}
       {loading && <div style={tvStyles.overlayState}>{t('backtest.marketDataLoading')}</div>}
       {error && (
         <div style={{ ...tvStyles.overlayState, color: '#f23645' }}>
@@ -1907,6 +1987,27 @@ export default function BacktestPage() {
           >
             <SkipForward size={14} />
           </button>
+
+          {candles.length > 0 && (
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0, candles.length - 1)}
+              value={Math.min(replayIndex, Math.max(0, candles.length - 1))}
+              onChange={(event) => {
+                setIsReplayPlaying(false);
+                setReplayIndex(Number(event.target.value));
+              }}
+              aria-label="Progression de la session"
+              title="Glisser pour avancer ou reculer dans la session"
+              style={{
+                width: 110,
+                height: 4,
+                accentColor: '#2962ff',
+                cursor: 'pointer',
+              }}
+            />
+          )}
 
           <span style={{ ...tvStyles.replayCounter, color: isAtReplayEnd ? '#f59e0b' : mutedColor }}>
             {replayIndex + 1}/{candles.length} · {orders.length} ordres{isAtReplayEnd ? ' · Fin' : ''}
