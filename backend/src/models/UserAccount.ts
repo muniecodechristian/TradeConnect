@@ -2,7 +2,9 @@ import { InsufficientCreditsError } from '../utils/errors/InsufficientCreditsErr
 
 export interface UserProps {
   id?: string;
+  betterAuthId?: string;
   clerkId?: string;
+  role?: 'user' | 'admin';
   email: string;
   displayName: string;
   passwordHash?: string;
@@ -15,7 +17,9 @@ export interface UserProps {
 
 export class UserAccount {
   private readonly _id?: string;
+  private readonly _betterAuthId?: string;
   private readonly _clerkId?: string;
+  private _role: 'user' | 'admin';
   private _email: string;
   private _displayName: string;
   private _passwordHash?: string;
@@ -27,7 +31,9 @@ export class UserAccount {
 
   constructor(props: UserProps) {
     this._id = props.id;
+    this._betterAuthId = props.betterAuthId;
     this._clerkId = props.clerkId;
+    this._role = props.role || 'user';
     this._email = props.email.toLowerCase().trim();
     this._displayName = props.displayName.trim();
     this._passwordHash = props.passwordHash;
@@ -42,8 +48,16 @@ export class UserAccount {
     return this._id;
   }
 
+  public get betterAuthId(): string | undefined {
+    return this._betterAuthId;
+  }
+
   public get clerkId(): string | undefined {
     return this._clerkId;
+  }
+
+  public get role(): 'user' | 'admin' {
+    return this._role;
   }
 
   public get email(): string {

@@ -10,7 +10,9 @@ export class MongoUserRepository implements UserRepository {
   private toModel(doc: IUserDocument): UserAccount {
     return new UserAccount({
       id: doc._id.toString(),
+      betterAuthId: doc.betterAuthId,
       clerkId: doc.clerkId,
+      role: doc.role,
       email: doc.email,
       displayName: doc.displayName,
       passwordHash: doc.passwordHash,
@@ -26,7 +28,9 @@ export class MongoUserRepository implements UserRepository {
     const created = await UserModel.create({
       email: user.email,
       displayName: user.displayName,
+      betterAuthId: user.betterAuthId,
       clerkId: user.clerkId,
+      role: user.role ?? 'user',
       passwordHash: user.passwordHash,
       credits: user.credits,
       plan: user.plan,
@@ -44,6 +48,29 @@ export class MongoUserRepository implements UserRepository {
 
   public async findByEmail(email: string): Promise<UserAccount | null> {
     const doc = await UserModel.findOne({ email: email.toLowerCase().trim() });
+    return doc ? this.toModel(doc) : null;
+  }
+
+  public async findByBetterAuthId(betterAuthId: string): Promise<UserAccount | null> {
+    const doc = await UserModel.findOne({ betterAuthId });
+    return doc ? this.toModel(doc) : null;
+  }
+
+  public async linkBetterAuthId(
+    id: string,
+    betterAuthId: string,
+    displayName: string,
+  ): Promise<UserAccount | null> {
+    if (!Types.ObjectId.isValid(id)) return null;
+
+    const doc = await UserModel.findOneAndUpdate(
+      {
+        _id: new Types.ObjectId(id),
+        $or: [{ betterAuthId: { $exists: false } }, { betterAuthId: null }],
+      },
+      { $set: { betterAuthId, displayName } },
+      { new: true, runValidators: true },
+    );
     return doc ? this.toModel(doc) : null;
   }
 

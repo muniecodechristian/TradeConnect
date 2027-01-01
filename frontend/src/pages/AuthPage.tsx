@@ -1,49 +1,9 @@
 import { Activity, ArrowLeft, BarChart3, Brain, ShieldCheck } from 'lucide-react';
-import { SignIn, SignUp } from '@clerk/react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import TradingBackground from '../components/TradingBackground';
 import { LanguageSelector } from '../components/LanguageSelector';
-import { LocalAuthForm } from '../components/LocalAuthForm';
-import { isClerkAuthEnabled } from '../lib/authMode';
-
-const authAppearance = {
-  variables: {
-    colorPrimary: '#f5f5f2',
-    colorBackground: '#08090b',
-    colorText: '#f1f2ef',
-    colorTextSecondary: '#a2a59f',
-    colorInputBackground: '#191b1d',
-    colorInputText: '#f1f2ef',
-    colorNeutral: '#f1f2ef',
-    borderRadius: '8px',
-    fontFamily: '"Geist Variable", ui-sans-serif, system-ui, sans-serif',
-    fontSize: '13px',
-  },
-  elements: {
-    rootBox: 'auth-clerk-root',
-    card: 'auth-clerk-card',
-    headerTitle: 'auth-clerk-title',
-    headerSubtitle: 'auth-clerk-subtitle',
-    socialButtonsBlockButton: 'auth-clerk-social-button',
-    socialButtonsBlockButtonText: 'auth-clerk-social-text',
-    dividerLine: 'auth-clerk-divider-line',
-    dividerText: 'auth-clerk-divider-text',
-    formFieldLabel: 'auth-clerk-label',
-    formFieldInput: 'auth-clerk-input',
-    formFieldInputShowPasswordButton: 'auth-clerk-password-toggle',
-    formButtonPrimary: 'auth-clerk-submit',
-    footerActionText: 'auth-clerk-footer-text',
-    footerActionLink: 'auth-clerk-footer-link',
-    footer: 'auth-clerk-footer',
-    identityPreviewText: 'auth-clerk-identity',
-    formFieldSuccessText: 'auth-clerk-success',
-    formFieldErrorText: 'auth-clerk-error',
-    alertText: 'auth-clerk-error',
-    otpCodeFieldInput: 'auth-clerk-input',
-    formResendCodeLink: 'auth-clerk-footer-link',
-  },
-};
+import { BetterAuthForm } from '../components/BetterAuthForm';
 
 const onboardingSteps = [
   { icon: ShieldCheck, titleKey: 'auth.stepAccount', detailKey: 'auth.stepSecure' },
@@ -94,27 +54,7 @@ export function AuthPage() {
             <p>{isRegister ? t('auth.registerPrompt') : t('auth.loginPrompt')}</p>
           </div>
           <div className="auth-clerk-widget">
-            {!isClerkAuthEnabled ? (
-              <LocalAuthForm isRegister={isRegister} />
-            ) : isRegister ? (
-              <SignUp
-                appearance={authAppearance}
-                fallbackRedirectUrl="/dashboard"
-                forceRedirectUrl="/dashboard"
-                path="/register"
-                routing="path"
-                signInUrl="/login"
-              />
-            ) : (
-              <SignIn
-                appearance={authAppearance}
-                fallbackRedirectUrl="/dashboard"
-                forceRedirectUrl="/dashboard"
-                path="/login"
-                routing="path"
-                signUpUrl="/register"
-              />
-            )}
+            <BetterAuthForm isRegister={isRegister} />
           </div>
           <div className="auth-account-switch">
             <span>{isRegister ? t('auth.alreadyHaveAccount') : t('auth.noAccount')}</span>

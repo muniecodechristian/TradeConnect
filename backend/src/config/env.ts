@@ -5,8 +5,10 @@ dotenv.config();
 export const env = {
   port: Number(process.env.PORT ?? 5000),
   mongoUri: process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/tradeconnect',
-  authProvider: (process.env.AUTH_PROVIDER === 'clerk' ? 'clerk' : 'local') as 'local' | 'clerk',
-  jwtSecret: process.env.JWT_SECRET,
+  betterAuthSecret: process.env.BETTER_AUTH_SECRET?.trim() || '',
+  betterAuthUrl: process.env.BETTER_AUTH_URL?.trim() || `http://localhost:${Number(process.env.PORT ?? 5000)}`,
+  googleClientId: process.env.GOOGLE_CLIENT_ID?.trim() || '',
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET?.trim() || '',
   redisEnabled: false,
   redisUrl: '',
   rabbitMqUrl: process.env.RABBITMQ_URL || 'amqp://127.0.0.1:5672',
@@ -25,7 +27,7 @@ export const env = {
   investorPasswordEncryptionKey: process.env.INVESTOR_PASSWORD_ENCRYPTION_KEY,
 };
 
-export const hasClerkConfiguration = Boolean(env.clerkSecretKey && env.clerkPublishableKey);
+export const hasGoogleOAuthConfiguration = Boolean(env.googleClientId && env.googleClientSecret);
 export const guestAssistantPreviewEnabled = process.env.ENABLE_GUEST_ASSISTANT_PREVIEW === undefined
   ? process.env.NODE_ENV !== 'production'
   : process.env.ENABLE_GUEST_ASSISTANT_PREVIEW === 'true';
@@ -36,9 +38,6 @@ if (!Number.isInteger(env.port) || env.port < 1 || env.port > 65535) {
 
 if (guestAssistantPreviewEnabled && process.env.NODE_ENV === 'production') {
   throw new Error('ENABLE_GUEST_ASSISTANT_PREVIEW cannot be enabled in production.');
-}
-if (!hasClerkConfiguration && !guestAssistantPreviewEnabled) {
-  throw new Error('CLERK_SECRET_KEY and CLERK_PUBLISHABLE_KEY must be configured before starting the API.');
 }
 if (env.clerkAuthorizedParties.includes('*')) {
   throw new Error('CLERK_AUTHORIZED_PARTIES must contain explicit trusted origins, not a wildcard.');

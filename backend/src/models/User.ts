@@ -2,7 +2,9 @@ import { Schema, model, Document } from 'mongoose';
 
 export interface IUserDocument extends Document {
   email: string;
+  betterAuthId?: string;
   clerkId?: string;
+  role?: 'user' | 'admin';
   webhookSecretEncrypted?: string;
   webhookSecretIv?: string;
   webhookSecretAuthTag?: string;
@@ -25,7 +27,9 @@ const userSchema = new Schema<IUserDocument>(
       lowercase: true,
       maxlength: 254,
     },
+    betterAuthId: { type: String, unique: true, sparse: true, trim: true, maxlength: 255 },
     clerkId: { type: String, unique: true, sparse: true, trim: true, maxlength: 255 },
+    role: { type: String, enum: ['user', 'admin'], default: 'user' },
     webhookSecretEncrypted: { type: String, select: false },
     webhookSecretIv: { type: String, select: false },
     webhookSecretAuthTag: { type: String, select: false },

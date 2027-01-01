@@ -1,8 +1,8 @@
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
-import { clerkMiddleware } from '@clerk/express';
-import { env, hasClerkConfiguration } from './config/env';
+import { getBetterAuthBundle } from './config/auth';
+import { env } from './config/env';
 import routes from './routes/index';
 import { errorHandler } from './middlewares/errorHandler';
 import { requestLogger } from './middlewares/logger';
@@ -10,6 +10,9 @@ import { apiLimiter } from './middlewares/rateLimiter';
 import { rabbitMQClient } from './messaging/RabbitMQClient';
 
 const app = express();
+
+// Trust first reverse proxy (Render/Vercel/Nginx) so rate limiting & secure cookies use real client IP/protocol.
+app.set('trust proxy', 1);
 
 // Security middlewares
 app.use(helmet());
@@ -19,13 +22,21 @@ app.use(
     credentials: true,
   }),
 );
-if (env.authProvider === 'clerk' && hasClerkConfiguration) {
-  app.use(clerkMiddleware({
-    publishableKey: env.clerkPublishableKey,
-    secretKey: env.clerkSecretKey,
-    authorizedParties: [env.frontendUrl, ...env.clerkAuthorizedParties],
-  }));
-}
+
+// Mount Better Auth handler BEFORE express.json() so it reads the raw request body stream.
+// Custom TradeConnect endpoints (/api/auth/me, /api/auth/webhook-secret) pass through to Express routes.
+const CUSTOM_AUTH_PATHS = new Set(['/api/auth/me', '/api/auth/webhook-secret']);
+app.all('/api/auth/*', (req, res, next) => {
+  const pathOnly = req.originalUrl.split('?')[0];
+  if (CUSTOM_AUTH_PATHS.has(pathOnly)) {
+    next();
+    return;
+  }
+
+  void getBetterAuthBundle()
+    .then(({ handler }) => handler(req, res))
+    .catch(next);
+});
 
 app.use(
   '/api/webhooks/metatrader',

@@ -1,6 +1,6 @@
 import app from './app';
 import { connectToDatabase } from './config/database';
-import { env, hasClerkConfiguration } from './config/env';
+import { env } from './config/env';
 import { rabbitMQClient } from './messaging/RabbitMQClient';
 import { tradeIngestionConsumer } from './messaging/consumers/TradeIngestionConsumer';
 import { aiAnalysisConsumer } from './messaging/consumers/AiAnalysisConsumer';
@@ -8,9 +8,7 @@ import { logger } from './middlewares/logger';
 
 async function startServer(): Promise<void> {
   // 1. Primary Database
-  if (hasClerkConfiguration) {
-    await connectToDatabase();
-  }
+  await connectToDatabase();
 
   // 2. Redis deliberately disabled for this deploy test.
   logger.warn('[INIT] Redis is intentionally disabled. Running in memory-only mode.');

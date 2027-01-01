@@ -1,10 +1,8 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { GlobalSidebar } from './components/GlobalSidebar';
-import { LanguageSelector } from './components/LanguageSelector';
 import { PageLoadingSkeleton } from './components/PageLoadingSkeleton';
-import { isClerkAuthEnabled } from './lib/authMode';
 import { useAuthStore } from './store/useAuthStore';
 
 const AuthPage = lazy(() => import('./pages/AuthPage').then((module) => ({ default: module.AuthPage })));
@@ -93,26 +91,7 @@ function DashboardRoute() {
 }
 
 function AuthenticationRoute() {
-  const isRegister = useLocation().pathname.startsWith('/register');
-  const { t } = useTranslation();
-
-  if (!isClerkAuthEnabled || import.meta.env.VITE_CLERK_PUBLISHABLE_KEY) {
-    return <AuthPage />;
-  }
-
-  return (
-      <main className="auth-page-container">
-        <section className="auth-setup-notice">
-          <LanguageSelector />
-          <span>{isRegister ? t('auth.register') : t('auth.login')}</span>
-          <h1>{isRegister ? t('auth.createAccount') : t('auth.signIn')} TradeConnect.</h1>
-          <p>
-            {t('auth.clerkUnconfigured')} <code>VITE_CLERK_PUBLISHABLE_KEY</code>
-          </p>
-          <a href="/">{t('auth.back')}</a>
-        </section>
-      </main>
-  );
+  return <AuthPage />;
 }
 
 function ProtectedBrokerPage() {

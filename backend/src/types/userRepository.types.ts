@@ -10,6 +10,12 @@ export interface UserRepository {
   save(user: UserAccount): Promise<UserAccount>;
   findById(id: string): Promise<UserAccount | null>;
   findByEmail(email: string): Promise<UserAccount | null>;
+  findByBetterAuthId(betterAuthId: string): Promise<UserAccount | null>;
+  linkBetterAuthId(
+    id: string,
+    betterAuthId: string,
+    displayName: string,
+  ): Promise<UserAccount | null>;
   findByClerkId(clerkId: string): Promise<UserAccount | null>;
   linkClerkId(id: string, clerkId: string, displayName: string): Promise<UserAccount | null>;
   syncClerkProfile(
