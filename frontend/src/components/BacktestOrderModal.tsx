@@ -108,20 +108,20 @@ export function BacktestOrderModal({
   ): OrderSide | null {
     const tpVal = nextTpEnabled && nextTpRaw.trim() !== '' ? Number(nextTpRaw) : NaN;
     const slVal = nextSlEnabled && nextSlRaw.trim() !== '' ? Number(nextSlRaw) : NaN;
+    const hasTp = Number.isFinite(tpVal) && tpVal > 0;
+    const hasSl = Number.isFinite(slVal) && slVal > 0;
 
-    const tpSide: OrderSide | null =
-      Number.isFinite(tpVal) && tpVal > 0 && tpVal !== refPrice
-        ? (tpVal > refPrice ? 'buy' : 'sell')
-        : null;
-    const slSide: OrderSide | null =
-      Number.isFinite(slVal) && slVal > 0 && slVal !== refPrice
-        ? (slVal < refPrice ? 'buy' : 'sell')
-        : null;
-
-    if (tpSide && slSide) {
-      return tpSide === slSide ? tpSide : null;
+    // Primary rule: when both TP and SL are set, SL > TP means SELL, TP > SL means BUY.
+    if (hasTp && hasSl && tpVal !== slVal) {
+      return slVal > tpVal ? 'sell' : 'buy';
     }
-    return tpSide ?? slSide;
+    if (hasTp && tpVal !== refPrice) {
+      return tpVal > refPrice ? 'buy' : 'sell';
+    }
+    if (hasSl && slVal !== refPrice) {
+      return slVal < refPrice ? 'buy' : 'sell';
+    }
+    return null;
   }
 
   function handleTpInputChange(nextValue: string) {
@@ -192,16 +192,14 @@ export function BacktestOrderModal({
       stopLoss = parsedSl;
     }
 
-    // Automatically determine final side from TP/SL instead of throwing a side-mismatch error.
+    // Automatically determine final side from SL vs TP (no mismatch error).
     let finalSide: OrderSide = side;
     if (takeProfit !== undefined && stopLoss !== undefined) {
-      const tpSide: OrderSide = takeProfit > submitEntry ? 'buy' : 'sell';
-      const slSide: OrderSide = stopLoss < submitEntry ? 'buy' : 'sell';
-      if (tpSide !== slSide) {
-        setError('Le TP et le SL sont contradictoires par rapport au prix d’entrée.');
+      if (stopLoss === takeProfit) {
+        setError('Le TP et le SL ne peuvent pas être identiques.');
         return;
       }
-      finalSide = tpSide;
+      finalSide = stopLoss > takeProfit ? 'sell' : 'buy';
     } else if (takeProfit !== undefined) {
       finalSide = takeProfit > submitEntry ? 'buy' : 'sell';
     } else if (stopLoss !== undefined) {
