@@ -4,14 +4,17 @@ import axios from 'axios';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
+  ArrowUpRight,
   ChevronDown,
   ChevronUp,
   Crosshair,
   FastForward,
+  LineChart,
   Lock,
   Magnet,
   Maximize2,
   Minus,
+  MoveVertical,
   Pause,
   Play,
   Plus,
@@ -23,6 +26,7 @@ import {
   Sparkles,
   Square,
   Trash2,
+  TrendingDown,
   TrendingUp,
   Type,
   Unlock,
@@ -34,6 +38,7 @@ import {
   ColorType,
   createChart,
   HistogramSeries,
+  LineSeries,
   type IChartApi,
   type ISeriesApi,
   type LogicalRange,
@@ -82,6 +87,14 @@ import {
   type OrderTicketSubmitPayload,
 } from '../components/BacktestOrderModal';
 import { BacktestStatsSheet } from '../components/BacktestStatsSheet';
+import { BacktestIndicatorsModal } from '../components/BacktestIndicatorsModal';
+import {
+  computeBollingerBands,
+  computeEMA,
+  computeSMA,
+  computeVWAP,
+  type IndicatorId,
+} from '../lib/backtestIndicators';
 import type { BacktestSessionDto } from '../components/BacktestSessionModal';
 import { useAuthStore } from '../store/useAuthStore';
 import {
@@ -285,6 +298,7 @@ function CandleChart({
   onUpdatePositionLevel,
   onInitPositionExits,
   onClosePosition,
+  activeIndicators,
 }: {
   symbol: string;
   timeframe: MarketTimeframe;
@@ -310,6 +324,7 @@ function CandleChart({
   onUpdatePositionLevel: (positionId: number, field: 'stopLoss' | 'takeProfit', price: number) => void;
   onInitPositionExits: (positionId: number) => void;
   onClosePosition: (positionId: number) => void;
+  activeIndicators: IndicatorId[];
 }) {
   const { t } = useTranslation();
   const chartElement = useRef<HTMLDivElement>(null);
@@ -335,6 +350,68 @@ function CandleChart({
   const candlesRef = useRef(candles);
   candlesRef.current = candles;
   const textInputRef = useRef<HTMLInputElement>(null);
+  const indicatorSeriesRef = useRef<Array<ISeriesApi<'Line'>>>([]);
+
+  // Render active TradingView-style technical indicators (EMA, SMA, Bollinger Bands, VWAP)
+  useEffect(() => {
+    if (!chartState) return;
+    const { chart } = chartState;
+
+    // Remove previous indicator series cleanly
+    for (const series of indicatorSeriesRef.current) {
+      try {
+        chart.removeSeries(series);
+      } catch {
+        // Ignore if chart was already disposed
+      }
+    }
+    indicatorSeriesRef.current = [];
+
+    if (loading || candles.length === 0 || activeIndicators.length === 0) return;
+
+    const addLine = (
+      data: Array<{ time: number; value: number }>,
+      color: string,
+      lineWidth: 1 | 2 | 3 | 4 = 1,
+      lineStyle: 0 | 1 | 2 = 0,
+    ) => {
+      if (data.length === 0) return;
+      const series = chart.addSeries(LineSeries, {
+        color,
+        lineWidth,
+        lineStyle,
+        priceLineVisible: false,
+        lastValueVisible: false,
+      });
+      series.setData(data.map((pt) => ({ time: pt.time as UTCTimestamp, value: pt.value })));
+      indicatorSeriesRef.current.push(series);
+    };
+
+    for (const id of activeIndicators) {
+      if (id === 'ema20') addLine(computeEMA(candles, 20), '#2962ff', 2);
+      else if (id === 'ema50') addLine(computeEMA(candles, 50), '#f59e0b', 2);
+      else if (id === 'ema200') addLine(computeEMA(candles, 200), '#a855f7', 2);
+      else if (id === 'sma20') addLine(computeSMA(candles, 20), '#06b6d4', 1);
+      else if (id === 'vwap') addLine(computeVWAP(candles), '#ec4899', 2);
+      else if (id === 'bb20') {
+        const bb = computeBollingerBands(candles, 20, 2);
+        addLine(bb.upper, 'rgba(99, 102, 241, 0.85)', 1, 2);
+        addLine(bb.middle, 'rgba(99, 102, 241, 0.6)', 1, 0);
+        addLine(bb.lower, 'rgba(99, 102, 241, 0.85)', 1, 2);
+      }
+    }
+
+    return () => {
+      for (const series of indicatorSeriesRef.current) {
+        try {
+          chart.removeSeries(series);
+        } catch {
+          // Ignore if chart was already disposed
+        }
+      }
+      indicatorSeriesRef.current = [];
+    };
+  }, [activeIndicators, candles, chartState, loading]);
 
   useEffect(() => {
     if (!chartElement.current) return;
@@ -585,8 +662,8 @@ function CandleChart({
     if (!point) return;
     event.preventDefault();
 
-    if (drawingTool === 'horizontal') {
-      commitDrawing({ tool: 'horizontal', start: point, end: point });
+    if (drawingTool === 'horizontal' || drawingTool === 'vertical') {
+      commitDrawing({ tool: drawingTool, start: point, end: point });
       return;
     }
 
@@ -678,7 +755,17 @@ function CandleChart({
   }
 
   const draftDrawings: ChartDrawing[] = [...drawings];
-  if (draftStart && draftEnd && (drawingTool === 'trendline' || drawingTool === 'fibonacci' || drawingTool === 'measure')) {
+  if (
+    draftStart
+    && draftEnd
+    && (drawingTool === 'trendline'
+      || drawingTool === 'ray'
+      || drawingTool === 'fibonacci'
+      || drawingTool === 'rectangle'
+      || drawingTool === 'longPosition'
+      || drawingTool === 'shortPosition'
+      || drawingTool === 'measure')
+  ) {
     draftDrawings.push({
       id: -1,
       tool: drawingTool,
@@ -725,6 +812,23 @@ function CandleChart({
       );
     }
 
+    if (drawing.tool === 'vertical') {
+      const vx = chart.timeScale().timeToCoordinate(drawing.start.time as UTCTimestamp);
+      if (vx === null) return null;
+      return (
+        <line
+          key={drawing.id}
+          x1={Number(vx)}
+          y1={0}
+          x2={Number(vx)}
+          y2={plotSize.height}
+          stroke={stroke}
+          strokeWidth={1.3}
+          strokeDasharray="4 3"
+        />
+      );
+    }
+
     const x1Value =
       drawing.tool === 'horizontal'
         ? 0
@@ -745,6 +849,89 @@ function CandleChart({
     const x2 = Number(x2Value);
     const y1 = Number(y1Value);
     const y2 = Number(y2Value);
+
+    if (drawing.tool === 'ray') {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const endX = dx === 0 ? x1 : plotSize.width;
+      const endY = dx === 0 ? y2 : y1 + ((plotSize.width - x1) * dy) / dx;
+      return (
+        <g key={drawing.id} stroke={stroke} fill={stroke} strokeWidth={1.4}>
+          <line x1={x1} y1={y1} x2={endX} y2={endY} />
+          <circle cx={x1} cy={y1} r={3} />
+          <circle cx={x2} cy={y2} r={3} />
+        </g>
+      );
+    }
+
+    if (drawing.tool === 'rectangle') {
+      const left = Math.min(x1, x2);
+      const top = Math.min(y1, y2);
+      const width = Math.max(2, Math.abs(x2 - x1));
+      const height = Math.max(2, Math.abs(y2 - y1));
+      return (
+        <g key={drawing.id}>
+          <rect
+            x={left}
+            y={top}
+            width={width}
+            height={height}
+            fill="rgba(41, 98, 255, 0.14)"
+            stroke={stroke}
+            strokeWidth={1.2}
+          />
+          <circle cx={x1} cy={y1} r={3} fill={stroke} />
+          <circle cx={x2} cy={y2} r={3} fill={stroke} />
+        </g>
+      );
+    }
+
+    if (drawing.tool === 'longPosition' || drawing.tool === 'shortPosition') {
+      const isLong = drawing.tool === 'longPosition';
+      const left = Math.min(x1, x2);
+      const width = Math.max(48, Math.abs(x2 - x1));
+      const entryPrice = drawing.start.price;
+      const targetPrice = drawing.end.price;
+      const rewardDistance = Math.abs(targetPrice - entryPrice);
+      const riskDistance = rewardDistance > 0 ? rewardDistance * 0.5 : entryPrice * 0.005;
+      const stopPrice = isLong ? entryPrice - riskDistance : entryPrice + riskDistance;
+      const stopYRaw = candleSeries.priceToCoordinate(stopPrice);
+      const stopY = stopYRaw !== null ? Number(stopYRaw) : y1 + (isLong ? 32 : -32);
+
+      const tpTop = Math.min(y1, y2);
+      const tpHeight = Math.max(4, Math.abs(y2 - y1));
+      const slTop = Math.min(y1, stopY);
+      const slHeight = Math.max(4, Math.abs(stopY - y1));
+      const rr = riskDistance > 0 ? rewardDistance / riskDistance : 0;
+
+      return (
+        <g key={drawing.id}>
+          <rect
+            x={left}
+            y={tpTop}
+            width={width}
+            height={tpHeight}
+            fill="rgba(34, 171, 148, 0.22)"
+            stroke="#22ab94"
+            strokeWidth={1}
+          />
+          <rect
+            x={left}
+            y={slTop}
+            width={width}
+            height={slHeight}
+            fill="rgba(242, 54, 69, 0.22)"
+            stroke="#f23645"
+            strokeWidth={1}
+          />
+          <line x1={left} y1={y1} x2={left + width} y2={y1} stroke="#2962ff" strokeWidth={1.5} />
+          <rect x={left + 4} y={y1 - 10} width={76} height={18} rx={3} fill="#2962ff" />
+          <text x={left + 9} y={y1 + 2.5} fontSize={10} fontWeight={700} fill="#ffffff">
+            {`${isLong ? 'LONG' : 'SHORT'} 1:${rr.toFixed(1)}`}
+          </text>
+        </g>
+      );
+    }
 
     if (drawing.tool === 'text' && drawing.text) {
       const label = sanitizeAnnotationText(drawing.text);
@@ -1287,6 +1474,8 @@ export default function BacktestPage() {
   const [showFloatingDrawBar, setShowFloatingDrawBar] = useState(true);
   const [showReplayTradingFooter, setShowReplayTradingFooter] = useState(true);
   const [statsSheetOpen, setStatsSheetOpen] = useState(false);
+  const [indicatorsModalOpen, setIndicatorsModalOpen] = useState(false);
+  const [activeIndicators, setActiveIndicators] = useState<IndicatorId[]>([]);
 
   const historyAbortRef = useRef<AbortController | null>(null);
   const loadingOlderRef = useRef(false);
@@ -2038,6 +2227,25 @@ export default function BacktestPage() {
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setIndicatorsModalOpen(true)}
+            aria-label="Ouvrir les indicateurs techniques"
+            style={{
+              ...tvStyles.replayBarBtn,
+              color: activeIndicators.length > 0 ? '#2962ff' : textColor,
+              border: `1px solid ${activeIndicators.length > 0 ? '#2962ff' : borderColor}`,
+              borderRadius: 6,
+              padding: '3px 8px',
+              fontSize: 11.5,
+              fontWeight: 600,
+              marginLeft: 6,
+            }}
+          >
+            <LineChart size={13} />
+            <span>{activeIndicators.length > 0 ? `Indicateurs (${activeIndicators.length})` : 'Indicateurs'}</span>
+          </button>
         </div>
       </header>
 
@@ -2103,6 +2311,76 @@ export default function BacktestPage() {
             onClick={() => selectTool('horizontal')}
           >
             <Minus size={16} />
+          </button>
+          <button
+            type="button"
+            title="Rayon (droite prolongée)"
+            style={{
+              ...tvStyles.railBtn,
+              backgroundColor: drawingTool === 'ray' ? activeBg : 'transparent',
+              color: drawingTool === 'ray' ? '#2962ff' : textColor,
+            }}
+            aria-label="Ray"
+            aria-pressed={drawingTool === 'ray'}
+            onClick={() => selectTool('ray')}
+          >
+            <ArrowUpRight size={15} />
+          </button>
+          <button
+            type="button"
+            title="Ligne verticale"
+            style={{
+              ...tvStyles.railBtn,
+              backgroundColor: drawingTool === 'vertical' ? activeBg : 'transparent',
+              color: drawingTool === 'vertical' ? '#2962ff' : textColor,
+            }}
+            aria-label="Vertical line"
+            aria-pressed={drawingTool === 'vertical'}
+            onClick={() => selectTool('vertical')}
+          >
+            <MoveVertical size={15} />
+          </button>
+          <button
+            type="button"
+            title="Rectangle / Zone (Order Block, Supply/Demand)"
+            style={{
+              ...tvStyles.railBtn,
+              backgroundColor: drawingTool === 'rectangle' ? activeBg : 'transparent',
+              color: drawingTool === 'rectangle' ? '#2962ff' : textColor,
+            }}
+            aria-label="Rectangle zone"
+            aria-pressed={drawingTool === 'rectangle'}
+            onClick={() => selectTool('rectangle')}
+          >
+            <Square size={14} />
+          </button>
+          <button
+            type="button"
+            title="Position Longue (Risk/Reward)"
+            style={{
+              ...tvStyles.railBtn,
+              backgroundColor: drawingTool === 'longPosition' ? activeBg : 'transparent',
+              color: drawingTool === 'longPosition' ? '#22ab94' : textColor,
+            }}
+            aria-label="Long position tool"
+            aria-pressed={drawingTool === 'longPosition'}
+            onClick={() => selectTool('longPosition')}
+          >
+            <TrendingUp size={15} />
+          </button>
+          <button
+            type="button"
+            title="Position Courte (Risk/Reward)"
+            style={{
+              ...tvStyles.railBtn,
+              backgroundColor: drawingTool === 'shortPosition' ? activeBg : 'transparent',
+              color: drawingTool === 'shortPosition' ? '#f23645' : textColor,
+            }}
+            aria-label="Short position tool"
+            aria-pressed={drawingTool === 'shortPosition'}
+            onClick={() => selectTool('shortPosition')}
+          >
+            <TrendingDown size={15} />
           </button>
           <span style={{ ...tvStyles.hSep, backgroundColor: borderColor }} />
           <button
@@ -2474,6 +2752,7 @@ export default function BacktestPage() {
             onUpdatePositionLevel={handleUpdatePositionLevel}
             onInitPositionExits={handleInitPositionExits}
             onClosePosition={handleClosePosition}
+            activeIndicators={activeIndicators}
           />
 
           {/* Replay Trading Footer */}
@@ -2549,6 +2828,20 @@ export default function BacktestPage() {
           theme={theme}
           onClose={() => setOrderModalSide(null)}
           onSubmit={(payload) => void handleExecuteOrder(payload)}
+        />
+      )}
+
+      {indicatorsModalOpen && (
+        <BacktestIndicatorsModal
+          theme={theme}
+          activeIndicators={activeIndicators}
+          onToggleIndicator={(id) =>
+            setActiveIndicators((prev) =>
+              prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+            )
+          }
+          onClearAll={() => setActiveIndicators([])}
+          onClose={() => setIndicatorsModalOpen(false)}
         />
       )}
 

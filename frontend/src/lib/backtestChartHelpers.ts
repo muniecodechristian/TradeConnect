@@ -79,8 +79,13 @@ export const SAFE_EMOJIS = ['🎯', '🔥', '✅', '❌', '⚠️', '📈', '�
 export type DrawingTool =
   | 'cursor'
   | 'trendline'
+  | 'ray'
   | 'fibonacci'
   | 'horizontal'
+  | 'vertical'
+  | 'rectangle'
+  | 'longPosition'
+  | 'shortPosition'
   | 'brush'
   | 'text'
   | 'emoji'
