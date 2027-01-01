@@ -1,11 +1,18 @@
-import { type CSSProperties, useCallback, useEffect, useMemo, useState } from 'react';
+import { type CSSProperties, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import axios from 'axios';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowRight, CalendarRange, Lock, PlayCircle, Plus, Search, Trash2, Wallet } from 'lucide-react';
 import { api } from '../lib/api';
 import { useAuthStore } from '../store/useAuthStore';
 import { BacktestAssetBadge } from '../components/BacktestAssetBadge';
 import { BacktestSessionModal, type BacktestSessionDto } from '../components/BacktestSessionModal';
+import {
+  BACKTEST_LIST_STALE_TIME,
+  backtestQueryKeys,
+  fetchBacktestSessions,
+  type BacktestSessionDetails,
+} from '../lib/backtestQueries';
 
 interface OutletContextValue {
   theme?: 'dark' | 'light';
@@ -49,15 +56,57 @@ export default function BacktestSessionsPage() {
   const navigate = useNavigate();
   const outlet = useOutletContext<OutletContextValue | null>();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+  const userId = useAuthStore((state) => state.user?.id);
+  const queryClient = useQueryClient();
   const theme: 'dark' | 'light' = outlet?.theme === 'light' ? 'light' : 'dark';
 
-  const [sessions, setSessions] = useState<BacktestSessionDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [modalOpen, setModalOpen] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const sessionsKey = useMemo(
+    () => backtestQueryKeys.sessions(userId ?? 'anonymous'),
+    [userId],
+  );
+  const sessionsQuery = useQuery({
+    queryKey: sessionsKey,
+    queryFn: fetchBacktestSessions,
+    enabled: isAuthenticated && Boolean(userId),
+    staleTime: BACKTEST_LIST_STALE_TIME,
+  });
+  const sessions = sessionsQuery.data ?? [];
+  const loadError = sessionsQuery.data ? null : sessionsQuery.error;
+  const deleteSessionMutation = useMutation({
+    mutationFn: async (sessionId: string) => {
+      await api.delete(`/backtest/sessions/${sessionId}`);
+      return sessionId;
+    },
+    onMutate: async (sessionId) => {
+      await queryClient.cancelQueries({ queryKey: sessionsKey });
+      const previousSessions = queryClient.getQueryData<BacktestSessionDto[]>(sessionsKey);
+      if (previousSessions) {
+        queryClient.setQueryData(
+          sessionsKey,
+          previousSessions.filter((session) => session._id !== sessionId),
+        );
+      }
+      return { previousSessions };
+    },
+    onError: (_error, _sessionId, context) => {
+      if (context?.previousSessions) {
+        queryClient.setQueryData(sessionsKey, context.previousSessions);
+      }
+    },
+    onSuccess: (sessionId) => {
+      if (userId) {
+        queryClient.removeQueries({
+          queryKey: backtestQueryKeys.session(userId, sessionId),
+          exact: true,
+        });
+      }
+    },
+  });
+  const deletingId = deleteSessionMutation.isPending ? deleteSessionMutation.variables : null;
 
   const isDark = theme === 'dark';
   const cardBg = isDark ? '#0f172a' : '#ffffff';
@@ -65,39 +114,6 @@ export default function BacktestSessionsPage() {
   const border = isDark ? '#1e293b' : '#e2e8f0';
   const text = isDark ? '#f1f5f9' : '#0f172a';
   const muted = isDark ? '#94a3b8' : '#64748b';
-
-  const loadSessions = useCallback(async (signal?: AbortSignal) => {
-    if (!isAuthenticated) {
-      setSessions([]);
-      setLoading(false);
-      setError('');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-    try {
-      const { data } = await api.get<{ sessions: BacktestSessionDto[] }>('/backtest/sessions', {
-        signal,
-      });
-      setSessions(Array.isArray(data.sessions) ? data.sessions : []);
-    } catch (loadError) {
-      if (signal?.aborted) return;
-      if (axios.isAxiosError<{ message?: string }>(loadError)) {
-        setError(loadError.response?.data?.message || 'Impossible de charger vos sessions.');
-      } else {
-        setError('Erreur réseau lors du chargement des sessions.');
-      }
-    } finally {
-      if (!signal?.aborted) setLoading(false);
-    }
-  }, [isAuthenticated]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    void loadSessions(controller.signal);
-    return () => controller.abort();
-  }, [loadSessions]);
 
   const filteredSessions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -115,29 +131,37 @@ export default function BacktestSessionsPage() {
     completed: sessions.filter((s) => s.status === 'completed').length,
   }), [sessions]);
 
-  function handleCreated(session: BacktestSessionDto) {
+  const handleCreated = useCallback((session: BacktestSessionDto) => {
     setModalOpen(false);
-    setSessions((prev) => [session, ...prev]);
+    queryClient.setQueryData<BacktestSessionDto[]>(sessionsKey, (previous) =>
+      previous ? [session, ...previous.filter((item) => item._id !== session._id)] : [session],
+    );
+    if (userId) {
+      queryClient.setQueryData<BacktestSessionDetails>(
+        backtestQueryKeys.session(userId, session._id),
+        { session, orders: [] },
+        { updatedAt: Date.now() },
+      );
+    }
     navigate(`/backtest/${session._id}`);
+  }, [navigate, queryClient, sessionsKey, userId]);
+
+  function handleDeleteSession(event: React.MouseEvent, sessionId: string) {
+    event.stopPropagation();
+    if (deleteSessionMutation.isPending) return;
+    deleteSessionMutation.mutate(sessionId);
   }
 
-  async function handleDeleteSession(event: React.MouseEvent, sessionId: string) {
-    event.stopPropagation();
-    if (deletingId) return;
-    setDeletingId(sessionId);
-    try {
-      await api.delete(`/backtest/sessions/${sessionId}`);
-      setSessions((prev) => prev.filter((item) => item._id !== sessionId));
-    } catch (deleteError) {
-      if (axios.isAxiosError<{ message?: string }>(deleteError)) {
-        setError(deleteError.response?.data?.message || 'Impossible de supprimer la session.');
-      } else {
-        setError('Erreur réseau lors de la suppression.');
-      }
-    } finally {
-      setDeletingId(null);
-    }
-  }
+  const error = loadError
+    ? axios.isAxiosError<{ message?: string }>(loadError)
+      ? loadError.response?.data?.message || 'Impossible de charger vos sessions.'
+      : 'Erreur réseau lors du chargement des sessions.'
+    : deleteSessionMutation.error
+      ? axios.isAxiosError<{ message?: string }>(deleteSessionMutation.error)
+        ? deleteSessionMutation.error.response?.data?.message || 'Impossible de supprimer la session.'
+        : 'Erreur réseau lors de la suppression.'
+      : '';
+  const loading = sessionsQuery.isLoading;
 
   return (
     <section style={{ ...styles.page, color: text }} aria-label="Sessions de backtest">
@@ -230,7 +254,7 @@ export default function BacktestSessionsPage() {
           <p style={{ color: '#f87171', margin: 0 }}>{error}</p>
           <button
             type="button"
-            onClick={() => void loadSessions()}
+            onClick={() => void sessionsQuery.refetch()}
             style={{ ...styles.filterBtn, borderColor: border, color: text, backgroundColor: subtleBg }}
           >
             Réessayer

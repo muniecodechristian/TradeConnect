@@ -39,6 +39,8 @@ Use HTTPS and production Clerk keys in production. Keep `.env` files and all sec
 - The backtest chart offers major USD Forex pairs, gold, silver, and the existing crypto pairs. Unsupported or unavailable instruments return an API error rather than simulated market prices.
 - See [Finnhub Forex Candles](https://finnhub.io/docs/api/forex-candles) and [Finnhub Forex Symbols](https://finnhub.io/docs/api/forex-symbols) for provider details.
 
+The web client caches backtest session lists and session details with TanStack Query. Cache keys are scoped to the signed-in user; lists are fresh for 15 seconds and details for 30 seconds, with unused entries collected after 5 minutes. Create, delete, and order actions update the relevant cached session data; failed deletes roll back the optimistic list update. Signing out or changing Clerk identity removes the backtest cache. Replay controls remain local UI state, and paginated market candles are fetched separately so session caching does not make chart history stale.
+
 ## Manual trade entry
 
 - Create trades from the journal or the global create button; the form opens as a modal and uses React Hook Form with Zod validation before sending data. The API independently validates the request and verifies portfolio ownership.

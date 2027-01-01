@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useAuth, useClerk } from '@clerk/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { PageLoadingSkeleton } from './PageLoadingSkeleton';
 import { setAuthTokenProvider } from '../lib/api';
+import { backtestQueryKeys } from '../lib/backtestQueries';
 import { useAuthStore } from '../store/useAuthStore';
 import { useStrategiesStore } from '../store/useStrategiesStore';
 import { useTradesStore } from '../store/useTradesStore';
@@ -9,6 +11,7 @@ import { useTradesStore } from '../store/useTradesStore';
 export function ClerkSessionBridge({ children }: { children: ReactNode }) {
   const { getToken, isLoaded, isSignedIn, userId } = useAuth();
   const { signOut } = useClerk();
+  const queryClient = useQueryClient();
   const [isReady, setIsReady] = useState(false);
   const [syncedUserId, setSyncedUserId] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
@@ -34,6 +37,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
     if (!isSignedIn) {
       setAuthTokenProvider(null);
       setAuthenticated(false);
+      void queryClient.removeQueries({ queryKey: backtestQueryKeys.root });
       clearTrades();
       clearStrategies();
       setSyncedUserId(null);
@@ -43,6 +47,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
 
     setAuthTokenProvider(getToken);
     setAuthenticated(false);
+    void queryClient.removeQueries({ queryKey: backtestQueryKeys.root });
     clearTrades();
     clearStrategies();
     void getToken({ skipCache: true })
@@ -67,7 +72,7 @@ export function ClerkSessionBridge({ children }: { children: ReactNode }) {
       });
 
     return () => { isCurrentSession = false; };
-  }, [clearStrategies, clearTrades, fetchMe, getToken, isLoaded, isSignedIn, retryCount, setAuthenticated, userId]);
+  }, [clearStrategies, clearTrades, fetchMe, getToken, isLoaded, isSignedIn, queryClient, retryCount, setAuthenticated, userId]);
 
   if (
     !isReady

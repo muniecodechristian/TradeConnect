@@ -1,6 +1,7 @@
-import { type CSSProperties, useCallback, useEffect, useRef, useState } from 'react';
+import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   ChevronDown,
@@ -81,6 +82,14 @@ import {
 } from '../components/BacktestOrderModal';
 import { BacktestStatsSheet } from '../components/BacktestStatsSheet';
 import type { BacktestSessionDto } from '../components/BacktestSessionModal';
+import { useAuthStore } from '../store/useAuthStore';
+import {
+  BACKTEST_SESSION_STALE_TIME,
+  backtestQueryKeys,
+  fetchBacktestSession,
+  type BacktestOrderDto,
+  type BacktestSessionDetails,
+} from '../lib/backtestQueries';
 
 type TradeSide = 'buy' | 'sell';
 type LiveStatus = 'connecting' | 'live' | 'reconnecting' | 'paused' | 'offline' | 'historical';
@@ -1140,10 +1149,28 @@ export default function BacktestPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { sessionId: routeSessionId } = useParams<{ sessionId: string }>();
-
-  const [sessionMeta, setSessionMeta] = useState<BacktestSessionDto | null>(null);
-  const [sessionLoading, setSessionLoading] = useState(Boolean(routeSessionId));
-  const [sessionError, setSessionError] = useState('');
+  const userId = useAuthStore((state) => state.user?.id);
+  const queryClient = useQueryClient();
+  const sessionKey = useMemo(
+    () => backtestQueryKeys.session(userId ?? 'anonymous', routeSessionId ?? ''),
+    [routeSessionId, userId],
+  );
+  const hydratedSessionIdRef = useRef<string | null>(null);
+  const sessionQuery = useQuery({
+    queryKey: sessionKey,
+    queryFn: fetchBacktestSession,
+    enabled: Boolean(routeSessionId),
+    staleTime: BACKTEST_SESSION_STALE_TIME,
+  });
+  const sessionMeta = routeSessionId ? sessionQuery.data?.session ?? null : null;
+  const sessionHydrated = Boolean(
+    !routeSessionId
+    || (sessionMeta && hydratedSessionIdRef.current === sessionMeta._id),
+  );
+  const sessionLoading = Boolean(
+    routeSessionId && (sessionQuery.isLoading || (sessionMeta && !sessionHydrated)),
+  );
+  const sessionError = getBacktestSessionError(sessionQuery.error, sessionQuery.data !== undefined);
 
   const [symbol, setSymbol] = useState('BTCUSDT');
   const [timeframe, setTimeframe] = useState<MarketTimeframe>('1d');
@@ -1232,71 +1259,35 @@ export default function BacktestPage() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [drawingsLocked]);
 
-  // Load session details when opening /backtest/:sessionId
+  // Hydrate the chart's local replay controls from cached session details.
   useEffect(() => {
     if (!routeSessionId) {
-      setSessionMeta(null);
-      setSessionLoading(false);
-      setSessionError('');
+      hydratedSessionIdRef.current = null;
       setBacktestSessionId(null);
+      setOrders([]);
       return;
     }
 
-    const controller = new AbortController();
-    async function loadSession() {
-      setSessionLoading(true);
-      setSessionError('');
-      try {
-        const { data } = await api.get<{
-          session: BacktestSessionDto;
-          orders?: Array<{
-            _id: string;
-            side: TradeSide;
-            requestedAt: number;
-            fillPrice?: number;
-            limitPrice?: number;
-            quantity: number;
-          }>;
-        }>(`/backtest/sessions/${routeSessionId}`, { signal: controller.signal });
-
-        if (controller.signal.aborted) return;
-        setSessionMeta(data.session);
-        setBacktestSessionId(data.session._id);
-        setSymbol(data.session.symbol);
-        setTimeframe(data.session.timeframe);
-        setReplaySpeed(data.session.replaySpeed || 1);
-        setOrders(
-          Array.isArray(data.orders)
-            ? data.orders.map((order, idx) => ({
-              id: idx + 1,
-              side: order.side,
-              time: order.requestedAt * 1000,
-              price: order.fillPrice ?? order.limitPrice ?? 0,
-              amount: order.quantity * (order.fillPrice ?? order.limitPrice ?? 0),
-            }))
-            : [],
-        );
-      } catch (err) {
-        if (controller.signal.aborted) return;
-        if (axios.isAxiosError<{ message?: string }>(err)) {
-          if (err.response?.status === 401) {
-            setSessionError('Connecte-toi pour ouvrir cette session de backtest.');
-          } else if (err.response?.status === 403 || err.response?.status === 404) {
-            setSessionError('Session introuvable ou inaccessible.');
-          } else {
-            setSessionError(err.response?.data?.message || 'Impossible de charger la session.');
-          }
-        } else {
-          setSessionError('Erreur réseau lors du chargement de la session.');
-        }
-      } finally {
-        if (!controller.signal.aborted) setSessionLoading(false);
-      }
+    const details = sessionQuery.data;
+    if (!details) return;
+    setBacktestSessionId(details.session._id);
+    if (hydratedSessionIdRef.current !== details.session._id) {
+      hydratedSessionIdRef.current = details.session._id;
+      setSymbol(details.session.symbol);
+      setTimeframe(details.session.timeframe);
+      setReplaySpeed(details.session.replaySpeed || 1);
     }
-
-    void loadSession();
-    return () => controller.abort();
-  }, [routeSessionId]);
+    setOrders(details.orders.map((order, idx) => {
+      const price = order.fillPrice ?? order.limitPrice ?? 0;
+      return {
+        id: idx + 1,
+        side: order.side,
+        time: order.requestedAt * 1000,
+        price,
+        amount: order.quantity * price,
+      };
+    }));
+  }, [routeSessionId, sessionQuery.data]);
 
   // Initial load of candles
   useEffect(() => {
@@ -1419,7 +1410,18 @@ export default function BacktestPage() {
       historyAbortRef.current?.abort();
       newerAbortRef.current?.abort();
     };
-  }, [i18n, reloadKey, routeSessionId, sessionError, sessionLoading, sessionMeta, symbol, timeframe]);
+  }, [
+    i18n,
+    reloadKey,
+    routeSessionId,
+    sessionError,
+    sessionLoading,
+    sessionMeta?.from,
+    sessionMeta?.symbol,
+    sessionMeta?.to,
+    symbol,
+    timeframe,
+  ]);
 
   // Reset drawings ONLY when switching session, symbol, or manual reload (keep drawings across timeframe switches!)
   useEffect(() => {
@@ -1687,24 +1689,59 @@ export default function BacktestPage() {
     try {
       const sessionId = backtestSessionId;
       if (sessionId) {
-        await api.post(`/backtest/sessions/${sessionId}/orders`, {
-          side: payload.side,
-          orderType: payload.orderType,
-          quantity: payload.lots,
-          limitPrice: payload.limitPrice,
-          stopLoss: payload.stopLoss,
-          takeProfit: payload.takeProfit,
-          price: executionPrice,
-          time: latestCandle.time,
-        });
-        await api.post(`/backtest/sessions/${sessionId}/step`, {
-          cursor: latestCandle.time,
-          status: isReplayPlaying ? 'running' : 'paused',
-          price: latestCandle.close,
-        });
+        const { data: orderData } = await api.post<{ order: BacktestOrderDto }>(
+          `/backtest/sessions/${sessionId}/orders`,
+          {
+            side: payload.side,
+            orderType: payload.orderType,
+            quantity: payload.lots,
+            limitPrice: payload.limitPrice,
+            stopLoss: payload.stopLoss,
+            takeProfit: payload.takeProfit,
+            price: executionPrice,
+            time: latestCandle.time,
+          },
+        );
+        const { data: stepData } = await api.post<{ session: BacktestSessionDto }>(
+          `/backtest/sessions/${sessionId}/step`,
+          {
+            cursor: latestCandle.time,
+            status: isReplayPlaying ? 'running' : 'paused',
+            price: latestCandle.close,
+          },
+        );
+        if (userId) {
+          queryClient.setQueryData<BacktestSessionDetails>(
+            backtestQueryKeys.session(userId, sessionId),
+            (current) => {
+              if (!current) return current;
+              const orders = orderData.order
+                ? [
+                  ...current.orders.filter((order) =>
+                    !orderData.order._id || order._id !== orderData.order._id),
+                  orderData.order,
+                ]
+                : current.orders;
+              return { session: stepData.session, orders };
+            },
+          );
+          queryClient.setQueryData<BacktestSessionDto[]>(
+            backtestQueryKeys.sessions(userId),
+            (current) => current?.map((session) =>
+              session._id === sessionId ? stepData.session : session),
+          );
+        }
       }
     } catch (persistenceError) {
       console.error('[Backtest] Could not persist isolated simulation session.', persistenceError);
+      if (userId && backtestSessionId) {
+        void queryClient.invalidateQueries({
+          queryKey: backtestQueryKeys.session(userId, backtestSessionId),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: backtestQueryKeys.sessions(userId),
+        });
+      }
     }
 
     setTradeFeedback(
@@ -2430,6 +2467,20 @@ export default function BacktestPage() {
       />
     </section>
   );
+}
+
+function getBacktestSessionError(error: unknown, hasCachedData: boolean): string {
+  if (!error || hasCachedData) return '';
+  if (axios.isAxiosError<{ message?: string }>(error)) {
+    if (error.response?.status === 401) {
+      return 'Connecte-toi pour ouvrir cette session de backtest.';
+    }
+    if (error.response?.status === 403 || error.response?.status === 404) {
+      return 'Session introuvable ou inaccessible.';
+    }
+    return error.response?.data?.message || 'Impossible de charger la session.';
+  }
+  return 'Erreur réseau lors du chargement de la session.';
 }
 
 const tvStyles: Record<string, CSSProperties> = {

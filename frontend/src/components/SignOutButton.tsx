@@ -1,8 +1,10 @@
 import { useState, type ReactNode } from 'react';
 import { useClerk } from '@clerk/react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api';
 import { isClerkAuthEnabled } from '../lib/authMode';
+import { backtestQueryKeys } from '../lib/backtestQueries';
 import { useAuthStore } from '../store/useAuthStore';
 
 interface SignOutButtonProps {
@@ -52,6 +54,7 @@ function ClerkSignOutButton({ ariaLabel, children, className }: SignOutButtonPro
 
 function LocalSignOutButton({ ariaLabel, children, className }: SignOutButtonProps) {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const setUser = useAuthStore((state) => state.setUser);
   const [isSigningOut, setIsSigningOut] = useState(false);
 
@@ -63,6 +66,7 @@ function LocalSignOutButton({ ariaLabel, children, className }: SignOutButtonPro
     } catch {
       // Clear local state even if network fails
     } finally {
+      void queryClient.removeQueries({ queryKey: backtestQueryKeys.root });
       setUser(null);
       setIsSigningOut(false);
       navigate('/', { replace: true });
