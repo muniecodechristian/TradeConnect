@@ -2444,6 +2444,7 @@ export default function BacktestPage() {
           initialSide={orderModalSide}
           initialLots={lotsInput}
           latestPrice={latestPrice}
+          accountBalance={currentBalance}
           theme={theme}
           onClose={() => setOrderModalSide(null)}
           onSubmit={(payload) => void handleExecuteOrder(payload)}

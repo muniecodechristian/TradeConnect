@@ -948,9 +948,11 @@ export function GlobalSidebar() {
       >
 
         {/* ── SIDEBAR PANEL ── */}
-        <Sidebar collapsible="icon" dir={direction} side={direction === 'rtl' ? 'right' : 'left'}>
-          <AppSidebarContent onCreateTrade={openCreateTradeModal} />
-        </Sidebar>
+        {!isBacktestChartRoute && (
+          <Sidebar collapsible="icon" dir={direction} side={direction === 'rtl' ? 'right' : 'left'}>
+            <AppSidebarContent onCreateTrade={openCreateTradeModal} />
+          </Sidebar>
+        )}
 
         {/* ── MAIN ZONE (topbar + content) ── */}
         <SidebarInset
@@ -958,6 +960,7 @@ export function GlobalSidebar() {
         >
 
           {/* ── TOPBAR ── */}
+          {!isBacktestChartRoute && (
           <header className="tradeconnect-topbar sticky top-0 z-30 min-h-16 bg-[#070b14]/90 border-b border-slate-800/60 px-5 lg:px-6 flex items-center justify-between shrink-0 backdrop-blur-sm">
             <div className="flex items-center gap-3">
               {/* SidebarTrigger inline — toggle desktop/mobile */}
@@ -1076,13 +1079,16 @@ export function GlobalSidebar() {
               {isAuthenticated && <AccountSignOut />}
             </div>
           </header>
+          )}
 
           {/* ── MOBILE TABBAR ── */}
-          <MobileTabbar
-            pathname={pathname}
-            notificationsOpen={notificationsOpen}
-            setNotificationsOpen={setNotificationsOpen}
-          />
+          {!isBacktestChartRoute && (
+            <MobileTabbar
+              pathname={pathname}
+              notificationsOpen={notificationsOpen}
+              setNotificationsOpen={setNotificationsOpen}
+            />
+          )}
 
           {/* ── PAGE CONTENT ── */}
           <main

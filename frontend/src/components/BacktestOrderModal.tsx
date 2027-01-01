@@ -19,6 +19,7 @@ interface BacktestOrderModalProps {
   initialSide: OrderSide;
   initialLots: string;
   latestPrice: number;
+  accountBalance?: number;
   theme: 'dark' | 'light';
   onClose: () => void;
   onSubmit: (payload: OrderTicketSubmitPayload) => void;
@@ -29,6 +30,7 @@ export function BacktestOrderModal({
   initialSide,
   initialLots,
   latestPrice,
+  accountBalance = 10_000,
   theme,
   onClose,
   onSubmit,
@@ -73,16 +75,85 @@ export function BacktestOrderModal({
     return (base * factor).toFixed(decimals);
   }
 
+  const entryRef =
+    orderType === 'limit' && Number(limitInput) > 0 ? Number(limitInput) : latestPrice;
+  const parsedLots = Number(lotsInput) > 0 ? Number(lotsInput) : 0;
+  const safeBalance = accountBalance > 0 ? accountBalance : 10_000;
+
+  const parsedTpValue = tpEnabled && tpInput.trim() !== '' ? Number(tpInput) : NaN;
+  const parsedSlValue = slEnabled && slInput.trim() !== '' ? Number(slInput) : NaN;
+
+  const tpDeltaDollars =
+    Number.isFinite(parsedTpValue) && parsedTpValue > 0 && parsedLots > 0
+      ? Math.abs(parsedTpValue - entryRef) * parsedLots
+      : null;
+  const slDeltaDollars =
+    Number.isFinite(parsedSlValue) && parsedSlValue > 0 && parsedLots > 0
+      ? Math.abs(entryRef - parsedSlValue) * parsedLots
+      : null;
+
+  const tpPercent = tpDeltaDollars !== null ? (tpDeltaDollars / safeBalance) * 100 : null;
+  const slPercent = slDeltaDollars !== null ? (slDeltaDollars / safeBalance) * 100 : null;
+  const rrRatio =
+    tpDeltaDollars !== null && slDeltaDollars !== null && slDeltaDollars > 0
+      ? tpDeltaDollars / slDeltaDollars
+      : null;
+
+  function inferSideFromLevels(
+    nextTpEnabled: boolean,
+    nextTpRaw: string,
+    nextSlEnabled: boolean,
+    nextSlRaw: string,
+    refPrice: number,
+  ): OrderSide | null {
+    const tpVal = nextTpEnabled && nextTpRaw.trim() !== '' ? Number(nextTpRaw) : NaN;
+    const slVal = nextSlEnabled && nextSlRaw.trim() !== '' ? Number(nextSlRaw) : NaN;
+
+    const tpSide: OrderSide | null =
+      Number.isFinite(tpVal) && tpVal > 0 && tpVal !== refPrice
+        ? (tpVal > refPrice ? 'buy' : 'sell')
+        : null;
+    const slSide: OrderSide | null =
+      Number.isFinite(slVal) && slVal > 0 && slVal !== refPrice
+        ? (slVal < refPrice ? 'buy' : 'sell')
+        : null;
+
+    if (tpSide && slSide) {
+      return tpSide === slSide ? tpSide : null;
+    }
+    return tpSide ?? slSide;
+  }
+
+  function handleTpInputChange(nextValue: string) {
+    setTpInput(nextValue);
+    setError('');
+    const inferred = inferSideFromLevels(true, nextValue, slEnabled, slInput, entryRef);
+    if (inferred) setSide(inferred);
+  }
+
+  function handleSlInputChange(nextValue: string) {
+    setSlInput(nextValue);
+    setError('');
+    const inferred = inferSideFromLevels(tpEnabled, tpInput, true, nextValue, entryRef);
+    if (inferred) setSide(inferred);
+  }
+
   function handleToggleTp() {
     const next = !tpEnabled;
     setTpEnabled(next);
-    if (next && !tpInput) setTpInput(getDefaultExit('tp', side));
+    if (next && !tpInput) {
+      const def = getDefaultExit('tp', side);
+      setTpInput(def);
+    }
   }
 
   function handleToggleSl() {
     const next = !slEnabled;
     setSlEnabled(next);
-    if (next && !slInput) setSlInput(getDefaultExit('sl', side));
+    if (next && !slInput) {
+      const def = getDefaultExit('sl', side);
+      setSlInput(def);
+    }
   }
 
   function handleSubmit(event: FormEvent) {
@@ -95,8 +166,8 @@ export function BacktestOrderModal({
       return;
     }
 
-    const entryRef = orderType === 'limit' ? Number(limitInput) : latestPrice;
-    if (orderType === 'limit' && (!Number.isFinite(entryRef) || entryRef <= 0)) {
+    const submitEntry = orderType === 'limit' ? Number(limitInput) : latestPrice;
+    if (orderType === 'limit' && (!Number.isFinite(submitEntry) || submitEntry <= 0)) {
       setError('Prix limite invalide.');
       return;
     }
@@ -104,12 +175,8 @@ export function BacktestOrderModal({
     let takeProfit: number | undefined;
     if (tpEnabled) {
       const parsedTp = Number(tpInput);
-      if (!Number.isFinite(parsedTp) || parsedTp <= 0) {
+      if (!Number.isFinite(parsedTp) || parsedTp <= 0 || parsedTp === submitEntry) {
         setError('Prix Take Profit invalide.');
-        return;
-      }
-      if ((side === 'buy' && parsedTp <= entryRef) || (side === 'sell' && parsedTp >= entryRef)) {
-        setError(side === 'buy' ? 'Le TP doit être au-dessus du prix d’entrée.' : 'Le TP doit être en-dessous du prix d’entrée.');
         return;
       }
       takeProfit = parsedTp;
@@ -118,22 +185,36 @@ export function BacktestOrderModal({
     let stopLoss: number | undefined;
     if (slEnabled) {
       const parsedSl = Number(slInput);
-      if (!Number.isFinite(parsedSl) || parsedSl <= 0) {
+      if (!Number.isFinite(parsedSl) || parsedSl <= 0 || parsedSl === submitEntry) {
         setError('Prix Stop Loss invalide.');
-        return;
-      }
-      if ((side === 'buy' && parsedSl >= entryRef) || (side === 'sell' && parsedSl <= entryRef)) {
-        setError(side === 'buy' ? 'Le SL doit être en-dessous du prix d’entrée.' : 'Le SL doit être au-dessus du prix d’entrée.');
         return;
       }
       stopLoss = parsedSl;
     }
 
+    // Automatically determine final side from TP/SL instead of throwing a side-mismatch error.
+    let finalSide: OrderSide = side;
+    if (takeProfit !== undefined && stopLoss !== undefined) {
+      const tpSide: OrderSide = takeProfit > submitEntry ? 'buy' : 'sell';
+      const slSide: OrderSide = stopLoss < submitEntry ? 'buy' : 'sell';
+      if (tpSide !== slSide) {
+        setError('Le TP et le SL sont contradictoires par rapport au prix d’entrée.');
+        return;
+      }
+      finalSide = tpSide;
+    } else if (takeProfit !== undefined) {
+      finalSide = takeProfit > submitEntry ? 'buy' : 'sell';
+    } else if (stopLoss !== undefined) {
+      finalSide = stopLoss < submitEntry ? 'buy' : 'sell';
+    }
+
+    if (finalSide !== side) setSide(finalSide);
+
     onSubmit({
-      side,
+      side: finalSide,
       orderType,
       lots,
-      limitPrice: orderType === 'limit' ? entryRef : undefined,
+      limitPrice: orderType === 'limit' ? submitEntry : undefined,
       takeProfit,
       stopLoss,
     });
@@ -265,7 +346,24 @@ export function BacktestOrderModal({
 
           {/* Sorties: Take Profit & Stop Loss */}
           <div style={{ ...styles.exitsBox, borderTopColor: border }}>
-            <span style={{ fontSize: 12, fontWeight: 700 }}>Sorties</span>
+            <div style={styles.exitHeader}>
+              <span style={{ fontSize: 12, fontWeight: 700 }}>Sorties</span>
+              {rrRatio !== null && (
+                <span
+                  style={{
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                    padding: '2px 7px',
+                    borderRadius: 999,
+                    backgroundColor: 'rgba(41, 98, 255, 0.16)',
+                    color: '#3b82f6',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {`R:R 1:${rrRatio.toFixed(2)}`}
+                </span>
+              )}
+            </div>
 
             <div style={styles.exitBlock}>
               <div style={styles.exitHeader}>
@@ -292,14 +390,31 @@ export function BacktestOrderModal({
                 </button>
               </div>
               {tpEnabled && (
-                <input
-                  id="bt-order-tp"
-                  type="number"
-                  step="any"
-                  value={tpInput}
-                  onChange={(e) => setTpInput(e.target.value)}
-                  style={{ ...styles.input, backgroundColor: subtle, borderColor: '#22ab94', color: text }}
-                />
+                <>
+                  {tpDeltaDollars !== null && tpPercent !== null && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: '#22ab94',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      <span>Gain potentiel</span>
+                      <span>{`+${tpDeltaDollars.toFixed(2)} $ (+${tpPercent.toFixed(2)}%)`}</span>
+                    </div>
+                  )}
+                  <input
+                    id="bt-order-tp"
+                    type="number"
+                    step="any"
+                    value={tpInput}
+                    onChange={(e) => handleTpInputChange(e.target.value)}
+                    style={{ ...styles.input, backgroundColor: subtle, borderColor: '#22ab94', color: text }}
+                  />
+                </>
               )}
             </div>
 
@@ -328,14 +443,31 @@ export function BacktestOrderModal({
                 </button>
               </div>
               {slEnabled && (
-                <input
-                  id="bt-order-sl"
-                  type="number"
-                  step="any"
-                  value={slInput}
-                  onChange={(e) => setSlInput(e.target.value)}
-                  style={{ ...styles.input, backgroundColor: subtle, borderColor: '#f23645', color: text }}
-                />
+                <>
+                  {slDeltaDollars !== null && slPercent !== null && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: '#f23645',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      <span>Risque</span>
+                      <span>{`-${slDeltaDollars.toFixed(2)} $ (-${slPercent.toFixed(2)}%)`}</span>
+                    </div>
+                  )}
+                  <input
+                    id="bt-order-sl"
+                    type="number"
+                    step="any"
+                    value={slInput}
+                    onChange={(e) => handleSlInputChange(e.target.value)}
+                    style={{ ...styles.input, backgroundColor: subtle, borderColor: '#f23645', color: text }}
+                  />
+                </>
               )}
             </div>
           </div>

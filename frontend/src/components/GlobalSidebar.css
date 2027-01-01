@@ -630,7 +630,7 @@
 
   .tradeconnect-mobile-tabbar { display: flex; }
   .tc-page-content { padding-bottom: 80px; }
-  .tc-page-content--backtest { padding-bottom: 60px !important; }
+  .tc-page-content--backtest { padding-bottom: 0 !important; }
 
   .tradeconnect-topbar {
     padding-left: 12px;

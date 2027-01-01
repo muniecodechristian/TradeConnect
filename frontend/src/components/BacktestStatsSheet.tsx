@@ -494,7 +494,8 @@ const styles: Record<string, CSSProperties> = {
   },
   sheet: {
     width: '100%',
-    maxHeight: '72dvh',
+    minHeight: '72dvh',
+    maxHeight: '90dvh',
     borderTopLeftRadius: 18,
     borderTopRightRadius: 18,
     borderTopWidth: 1,
